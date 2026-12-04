@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [13.0.2]
+
+### Changed
+
+- Use the inline palette editor in expanded palette fields.
+
+### Fixed
+
+- Dismiss pending and visible tooltips on window deactivation, overlay changes, and trigger removal.
+- Preserve async operation ownership, terminal state transitions, and replacement pointer gestures during reentrant callbacks.
+
 ## [13.0.1]
 
 ### Added
