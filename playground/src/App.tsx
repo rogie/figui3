@@ -6,7 +6,7 @@ import CodeView from "./components/CodeView";
 import EventView from "./components/EventView";
 import PropsKitExampleView from "./components/PropsKitExampleView";
 import StateOutputView from "./components/StateOutputView";
-import { useTheme } from "./hooks/useTheme";
+import { loadEditorControls, useTheme } from "./hooks/useTheme";
 import { useNavigation } from "./hooks/useNavigation";
 import { getExampleSourceMarkup } from "./lib/exampleMarkup";
 import { applyAttributeMutation } from "./lib/attributeParser";
@@ -236,6 +236,13 @@ export default function App({ mode }: Props) {
     activeExample,
     navigateTo,
   } = useNavigation(sections, basePath);
+
+  useEffect(() => {
+    if (activeSectionId === "palette" && activeExampleId === "default") {
+      void loadEditorControls();
+    }
+  }, [activeSectionId, activeExampleId]);
+
   const [editableMarkup, setEditableMarkup] = useState("");
   const [propsKitValues, setPropsKitValues] = useState<unknown>({});
   const [propsKitEvent, setPropsKitEvent] = useState<unknown>(null);

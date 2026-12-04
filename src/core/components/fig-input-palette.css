@@ -7,7 +7,7 @@ fig-input-palette {
   --fig-input-palette-padding: var(--spacer-1);
   --fig-input-palette-height: 1.5rem;
   display: inline-grid !important;
-  grid-template-columns: 1fr 24px;
+  grid-template-columns: minmax(0, 1fr) var(--spacer-4);
   grid-template-areas: "inline button";
   gap: var(--spacer-2);
   min-width: 0;
@@ -75,18 +75,47 @@ fig-input-palette {
     }
   }
 
-  &[fixed]:not([fixed="false"]) > .palette-colors-inline {
+  &:not(:has(> fig-tooltip > .palette-add-btn)) > .palette-colors-inline {
     grid-column: 1 / -1;
   }
 
   .palette-colors-expanded {
     display: none;
     grid-area: expanded;
-    grid-template-columns: [input] 1fr [button] 1.5rem;
+    grid-template-columns: [input] minmax(0, 1fr) [button] var(--spacer-4);
     overflow: visible;
     border-radius: 0;
     gap: var(--spacer-2);
     width: 100%;
+
+    > fig-palette-editor {
+      grid-column: 1 / -1;
+      min-width: 0;
+
+      > fig-reorder.fig-overflow-fade {
+        --fig-palette-focus-outset: calc(
+          var(--figma-focus-outline-width) + var(--figma-focus-outline-offset)
+        );
+        margin-inline: calc(-1 * var(--fig-palette-focus-outset));
+        padding-inline: var(--fig-palette-focus-outset);
+      }
+
+      > fig-reorder > fig-property {
+        --fig-property-left-padding: 0px;
+        --fig-property-right-padding: 0px;
+        --fig-property-end-track: 0px !important;
+
+        &[selected]:not([selected="false"]) {
+          --figma-color-bg: inherit;
+          --figma-color-bg-secondary: inherit;
+          background-color: transparent;
+        }
+      }
+
+      > fig-field:has(> .fig-palette-editor-add) {
+        display: none;
+      }
+    }
 
     > fig-input-color {
       min-width: 0;
@@ -104,21 +133,11 @@ fig-input-palette {
       grid-column: button;
     }
 
-    :is(fig-swatch, fig-chit) {
+    > fig-input-color :is(fig-swatch, fig-chit) {
       --border-radius: var(--radius-medium);
       width: auto !important;
       height: var(--size);
       border-radius: var(--radius-medium) !important;
-    }
-  }
-
-  fig-field & {
-    grid-template-columns: 1fr calc(var(--spacer-3) + var(--spacer-1));
-
-    .palette-colors-expanded {
-      grid-template-columns:
-        [input] 1fr [button]
-        calc(var(--spacer-3) + var(--spacer-1));
     }
   }
 }

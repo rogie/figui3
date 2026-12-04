@@ -31,6 +31,8 @@ class FigInputPalette extends HTMLElement {
   #colors = [];
   #expandedPickers = [];
   #renderRAF = null;
+  #inlineEditor = null;
+  #waitingForInlineEditor = false;
   #pickerDefinitionPromise = null;
   #pickerPopup = null;
   #pickerPopupAnchor = null;
@@ -168,6 +170,7 @@ class FigInputPalette extends HTMLElement {
         break;
       case "open":
         this.#syncTriggerState();
+        this.#syncInlineEditor();
         this.#syncPickerOpenState();
         break;
       case "edit":
@@ -299,6 +302,7 @@ class FigInputPalette extends HTMLElement {
 
     this.replaceChildren();
     this.#expandedPickers = [];
+    this.#inlineEditor = null;
 
     const inlineWrap = document.createElement("div");
     inlineWrap.className = "palette-colors-inline";
@@ -337,18 +341,75 @@ class FigInputPalette extends HTMLElement {
     this.#syncTriggerState();
 
     if (editMode === "true") {
+      const hasEditor = customElements.get("fig-palette-editor");
       if (!this.#isFixed) this.#createAddButton(disabled, this);
 
       const expandedWrap = document.createElement("div");
       expandedWrap.className = "palette-colors-expanded";
-      this.#colors.forEach((entry, i) => {
-        expandedWrap.appendChild(this.#createPicker(entry, i, disabled));
-        if (!this.#isFixed) {
-          expandedWrap.appendChild(this.#createRemoveButton(i, disabled));
-        }
-      });
+      if (!hasEditor) {
+        this.#colors.forEach((entry, i) => {
+          expandedWrap.appendChild(this.#createPicker(entry, i, disabled));
+          if (!this.#isFixed) {
+            expandedWrap.appendChild(this.#createRemoveButton(i, disabled));
+          }
+        });
+      }
       this.appendChild(expandedWrap);
+      this.#syncInlineEditor();
     }
+  }
+
+  #syncInlineEditor() {
+    const container = this.querySelector(":scope > .palette-colors-expanded");
+    if (!container || this.#editMode !== "true") return;
+    if (!this.open) {
+      const editor = this.#inlineEditor;
+      this.#inlineEditor = null;
+      editor?.remove();
+      return;
+    }
+    if (!customElements.get("fig-palette-editor")) {
+      if (!this.#waitingForInlineEditor) {
+        this.#waitingForInlineEditor = true;
+        const owner = new WeakRef(this);
+        customElements.whenDefined("fig-palette-editor").then(() => {
+          const palette = owner.deref();
+          if (palette?.isConnected) palette.#syncInlineEditor();
+        });
+      }
+      return;
+    }
+    if (this.#inlineEditor) return;
+
+    const editor = document.createElement("fig-palette-editor");
+    editor.addEventListener("input", this.#handleEditorEvent);
+    editor.addEventListener("change", this.#handleEditorEvent);
+    this.#syncEditor(editor);
+    this.#expandedPickers = [];
+    this.#inlineEditor = editor;
+    container.replaceChildren(editor);
+  }
+
+  #handleEditorEvent = (event) => {
+    const editor = event.currentTarget;
+    if (
+      event.target !== editor ||
+      (editor !== this.#inlineEditor && editor !== this.#pickerPopup)
+    ) return;
+    event.stopPropagation();
+    if (!Array.isArray(event.detail)) return;
+    this.#colors = event.detail.map((entry) => this.#normalizePaletteEntry(entry));
+    this.#reflectValue();
+    this.#syncPaletteSwatch();
+    this.#syncAddButton();
+    if (event.type === "input") this.#emitInput();
+    else this.#emitChange();
+  };
+
+  #reflectValue() {
+    this.#syncingValueAttribute = true;
+    this.setAttribute("value", JSON.stringify(this.#colors));
+    this.#syncingValueAttribute = false;
   }
 
   #renderPickerWhenAvailable() {
@@ -377,28 +438,8 @@ class FigInputPalette extends HTMLElement {
     popup.setAttribute("is", "fig-popup-palette");
     popup.id = figUniqueId();
 
-    const handlePopupEvent = (event) => {
-      event.stopPropagation();
-      if (!Array.isArray(event.detail)) return;
-      this.#colors = event.detail.map((entry) => ({
-        color: entry?.color || "#D9D9D9",
-        alpha: Number.isFinite(Number(entry?.alpha))
-          ? Math.max(0, Math.min(1, Number(entry.alpha)))
-          : 1,
-      }));
-      this.#syncingValueAttribute = true;
-      this.setAttribute("value", JSON.stringify(this.#colors));
-      this.#syncingValueAttribute = false;
-      this.#syncPickers();
-      this.dispatchEvent(
-        new CustomEvent(event.type, {
-          bubbles: true,
-          detail: this.value,
-        }),
-      );
-    };
-    popup.addEventListener("input", handlePopupEvent);
-    popup.addEventListener("change", handlePopupEvent);
+    popup.addEventListener("input", this.#handleEditorEvent);
+    popup.addEventListener("change", this.#handleEditorEvent);
     popup.addEventListener(
       "fig-popup-lifecycle",
       this.#boundPickerLifecycle,
@@ -450,16 +491,15 @@ class FigInputPalette extends HTMLElement {
   }
 
   #syncPickerEditor() {
-    const popup = this.#pickerPopup;
-    if (!popup) return;
-    popup.setAttribute("value", JSON.stringify(this.#colors));
-    popup.setAttribute("min", String(this.#min));
-    popup.setAttribute("max", String(this.#max));
-    popup.toggleAttribute("fixed", this.#isFixed);
-    const disabled =
-      this.hasAttribute("disabled") &&
-      this.getAttribute("disabled") !== "false";
-    popup.toggleAttribute("disabled", disabled);
+    if (this.#pickerPopup) this.#syncEditor(this.#pickerPopup);
+  }
+
+  #syncEditor(editor) {
+    editor.setAttribute("value", JSON.stringify(this.#colors));
+    editor.setAttribute("min", String(this.#min));
+    editor.setAttribute("max", String(this.#max));
+    editor.toggleAttribute("fixed", this.#isFixed);
+    editor.toggleAttribute("disabled", figBooleanAttribute(this, "disabled"));
   }
 
   #syncPickerOpenState() {
@@ -632,6 +672,15 @@ class FigInputPalette extends HTMLElement {
       this.getAttribute("disabled") !== "false";
     const index = this.#colors.length - 1;
     this.#syncPaletteSwatch();
+    this.#syncAddButton();
+
+    if (this.#inlineEditor) {
+      this.#reflectValue();
+      this.#syncEditor(this.#inlineEditor);
+      this.#emitInput();
+      this.#emitChange();
+      return;
+    }
 
     const expandedIc = this.#createPicker(entry, index, disabled);
     const expandedWrap = this.querySelector(".palette-colors-expanded");
@@ -640,10 +689,6 @@ class FigInputPalette extends HTMLElement {
       expandedWrap.appendChild(this.#createRemoveButton(index, disabled));
     }
 
-    if (this.#colors.length >= this.#max) {
-      const addBtn = this.querySelector(".palette-add-btn");
-      if (addBtn) addBtn.setAttribute("disabled", "");
-    }
     this.#syncRemoveButtons(disabled);
     this.#emitChange();
   }
@@ -660,12 +705,18 @@ class FigInputPalette extends HTMLElement {
         : entry.color;
     const exp = this.#expandedPickers[index];
     if (exp) exp.setAttribute("value", hexAlpha);
-    this.#syncPaletteSwatch();
   }
 
   #syncPickers() {
+    this.#syncPaletteSwatch();
+    this.#syncAddButton();
+    if (this.#inlineEditor) {
+      this.#syncEditor(this.#inlineEditor);
+      return;
+    }
     if (
       this.#editMode === "true" &&
+      !customElements.get("fig-palette-editor") &&
       this.#expandedPickers.length !== this.#colors.length
     ) {
       this.#render();
@@ -684,17 +735,21 @@ class FigInputPalette extends HTMLElement {
       if (disabled) fp.setAttribute("disabled", "");
       else fp.removeAttribute("disabled");
     });
-    const addBtn = this.querySelector(".palette-add-btn");
-    if (addBtn) {
-      if (disabled || this.#colors.length >= this.#max) addBtn.setAttribute("disabled", "");
-      else addBtn.removeAttribute("disabled");
-    }
+    this.#syncAddButton();
     this.#syncRemoveButtons(disabled);
     this.#syncTriggerState();
     this.#syncPickerEditor();
+    if (this.#inlineEditor) this.#syncEditor(this.#inlineEditor);
     if (disabled && this.#editMode === "picker" && this.open) {
       this.open = false;
     }
+  }
+
+  #syncAddButton() {
+    this.querySelector(":scope > fig-tooltip > .palette-add-btn")?.toggleAttribute(
+      "disabled",
+      figBooleanAttribute(this, "disabled") || this.#colors.length >= this.#max,
+    );
   }
 
   #syncTriggerState() {

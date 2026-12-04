@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 
 const INCLUDE_EDITOR_CONTROLS_KEY = "includeEditorControls";
 
-async function loadEditorControls() {
+export async function loadEditorControls() {
   await import("@rogieking/figui3-extended/fig-editor.css");
   await import("@rogieking/figui3-extended/fig-editor.js");
 }

@@ -965,7 +965,9 @@ When `fig-editor.js` is imported, swatch activation opens `<fig-fill-picker>`. W
 
 `<fig-input-palette>`
 
-An editable palette of solid colors, each rendered as a `<fig-input-color>` swatch with add/remove support.
+An editable palette of solid colors. The expanded inline palette uses
+`fig-palette-editor` when Extended is loaded, with Core color fields and
+add/remove controls available in Core-only apps.
 
 | Attribute | Type | Default | Description |
 |---|---|---|---|
