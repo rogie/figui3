@@ -219,6 +219,53 @@ test.describe("fig-toolbelt", () => {
     ).toHaveLength(2);
   });
 
+  test("lets the app manage selection while preserving keyboard navigation and activation", async ({
+    page,
+  }) => {
+    await page.locator("#fixture-root").evaluate((root) => {
+      root.innerHTML = `
+        <fig-toolbelt auto-select="false" value="action">
+          <fig-toolbelt-item value="move" selected>Move</fig-toolbelt-item>
+          <fig-button value="action">Action</fig-button>
+          <fig-toolbelt-item value="shape" selected>Shape</fig-toolbelt-item>
+        </fig-toolbelt>`;
+      const toolbelt = root.querySelector("fig-toolbelt")!;
+      const activations: string[] = [];
+      for (const item of toolbelt.children) {
+        item.addEventListener("click", () => activations.push(item.getAttribute("value")!));
+      }
+      toolbelt.addEventListener("change", () => activations.push("change"));
+      Object.assign(toolbelt, { activations });
+    });
+
+    const toolbelt = page.locator("fig-toolbelt");
+    const move = toolbelt.locator('[value="move"]');
+    const action = toolbelt.locator('[value="action"]');
+    const shape = toolbelt.locator('[value="shape"]');
+    await expect(toolbelt.locator("[selected]")).toHaveCount(2);
+    await expect(move).toHaveAttribute("tabindex", "0");
+
+    await action.click();
+    await action.press("Enter");
+    await page.keyboard.press("ArrowRight");
+    await expect(shape).toBeFocused();
+    await page.keyboard.press("Space");
+    await expect(toolbelt.locator("[selected]")).toHaveCount(2);
+    await expect(action).not.toHaveAttribute("selected");
+    expect(await toolbelt.evaluate((el) => Reflect.get(el, "activations")))
+      .toEqual(["action", "action", "shape"]);
+
+    await move.evaluate((el) => el.removeAttribute("selected"));
+    await toolbelt.evaluate((el) => { (el as HTMLElementTagNameMap["fig-toolbelt"]).value = "move"; });
+    await expect(toolbelt.locator("[selected]")).toHaveCount(1);
+    await expect(shape).toHaveAttribute("selected", "");
+    await expect(toolbelt).toHaveJSProperty("value", "shape");
+
+    await toolbelt.evaluate((el) => el.removeAttribute("auto-select"));
+    await expect(move).toHaveAttribute("selected", "");
+    await expect(shape).not.toHaveAttribute("selected");
+  });
+
   test("selects and navigates individual unwrapped buttons inside combos", async ({
     page,
   }) => {

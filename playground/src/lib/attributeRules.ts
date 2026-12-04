@@ -1340,6 +1340,13 @@ export const controlAttributeRules: Record<string, AttributeRuleSet> = {
     disabled: { label: "Disabled", type: "boolean", boolMode: "presence" },
   },
   "fig-toolbelt": {
+    "auto-select": {
+      label: "Auto select",
+      type: "boolean",
+      boolMode: "custom",
+      defaultChecked: true,
+      falseValue: "false",
+    },
     layout: {
       label: "Layout",
       type: "enum",

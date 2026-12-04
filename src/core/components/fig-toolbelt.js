@@ -17,6 +17,7 @@ import {
 /**
  * A selectable toolbar with configurable layout and overflow controls.
  * @attr {string} value - The selected item value
+ * @attr {boolean} auto-select - Automatically manage item selection (default: true)
  * @attr {boolean} disabled - Disables all items
  * @attr {"horizontal"|"vertical"} layout - Item direction (default: horizontal)
  * @attr {"buttons"|"scrollbar"} overflow - Overflow controls (default: scrollbar)
@@ -91,7 +92,11 @@ class FigToolbelt extends HTMLElement {
   }
 
   static get observedAttributes() {
-    return ["value", "disabled", "layout", "overflow"];
+    return ["value", "auto-select", "disabled", "layout", "overflow"];
+  }
+
+  get #autoSelect() {
+    return this.getAttribute("auto-select") !== "false";
   }
 
   get #isVertical() {
@@ -155,8 +160,12 @@ class FigToolbelt extends HTMLElement {
 
   attributeChangedCallback(name, oldValue, newValue) {
     if (oldValue === newValue) return;
-    if (name === "value" && !this.#syncingValue) {
+    if (name === "value" && this.#autoSelect && !this.#syncingValue) {
       this.#selectByValue(newValue);
+    }
+    if (name === "auto-select") {
+      this.#syncSelection();
+      this.#syncTabIndexes();
     }
     if (name === "disabled") {
       this.#applyDisabled(newValue !== null && newValue !== "false");
@@ -266,6 +275,8 @@ class FigToolbelt extends HTMLElement {
   }
 
   #syncSelection() {
+    if (!this.#autoSelect) return;
+
     const declaredValue = this.getAttribute("value");
     if (declaredValue !== null) {
       this.#selectByValue(declaredValue);
@@ -336,7 +347,8 @@ class FigToolbelt extends HTMLElement {
     if (figBooleanAttribute(this, "disabled")) return;
     const target = this.#eventItem(event);
     if (!target) return;
-    this.#selectItem(target, { emit: true });
+    if (this.#autoSelect) this.#selectItem(target, { emit: true });
+    else if (!figBooleanAttribute(target, "disabled")) this.#syncTabIndexes(target);
   }
 
   #handleKeyDown(event) {
@@ -346,6 +358,16 @@ class FigToolbelt extends HTMLElement {
 
     if (event.key === "Enter" || event.key === " ") {
       if (target.localName === "fig-button") return;
+      if (!this.#autoSelect) {
+        if (
+          event.target === target && !event.defaultPrevented &&
+          !figBooleanAttribute(target, "disabled")
+        ) {
+          event.preventDefault();
+          if (!event.repeat) target.click();
+        }
+        return;
+      }
       event.preventDefault();
       this.#selectItem(target, { emit: true });
       return;

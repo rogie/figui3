@@ -1221,13 +1221,16 @@ A selectable horizontal or vertical toolbar that keeps authored items in the lig
 | Attribute | Type | Default | Description |
 |---|---|---|---|
 | `value` | string | — | Selected item value |
+| `auto-select` | boolean | `true` | Set to `"false"` to let the app manage item selection |
 | `disabled` | boolean | `false` | Disable all items |
 | `layout` | `horizontal` \| `vertical` | `horizontal` | Item and keyboard-navigation direction |
 | `overflow` | `buttons` \| `scrollbar` | `scrollbar` | Generated paging buttons or buttonless scrolling; scrollbars remain hidden |
 
 `fig-toolbelt-item` is optional. Use it to make custom content one selectable item, or place valued `fig-button` controls directly inside the toolbelt, groups, tooltips, or `fig-button-combo`; each unwrapped button is independently selectable and keyboard-navigable. A button inside `fig-toolbelt-item` belongs to that wrapper and is not counted separately. A button inside `fig-menu` is that menu's trigger and is not counted as a tool.
 
-Wrap related controls in `fig-toolbelt-group`; adjacent groups receive a direction-aware separator. Add `aria-label` to groups when the grouping has a meaningful name. Items and direct buttons support `value`, `selected`, and `disabled`. `input` and `change` bubble from the toolbelt with the selected value. ArrowLeft/ArrowRight navigate horizontal toolbelts; ArrowUp/ArrowDown navigate vertical toolbelts. Home and End move to the edges; Enter or Space selects the focused control.
+Wrap related controls in `fig-toolbelt-group`; adjacent groups receive a direction-aware separator. Add `aria-label` to groups when the grouping has a meaningful name. Items and direct buttons support `value`, `selected`, and `disabled`. With automatic selection, `input` and `change` bubble from the toolbelt with the selected value. ArrowLeft/ArrowRight navigate horizontal toolbelts; ArrowUp/ArrowDown navigate vertical toolbelts. Home and End move to the edges; Enter or Space activates the focused control.
+
+With `auto-select="false"`, controls still activate and keyboard focus still moves within the toolbar. Set `selected` on the children to manage selection. The toolbelt’s `.value` reads the first selected child. Setting the toolbelt’s `value` has no effect on the children in this mode.
 
 Place an item, group, or custom element in `slot="prepend"` or `slot="append"` to keep it fixed outside the scrolling and faded viewport. Slotted toolbelt items remain part of selection and keyboard navigation.
 
