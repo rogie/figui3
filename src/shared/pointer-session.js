@@ -48,20 +48,20 @@ function figCreatePointerSession({
     pointerId !== null &&
     (event?.pointerId === undefined || event.pointerId === pointerId);
 
-  const releaseCapture = () => {
+  const releaseCapture = (target, id) => {
     if (
-      captureTarget &&
-      pointerId !== null &&
-      captureTarget.hasPointerCapture?.(pointerId)
+      target &&
+      id !== null &&
+      target.hasPointerCapture?.(id)
     ) {
       try {
-        captureTarget.releasePointerCapture(pointerId);
+        target.releasePointerCapture(id);
       } catch {}
     }
   };
 
-  const clearListeners = () => {
-    controller?.abort();
+  const clearListeners = (gestureController) => {
+    // Abort callbacks can start a replacement with the same listener functions.
     for (const owned of ownedListeners.splice(0)) {
       owned.target.removeEventListener(
         owned.type,
@@ -69,11 +69,13 @@ function figCreatePointerSession({
         owned.options,
       );
     }
+    gestureController?.abort();
   };
 
   const reset = () => {
-    clearListeners();
-    releaseCapture();
+    const previousController = controller;
+    const previousCaptureTarget = captureTarget;
+    const previousPointerId = pointerId;
     controller = null;
     captureTarget = null;
     pointerId = null;
@@ -81,6 +83,8 @@ function figCreatePointerSession({
     data = null;
     didActivate = false;
     state = "idle";
+    clearListeners(previousController);
+    releaseCapture(previousCaptureTarget, previousPointerId);
   };
 
   const finish = (terminalState, event, reason) => {
@@ -91,8 +95,9 @@ function figCreatePointerSession({
       return false;
     }
     state = terminalState;
+    const finishingController = controller;
     const details = context(event, reason);
-    clearListeners();
+    clearListeners(finishingController);
     try {
       if (terminalState === "committing") onCommit(details);
       else onCancel(details);
@@ -100,7 +105,7 @@ function figCreatePointerSession({
       try {
         onFinish(details);
       } finally {
-        reset();
+        if (controller === finishingController) reset();
       }
     }
     return true;
@@ -158,10 +163,12 @@ function figCreatePointerSession({
       listenerOptions = {},
     } = {},
   ) => {
-    if (state !== "idle") cancel("replaced");
+    if (state === "pending" || state === "active") cancel("replaced");
     if (event?.pointerId === undefined || event?.pointerId === null) {
       return false;
     }
+    if (state === "committing" || state === "cancelled") reset();
+    if (state !== "idle") return false;
 
     state = "pending";
     pointerId = event.pointerId;

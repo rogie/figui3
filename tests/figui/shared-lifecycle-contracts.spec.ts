@@ -86,18 +86,18 @@ test.describe("shared component lifecycle contracts", () => {
         await frame();
         await frame();
         const host = root.firstElementChild as HTMLElement;
-        const before = host.querySelectorAll(fixture.selector).length;
-        host.remove();
-        root.append(host);
-        await frame();
-        await frame();
-        return {
-          before,
-          after: host.querySelectorAll(fixture.selector).length,
-        };
+        const counts = [host.querySelectorAll(fixture.selector).length];
+        for (let cycle = 0; cycle < 8; cycle++) {
+          host.remove();
+          root.append(host);
+          await frame();
+          await frame();
+          counts.push(host.querySelectorAll(fixture.selector).length);
+        }
+        return counts;
       }, contract);
 
-      expect(counts).toEqual({ before: 1, after: 1 });
+      expect(counts).toEqual(Array(9).fill(1));
       expect(errors.pageErrors).toEqual([]);
       expect(errors.consoleErrors).toEqual([]);
     });

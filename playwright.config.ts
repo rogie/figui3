@@ -27,12 +27,12 @@ export default defineConfig({
     },
     {
       name: "firefox",
-      testMatch: /cross-browser\.spec\.ts/,
+      testMatch: /(?:cross-browser|tooltip-lifecycle)\.spec\.ts/,
       use: { ...devices["Desktop Firefox"] },
     },
     {
       name: "webkit",
-      testMatch: /cross-browser\.spec\.ts/,
+      testMatch: /(?:cross-browser|tooltip-lifecycle)\.spec\.ts/,
       use: { ...devices["Desktop Safari"] },
     },
   ],

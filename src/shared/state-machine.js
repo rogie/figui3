@@ -23,8 +23,55 @@ function figCreateStateMachine({
   let state = initialState;
   let generation = 0;
   let disposed = false;
+  let disposalRequested = false;
   let dispatching = false;
   const queue = [];
+
+  function enqueue(event, terminal = false) {
+    if (disposed) return state;
+    // The terminal event follows work already in the queue and closes it to new events.
+    if (!disposalRequested) {
+      queue.push({ event, terminal });
+      disposalRequested = terminal;
+    }
+    if (dispatching) return state;
+
+    dispatching = true;
+    try {
+      while (queue.length) {
+        const next = queue.shift();
+        try {
+          const nextState = transition(state, next.event);
+          if (
+            nextState === undefined ||
+            nextState === null ||
+            Object.is(nextState, state)
+          ) {
+            continue;
+          }
+
+          const previousState = state;
+          state = nextState;
+          generation += 1;
+          effect({
+            event: next.event,
+            from: previousState,
+            to: nextState,
+            generation,
+            machine,
+          });
+        } finally {
+          if (next.terminal) {
+            disposed = true;
+            generation += 1;
+          }
+        }
+      }
+    } finally {
+      dispatching = false;
+    }
+    return state;
+  }
 
   const machine = {
     get state() {
@@ -40,38 +87,7 @@ function figCreateStateMachine({
     },
 
     dispatch(event) {
-      if (disposed) return state;
-      queue.push(event);
-      if (dispatching) return state;
-
-      dispatching = true;
-      try {
-        while (queue.length && !disposed) {
-          const nextEvent = queue.shift();
-          const nextState = transition(state, nextEvent);
-          if (
-            nextState === undefined ||
-            nextState === null ||
-            Object.is(nextState, state)
-          ) {
-            continue;
-          }
-
-          const previousState = state;
-          state = nextState;
-          generation += 1;
-          effect({
-            event: nextEvent,
-            from: previousState,
-            to: nextState,
-            generation,
-            machine,
-          });
-        }
-      } finally {
-        dispatching = false;
-      }
-      return state;
+      return enqueue(event);
     },
 
     capture() {
@@ -87,11 +103,7 @@ function figCreateStateMachine({
     },
 
     dispose(event = { type: "DISPOSE" }) {
-      if (disposed) return;
-      machine.dispatch(event);
-      disposed = true;
-      generation += 1;
-      queue.length = 0;
+      enqueue(event, true);
     },
   };
 

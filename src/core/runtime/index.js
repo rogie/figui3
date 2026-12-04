@@ -453,14 +453,14 @@ function figUniqueId() {
 }
 
 /** Zero-size portal for fixed overlays so they never affect body layout metrics. */
-function figGetOverlayRoot() {
-  if (!document.body) return null;
+function figGetOverlayRoot(doc = document) {
+  if (!doc.body) return null;
   const attr = "data-figui-overlay-root";
-  let root = document.body.querySelector(`:scope > [${attr}]`);
+  let root = doc.body.querySelector(`:scope > [${attr}]`);
   if (!root) {
-    root = document.createElement("div");
+    root = doc.createElement("div");
     root.setAttribute(attr, "");
-    document.body.append(root);
+    doc.body.append(root);
   }
   return root;
 }

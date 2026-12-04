@@ -31,9 +31,9 @@ class AsyncOperationOwner {
 
   begin() {
     if (this.#disposed) return this.#operation(this.#generation);
-    this.#generation += 1;
+    const generation = ++this.#generation;
     this.#releaseResources();
-    return this.#operation(this.#generation);
+    return this.#operation(generation);
   }
 
   cancel() {

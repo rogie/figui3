@@ -181,7 +181,7 @@ class FigDialog extends HTMLDialogElement {
     // other FigUI overlays (same helper as fig-popup).
     this._assignStackingOrder();
     this.addEventListener("close", this._boundRestoreFocus, { once: true });
-    FigTooltip.dismissHoverTooltips();
+    FigTooltip.dismissHoverTooltips(this.ownerDocument);
     return super.show();
   }
 
@@ -190,7 +190,7 @@ class FigDialog extends HTMLDialogElement {
     // Top layer owns stacking; clear any prior non-modal inline z-index.
     this._clearStackingOrder();
     this.addEventListener("close", this._boundRestoreFocus, { once: true });
-    FigTooltip.dismissHoverTooltips();
+    FigTooltip.dismissHoverTooltips(this.ownerDocument);
     return super.showModal();
   }
 

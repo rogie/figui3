@@ -13,8 +13,8 @@ import {
 
 /* Tooltip */
 /**
- * A custom tooltip element that displays on hover or click.
- * @attr {string} action - The trigger action: "hover" (default) or "click"
+ * A custom tooltip element that displays on hover, focus, or click.
+ * @attr {string} action - The trigger action: "hover" (default), "click", or "manual"
  * @attr {number} delay - Delay in milliseconds before showing tooltip (default: 500)
  * @attr {string} text - The tooltip text content
  * @attr {string} theme - Optional theme passed to the underlying popup (e.g. "brand").
@@ -25,15 +25,10 @@ import {
  * hover tips do not stay visible over interactive overlays.
  */
 class FigTooltip extends HTMLElement {
-  static #lastShownAt = 0;
-  static #lastHiddenAt = 0;
   static #warmupWindow = 1000;
-  static #hoverOpen = null;
-  static #documentExitListenersReady = false;
-  static #programmaticAnchors = new Set();
+  static #documents = new WeakMap();
+  static #programmatic = new WeakMap();
 
-  #boundHideOnChromeOpen;
-  #boundHidePopupOutsideClick;
   #boundShowDelayedPopup;
   #boundHandlePointerLeave;
   #boundHandleTriggerPopupLifecycle;
@@ -45,12 +40,15 @@ class FigTooltip extends HTMLElement {
   #boundHandleTouchCancel;
   #boundHandleDialogClose;
   #boundHandlePopupLifecycle;
-  #boundHandleEscape;
   #parentDialog = null;
   #triggerEl = null;
+  #describedTrigger = null;
   #childObserver = null;
+  #documentState = null;
   #suppressFocusOpen = false;
   #interactiveOverlayOpen = false;
+  #openTimer;
+  #openFrame;
   #touchTimeout;
   #isTouching = false;
   #requestGeneration = 0;
@@ -60,14 +58,18 @@ class FigTooltip extends HTMLElement {
     let delay = parseInt(this.getAttribute("delay"));
     this.delay = !isNaN(delay) ? delay : 500;
 
-    this.#boundHideOnChromeOpen = this.#hideOnChromeOpen.bind(this);
-    this.#boundHidePopupOutsideClick = this.hidePopupOutsideClick.bind(this);
     this.#boundShowDelayedPopup = this.showDelayedPopup.bind(this);
     this.#boundHandlePointerLeave = this.#handlePointerLeave.bind(this);
     this.#boundHandleTriggerPopupLifecycle =
       this.#handleTriggerPopupLifecycle.bind(this);
     this.#boundHandleFocus = () => {
-      if (!this.#suppressFocusOpen) this.showDelayedPopup();
+      if (
+        !this.#suppressFocusOpen &&
+        !this.#documentState?.suppressRestoredFocus &&
+        !this.#documentState?.overlayOpening
+      ) {
+        this.showDelayedPopup();
+      }
     };
     this.#boundHandleBlur = () => {
       if (!this.#interactiveOverlayOpen) this.#suppressFocusOpen = false;
@@ -77,86 +79,51 @@ class FigTooltip extends HTMLElement {
     this.#boundHandleTouchMove = this.#handleTouchMove.bind(this);
     this.#boundHandleTouchEnd = this.#handleTouchEnd.bind(this);
     this.#boundHandleTouchCancel = this.#handleTouchCancel.bind(this);
-    this.#boundHandleEscape = this.#handleEscape.bind(this);
     this.#boundHandlePopupLifecycle = (event) => {
       const state = event.detail?.state;
       this.isOpen = state === "opening" || state === "open";
-      if (state === "closed" && FigTooltip.#hoverOpen === this) {
-        FigTooltip.#hoverOpen = null;
-      }
+      if (state === "closed") this.#dismiss(true);
     };
-    this.#boundHandleDialogClose = () => {
-      clearTimeout(this.timeout);
-      this.destroy();
-      this.isOpen = false;
-    };
+    this.#boundHandleDialogClose = () => this.#dismiss(true);
   }
   connectedCallback() {
-    FigTooltip.#ensureDocumentExitListeners();
+    this.#documentState = FigTooltip.#getDocumentState(this.ownerDocument);
+    FigTooltip.#listenForRootEvents(this.#documentState, this.getRootNode());
     this.setup();
     this.#bindTriggerListeners();
-    this.setupEventListeners();
+    this.#childObserver = new MutationObserver(() => {
+      if (this.#triggerEl === this.firstElementChild) return;
+      this.#dismiss(true);
+      this.#bindTriggerListeners();
+      if (this.#showPersisted) this.showPopup();
+    });
+    this.#childObserver.observe(this, { childList: true });
     this.#parentDialog = this.closest("dialog");
     if (this.#parentDialog) {
       this.#parentDialog.addEventListener("close", this.#boundHandleDialogClose);
     }
+    if (this.#showPersisted) this.showPopup();
+    else if (this.open) this.#scheduleAttributeOpen();
   }
 
   disconnectedCallback() {
-    clearTimeout(this.timeout);
-    this.destroy();
+    this.#dismiss(true);
     this.#unbindTriggerListeners();
-    this.#teardownChildObserver();
-    document.removeEventListener(
-      "mousedown",
-      this.#boundHideOnChromeOpen,
-      true,
-    );
-    document.removeEventListener("keydown", this.#boundHandleEscape, true);
+    this.#childObserver?.disconnect();
+    this.#childObserver = null;
     if (this.#parentDialog) {
       this.#parentDialog.removeEventListener("close", this.#boundHandleDialogClose);
       this.#parentDialog = null;
     }
-
-    if (this.action === "click") {
-      document.body.removeEventListener(
-        "click",
-        this.#boundHidePopupOutsideClick,
-      );
-    }
-
-    clearTimeout(this.#touchTimeout);
-    if (FigTooltip.#hoverOpen === this) FigTooltip.#hoverOpen = null;
-  }
-
-  #getTrigger() {
-    return this.firstElementChild;
-  }
-
-  #teardownChildObserver() {
-    this.#childObserver?.disconnect();
-    this.#childObserver = null;
+    this.#documentState = null;
   }
 
   #bindTriggerListeners() {
     this.#unbindTriggerListeners();
-    if (this.action === "manual") return;
 
-    const trigger = this.#getTrigger();
-    if (!trigger) {
-      if (!this.#childObserver && typeof MutationObserver !== "undefined") {
-        this.#childObserver = new MutationObserver(() => {
-          if (this.#getTrigger()) {
-            this.#teardownChildObserver();
-            this.#bindTriggerListeners();
-          }
-        });
-        this.#childObserver.observe(this, { childList: true });
-      }
-      return;
-    }
-
+    const trigger = this.firstElementChild;
     this.#triggerEl = trigger;
+    if (!trigger) return;
     if (this.action === "hover") {
       if (!this.isTouchDevice()) {
         trigger.addEventListener("pointerenter", this.#boundShowDelayedPopup);
@@ -219,14 +186,16 @@ class FigTooltip extends HTMLElement {
 
   render() {
     this.destroy();
+    const doc = this.ownerDocument;
+    const trigger = this.firstElementChild;
     const supportsPopover =
       typeof HTMLElement !== "undefined" &&
       "popover" in HTMLElement.prototype;
 
-    const content = document.createElement("span");
+    const content = doc.createElement("span");
     // Customized built-in: `is` MUST be passed via createElement options;
     // setAttribute("is", ...) after the fact is a no-op per the HTML spec.
-    this.popup = document.createElement("dialog", { is: "fig-popup" });
+    this.popup = doc.createElement("dialog", { is: "fig-popup" });
     // Also set the `is` attribute explicitly so CSS selectors like
     // `dialog[is="fig-popup"]` match. createElement's `is` option upgrades
     // the element but doesn't reflect to the attribute in all engines.
@@ -234,7 +203,7 @@ class FigTooltip extends HTMLElement {
     this.popup.setAttribute("variant", "tooltip");
     this.popup.setAttribute("data-tooltip-managed", "");
     this.popup.setAttribute("role", "tooltip");
-    this.popup.setAttribute("closedby", "closerequest");
+    this.popup.setAttribute("closedby", "none");
     this.popup.addEventListener(
       "fig-popup-lifecycle",
       this.#boundHandlePopupLifecycle,
@@ -253,17 +222,18 @@ class FigTooltip extends HTMLElement {
 
     // Preserve any descriptions supplied by the consumer and append the
     // transient tooltip id for as long as this popup exists.
-    if (this.firstElementChild) {
+    if (trigger) {
       const describedBy = new Set(
-        (this.firstElementChild.getAttribute("aria-describedby") || "")
+        (trigger.getAttribute("aria-describedby") || "")
           .split(/\s+/)
           .filter(Boolean),
       );
       describedBy.add(tooltipId);
-      this.firstElementChild.setAttribute(
+      trigger.setAttribute(
         "aria-describedby",
         [...describedBy].join(" "),
       );
+      this.#describedTrigger = trigger;
     }
 
     // Attach to DOM.
@@ -272,24 +242,25 @@ class FigTooltip extends HTMLElement {
     // - Without popover support, fall back to today's behavior: nearest open
     //   <dialog> ancestor if present, else document.body.
     if (supportsPopover) {
-      (figGetOverlayRoot() ?? document.body).append(this.popup);
+      (figGetOverlayRoot(doc) ?? doc.body).append(this.popup);
     } else {
       const parentDialog = this.closest("dialog");
       if (parentDialog && parentDialog.open) {
         parentDialog.append(this.popup);
       } else {
-        (figGetOverlayRoot() ?? document.body).append(this.popup);
+        (figGetOverlayRoot(doc) ?? doc.body).append(this.popup);
       }
     }
 
     // Bind the popup's anchor to this tooltip's trigger child so fig-popup
     // can position itself and update its beak via data-beak-side.
-    this.popup.anchor = this.firstElementChild;
+    this.popup.anchor = trigger;
   }
 
   destroy() {
     if (this.popup) {
       this.#removeDescribedBy(this.popup.id);
+      this.#describedTrigger = null;
       this.popup.removeEventListener(
         "fig-popup-lifecycle",
         this.#boundHandlePopupLifecycle,
@@ -301,7 +272,7 @@ class FigTooltip extends HTMLElement {
     this.isOpen = false;
   }
   #removeDescribedBy(id) {
-    const trigger = this.firstElementChild;
+    const trigger = this.#describedTrigger;
     if (!trigger || !id) return;
     const value = trigger.getAttribute("aria-describedby");
     if (!value) return;
@@ -320,93 +291,135 @@ class FigTooltip extends HTMLElement {
     );
   }
 
-  setupEventListeners() {
-    if (this.action === "click") {
-      document.body.addEventListener("click", this.#boundHidePopupOutsideClick);
-    }
-
-    document.addEventListener("mousedown", this.#boundHideOnChromeOpen, true);
-    document.addEventListener("keydown", this.#boundHandleEscape, true);
-  }
-
   get #showPersisted() {
     return this.hasAttribute("show") && this.getAttribute("show") !== "false";
   }
 
   #isWarmSession() {
+    const { hoverOpen, lastShownAt, lastHiddenAt } = this.#documentState;
     const now = Date.now();
     const windowMs = FigTooltip.#warmupWindow;
-    if (this.action === "hover" && FigTooltip.#hoverOpen) return true;
-    if (FigTooltip.#lastShownAt && now - FigTooltip.#lastShownAt < windowMs)
-      return true;
-    if (FigTooltip.#lastHiddenAt && now - FigTooltip.#lastHiddenAt < windowMs)
-      return true;
-    return false;
+    return (
+      (this.action === "hover" && hoverOpen !== null) ||
+      now - lastShownAt < windowMs ||
+      now - lastHiddenAt < windowMs
+    );
+  }
+
+  #trackOpenRequest() {
+    const state = this.#documentState;
+    if (!state || !this.isConnected || !this.firstElementChild) return false;
+    if (this.#showPersisted) return true;
+    if (state.windowInactive || this.ownerDocument.hidden) return false;
+    if (this.action === "hover" && this.#interactiveOverlayOpen) return false;
+    state.active.add(this);
+    return true;
+  }
+
+  #cancelOpenRequest() {
+    this.#requestGeneration += 1;
+    clearTimeout(this.#openTimer);
+    if (this.#openFrame !== undefined) {
+      this.ownerDocument.defaultView?.cancelAnimationFrame(this.#openFrame);
+    }
+    this.#openTimer = undefined;
+    this.#openFrame = undefined;
+  }
+
+  #scheduleAttributeOpen() {
+    if (this.#showPersisted || !this.#trackOpenRequest()) return;
+    this.#cancelOpenRequest();
+    this.#openFrame = this.ownerDocument.defaultView?.requestAnimationFrame(() => {
+      this.#openFrame = undefined;
+      this.showDelayedPopup();
+    });
   }
 
   showDelayedPopup(event) {
-    if (this.#showPersisted) return;
-    clearTimeout(this.timeout);
+    if (this.#showPersisted || !this.#trackOpenRequest()) return;
+    if (event?.type === "click" && this.action === "click" && this.isOpen) {
+      this.hidePopup();
+      return;
+    }
+    this.#cancelOpenRequest();
     if (event?.type === "pointerenter") {
       const trigger = this.#triggerEl;
       const openSelect =
         trigger?.matches?.("fig-select[open]") ||
         trigger?.querySelector?.("fig-select[open]");
-      if (openSelect) return;
+      if (openSelect) {
+        this.hidePopup();
+        return;
+      }
     }
     if (this.#isWarmSession()) {
       this.showPopup();
       return;
     }
-    this.timeout = setTimeout(() => {
+    this.#openTimer = setTimeout(() => {
+      this.#openTimer = undefined;
       this.showPopup();
     }, this.delay);
   }
 
   async showPopup() {
-    const generation = ++this.#requestGeneration;
+    if (!this.#trackOpenRequest()) return;
+    this.#cancelOpenRequest();
+    const generation = this.#requestGeneration;
+    const doc = this.ownerDocument;
+    const trigger = this.firstElementChild;
     await figBuiltInPolyfillReady;
-    await customElements.whenDefined("fig-popup");
-    if (generation !== this.#requestGeneration || !this.isConnected) return;
-    if (this.#parentDialog && !this.#parentDialog.open) return;
-    if (!this.firstElementChild) return;
+    await doc.defaultView?.customElements.whenDefined("fig-popup");
+    if (generation !== this.#requestGeneration) return;
+    if (
+      trigger !== this.firstElementChild ||
+      !this.#trackOpenRequest() ||
+      (this.#parentDialog && !this.#parentDialog.open && !this.#parentDialog.matches(":popover-open"))
+    ) {
+      this.#dismiss(true);
+      return;
+    }
+    const state = this.#documentState;
     if (
       this.action === "hover" &&
-      FigTooltip.#hoverOpen &&
-      FigTooltip.#hoverOpen !== this
+      !this.#showPersisted &&
+      state.hoverOpen &&
+      state.hoverOpen !== this
     ) {
-      FigTooltip.#hoverOpen.hidePopup();
+      state.hoverOpen.hidePopup();
     }
     if (!this.popup) this.render();
     if (!this.popup) return;
-    // Keep anchor in sync in case the trigger child was swapped between
-    // creation and show.
-    this.popup.anchor = this.firstElementChild;
     this.popup.open = true;
 
-    if (this.action === "hover") FigTooltip.#hoverOpen = this;
-    FigTooltip.#lastShownAt = Date.now();
+    if (this.#showPersisted) state.active.delete(this);
+    else if (this.action === "hover" && this.isOpen) state.hoverOpen = this;
+    state.lastShownAt = Date.now();
   }
 
   hidePopup() {
-    if (this.#showPersisted) return;
-    this.#requestGeneration += 1;
-    clearTimeout(this.timeout);
-    clearTimeout(this.#touchTimeout);
-    const wasShowing = this.isOpen;
-    if (this.popup) {
-      this.destroy();
-    }
+    this.#dismiss();
+  }
 
-    this.isOpen = false;
-    if (FigTooltip.#hoverOpen === this) FigTooltip.#hoverOpen = null;
-    if (wasShowing) FigTooltip.#lastHiddenAt = Date.now();
+  #dismiss(force = false) {
+    if (!force && this.#showPersisted) return;
+    this.#cancelOpenRequest();
+    clearTimeout(this.#touchTimeout);
+    this.#isTouching = false;
+    const wasShowing = this.isOpen;
+    const state = this.#documentState;
+    if (state) {
+      state.active.delete(this);
+      if (state.hoverOpen === this) state.hoverOpen = null;
+      if (wasShowing) state.lastHiddenAt = Date.now();
+    }
+    this.destroy();
   }
 
   hidePopupOutsideClick(event) {
-    if (this.isOpen && !this.popup.contains(event.target)) {
-      this.hidePopup();
-    }
+    const path = event.composedPath();
+    if (path.includes(this.#triggerEl) || path.includes(this.popup)) return;
+    this.hidePopup();
   }
 
   // Pointer event handlers
@@ -436,7 +449,7 @@ class FigTooltip extends HTMLElement {
       const trigger = this.#triggerEl;
       if (
         !this.#interactiveOverlayOpen &&
-        trigger !== document.activeElement &&
+        trigger !== this.ownerDocument.activeElement &&
         !trigger?.matches?.(":focus, :focus-within")
       ) {
         this.#suppressFocusOpen = false;
@@ -485,11 +498,13 @@ class FigTooltip extends HTMLElement {
     }
   }
 
-  #handleEscape(event) {
-    if ((!this.isOpen && !this.popup) || event.key !== "Escape") return;
-    event.preventDefault();
-    this.hidePopup();
-    this.firstElementChild?.focus?.();
+  #suppressFocusAfterDismissal() {
+    this.#suppressFocusOpen = true;
+    setTimeout(() => {
+      if (!this.#interactiveOverlayOpen && !this.#triggerEl?.matches(":focus-within")) {
+        this.#suppressFocusOpen = false;
+      }
+    }, 0);
   }
 
   static get observedAttributes() {
@@ -518,55 +533,29 @@ class FigTooltip extends HTMLElement {
       this.setAttribute("open", "true");
     }
   }
-  attributeChangedCallback(name, oldValue, newValue) {
+  attributeChangedCallback(name, _oldValue, newValue) {
     if (name === "action") {
+      this.hidePopup();
       this.#unbindTriggerListeners();
-      if (oldValue === "click") {
-        document.body?.removeEventListener(
-          "click",
-          this.#boundHidePopupOutsideClick,
-        );
-      }
       this.action = newValue || "hover";
-      if (this.isConnected) {
-        this.#bindTriggerListeners();
-        if (this.action === "click") {
-          document.body?.addEventListener(
-            "click",
-            this.#boundHidePopupOutsideClick,
-          );
-        }
-      }
+      if (this.isConnected) this.#bindTriggerListeners();
     }
     if (name === "delay") {
       let delay = parseInt(newValue);
       this.delay = !isNaN(delay) ? delay : 500;
     }
     if (name === "open") {
-      const generation = ++this.#requestGeneration;
-      if (newValue !== null && newValue !== "false") {
-        requestAnimationFrame(() => {
-          if (
-            generation !== this.#requestGeneration ||
-            !this.open
-          )
-            return;
-          this.showDelayedPopup();
-        });
-      } else {
-        requestAnimationFrame(() => {
-          if (
-            generation !== this.#requestGeneration ||
-            this.open
-          )
-            return;
-          this.hidePopup();
-        });
-      }
+      if (this.open) this.#scheduleAttributeOpen();
+      else this.hidePopup();
     }
     if (name === "show") {
       const on = newValue !== null && newValue !== "false";
       if (on) {
+        this.#cancelOpenRequest();
+        if (this.#documentState?.hoverOpen === this) {
+          this.#documentState.hoverOpen = null;
+        }
+        this.#documentState?.active.delete(this);
         this.showPopup();
       } else {
         this.hidePopup();
@@ -589,160 +578,233 @@ class FigTooltip extends HTMLElement {
     }
   }
 
-  #hideOnChromeOpen(e) {
-    if (!this.isOpen) return;
-
-    // Check if the clicked element is a select or opens a dialog
-    const target = e.target;
-
-    // If the target is a child of this.popup, return early
-    if (this.popup && this.popup.contains(target)) {
-      return;
-    }
-
-    if (
-      target.tagName === "SELECT" ||
-      target.hasAttribute("popover") ||
-      target.closest("dialog")
-    ) {
-      this.hidePopup();
-    }
-  }
-
-  static #ensureDocumentExitListeners() {
-    if (FigTooltip.#documentExitListenersReady) return;
-    FigTooltip.#documentExitListenersReady = true;
+  static #getDocumentState(doc) {
+    const existing = FigTooltip.#documents.get(doc);
+    if (existing) return existing;
+    const state = {
+      active: new Set(),
+      programmatic: new Set(),
+      roots: new WeakSet(),
+      overlayOpening: false,
+      hoverOpen: null,
+      lastShownAt: -Infinity,
+      lastHiddenAt: -Infinity,
+      windowInactive: false,
+      suppressRestoredFocus: false,
+    };
+    FigTooltip.#documents.set(doc, state);
+    const win = doc.defaultView;
+    FigTooltip.#listenForRootEvents(state, doc);
 
     const handlePointerLeftDocument = () => {
-      FigTooltip.dismissHoverTooltips();
+      FigTooltip.#dismissActive(state, { hoverOnly: true });
     };
     const handleViewportChange = () => {
-      FigTooltip.#dismissTooltipsOnViewportChange();
+      FigTooltip.#dismissActive(state);
+    };
+    const deactivate = () => {
+      state.suppressRestoredFocus = true;
+      FigTooltip.#dismissActive(state);
     };
 
-    document.documentElement.addEventListener(
-      "mouseleave",
-      handlePointerLeftDocument,
-    );
-    document.addEventListener("mouseout", (event) => {
+    doc.documentElement.addEventListener("mouseleave", handlePointerLeftDocument);
+    doc.addEventListener("mouseout", (event) => {
       if (event.relatedTarget) return;
       handlePointerLeftDocument();
     });
-    document.addEventListener("scroll", handleViewportChange, {
-      capture: true,
+    win?.addEventListener("scroll", handleViewportChange, { passive: true });
+    win?.visualViewport?.addEventListener("scroll", handleViewportChange, {
       passive: true,
     });
-    window.addEventListener("scroll", handleViewportChange, { passive: true });
-    window.visualViewport?.addEventListener("scroll", handleViewportChange, {
+    win?.visualViewport?.addEventListener("resize", handleViewportChange, {
       passive: true,
     });
-    window.visualViewport?.addEventListener("resize", handleViewportChange, {
-      passive: true,
+    win?.addEventListener("blur", () => {
+      state.windowInactive = true;
+      deactivate();
     });
+    win?.addEventListener("focus", () => {
+      state.windowInactive = false;
+    });
+    win?.addEventListener("pagehide", deactivate);
+    doc.addEventListener("visibilitychange", () => {
+      if (doc.hidden) deactivate();
+    });
+    doc.addEventListener("pointerdown", (event) => {
+      state.suppressRestoredFocus = false;
+      for (const tip of state.active) {
+        if (tip.action === "click") {
+          tip.hidePopupOutsideClick(event);
+        } else if (tip.action === "hover") {
+          tip.#suppressFocusAfterDismissal();
+          tip.hidePopup();
+        }
+      }
+    }, true);
+    doc.addEventListener("click", (event) => {
+      for (const tip of state.active) {
+        if (tip.action === "click") tip.hidePopupOutsideClick(event);
+      }
+    }, true);
+    doc.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape") {
+        state.suppressRestoredFocus = false;
+        return;
+      }
+      const visible = [...state.active].some((tip) => tip.isOpen) ||
+        [...state.programmatic].some((anchor) => FigTooltip.#programmatic.get(anchor)?.popup?.open);
+      FigTooltip.#dismissActive(state);
+      if (visible) event.preventDefault();
+    }, true);
 
     // Same-origin embed: leaving the iframe element (e.g. into a parent dialog).
     try {
-      const frame = window.frameElement;
+      const frame = win?.frameElement;
       if (frame) {
         frame.addEventListener("mouseleave", handlePointerLeftDocument);
       }
     } catch {}
 
-    window.addEventListener("message", (event) => {
+    win?.addEventListener("message", (event) => {
       if (event?.data?.type !== "figui:dismiss-tooltips") return;
-      if (window.parent !== window && event.source !== window.parent) return;
+      if (win.parent !== win && event.source !== win.parent) return;
       handlePointerLeftDocument();
     });
+    return state;
+  }
+
+  static #listenForRootEvents(state, root) {
+    if (state.roots.has(root)) return;
+    state.roots.add(root);
+    root.addEventListener("scroll", () => FigTooltip.#dismissActive(state), {
+      capture: true,
+      passive: true,
+    });
+    root.addEventListener("beforetoggle", (event) => {
+      const overlay = event.target;
+      if (!overlay.matches?.("[popover], dialog") ||
+        overlay.matches('[data-tooltip-managed], [variant="tooltip"]')) return;
+      if (event.newState === "open") {
+        FigTooltip.#dismissForOpeningOverlay(state);
+      } else if (event.newState === "closed") {
+        FigTooltip.#dismissActive(state, { overlay });
+      }
+    }, true);
+  }
+
+  static #isWithin(node, ancestor) {
+    for (; node; node = node.assignedSlot ?? node.parentNode ?? node.host) {
+      if (node === ancestor) return true;
+    }
+    return false;
+  }
+
+  static #dismissActive(state, { hoverOnly = false, overlay = null } = {}) {
+    for (const tip of state.active) {
+      if (hoverOnly && tip.action !== "hover") continue;
+      if (overlay && !FigTooltip.#isWithin(tip, overlay)) continue;
+      if (hoverOnly) tip.#suppressFocusAfterDismissal();
+      tip.hidePopup();
+    }
+    for (const anchor of state.programmatic) {
+      if (!overlay || FigTooltip.#isWithin(anchor, overlay)) FigTooltip.hide(anchor);
+    }
+  }
+
+  static #dismissForOpeningOverlay(state) {
+    // Dialogs synchronously move focus to their first focusable child.
+    state.overlayOpening = true;
+    queueMicrotask(() => { state.overlayOpening = false; });
+    FigTooltip.#dismissActive(state, { hoverOnly: true });
   }
 
   /**
    * Dismiss open/pending hover tooltips and programmatic {@link FigTooltip.show} tips.
    * Skips `show`-persisted and `action="click"` tooltips. Call when opening menus/dialogs.
    */
-  static dismissHoverTooltips() {
-    for (const node of document.querySelectorAll("fig-tooltip")) {
-      if (!(node instanceof FigTooltip)) continue;
-      if (node.action !== "hover") continue;
-      if (node.#showPersisted) continue;
-      node.#suppressFocusOpen = true;
-      setTimeout(() => {
-        const trigger = node.#triggerEl;
-        if (
-          !node.#interactiveOverlayOpen &&
-          trigger !== document.activeElement &&
-          !trigger?.matches?.(":focus, :focus-within")
-        ) {
-          node.#suppressFocusOpen = false;
-        }
-      }, 0);
-      if (node.isOpen || node.timeout) node.hidePopup();
-    }
-    for (const anchor of Array.from(FigTooltip.#programmaticAnchors)) {
-      FigTooltip.hide(anchor);
-    }
-  }
-
-  static #programmatic = new WeakMap();
-
-  static #dismissTooltipsOnViewportChange() {
-    for (const node of document.querySelectorAll("fig-tooltip")) {
-      if (!(node instanceof FigTooltip)) continue;
-      if (node.#showPersisted) continue;
-      if (node.isOpen || node.timeout) node.hidePopup();
-    }
-    for (const anchor of Array.from(FigTooltip.#programmaticAnchors)) {
-      FigTooltip.hide(anchor);
-    }
+  static dismissHoverTooltips(doc = document) {
+    const state = FigTooltip.#documents.get(doc);
+    if (state) FigTooltip.#dismissForOpeningOverlay(state);
   }
 
   static show(anchor, text, options = {}) {
-    FigTooltip.#ensureDocumentExitListeners();
     FigTooltip.hide(anchor);
+    if (!anchor?.isConnected) return;
+    const doc = anchor.ownerDocument;
+    const documentState = FigTooltip.#getDocumentState(doc);
+    if (doc.hidden || documentState.windowInactive) return;
+    FigTooltip.#listenForRootEvents(documentState, anchor.getRootNode());
     const openSelect =
       anchor?.matches?.("fig-select[open]") ||
       anchor?.querySelector?.("fig-select[open]");
     if (openSelect) return;
     const delay = options.delay ?? 500;
     const warm =
-      Date.now() - FigTooltip.#lastShownAt < FigTooltip.#warmupWindow;
+      Date.now() - documentState.lastShownAt < FigTooltip.#warmupWindow;
     const effectiveDelay = warm ? 0 : delay;
 
-    const state = { timeout: null, popup: null };
+    const watchAncestors = () => {
+      observer.disconnect();
+      for (let node = anchor.parentNode; node; node = node.parentNode ?? node.host) {
+        observer.observe(node, { childList: true });
+      }
+    };
+    const observer = new MutationObserver(() => {
+      if (!anchor.isConnected || anchor.ownerDocument !== doc) {
+        FigTooltip.hide(anchor);
+      } else {
+        watchAncestors();
+      }
+    });
+    watchAncestors();
+    const state = { timeout: null, popup: null, observer, documentState };
     FigTooltip.#programmatic.set(anchor, state);
-    FigTooltip.#programmaticAnchors.add(anchor);
+    documentState.programmatic.add(anchor);
 
-    state.timeout = setTimeout(() => {
+    state.timeout = setTimeout(async () => {
+      await figBuiltInPolyfillReady;
+      await doc.defaultView?.customElements.whenDefined("fig-popup");
+      if (FigTooltip.#programmatic.get(anchor) !== state) return;
+      if (!anchor.isConnected || anchor.ownerDocument !== doc || doc.hidden || documentState.windowInactive) {
+        FigTooltip.hide(anchor);
+        return;
+      }
       const supportsPopover =
         typeof HTMLElement !== "undefined" &&
         "popover" in HTMLElement.prototype;
 
-      const popup = document.createElement("dialog", { is: "fig-popup" });
+      const popup = doc.createElement("dialog", { is: "fig-popup" });
       popup.setAttribute("is", "fig-popup");
       popup.setAttribute("variant", "tooltip");
       popup.setAttribute("data-tooltip-managed", "");
       popup.setAttribute("role", "tooltip");
-      popup.setAttribute("closedby", "closerequest");
+      popup.setAttribute("closedby", "none");
       if (supportsPopover) popup.setAttribute("popover", "manual");
-      const content = document.createElement("span");
+      const content = doc.createElement("span");
       content.innerText = text;
       popup.append(content);
 
       if (supportsPopover) {
-        (figGetOverlayRoot() ?? document.body).append(popup);
+        (figGetOverlayRoot(doc) ?? doc.body).append(popup);
       } else {
         const parentDialog = anchor.closest?.("dialog");
         if (parentDialog && parentDialog.open) {
           parentDialog.append(popup);
         } else {
-          (figGetOverlayRoot() ?? document.body).append(popup);
+          (figGetOverlayRoot(doc) ?? doc.body).append(popup);
         }
       }
 
       popup.anchor = anchor;
+      popup.addEventListener("fig-popup-lifecycle", (event) => {
+        if (event.detail?.state === "closed" && FigTooltip.#programmatic.get(anchor) === state) {
+          FigTooltip.hide(anchor);
+        }
+      });
+      state.popup = popup;
       popup.open = true;
 
-      state.popup = popup;
-      FigTooltip.#lastShownAt = Date.now();
+      documentState.lastShownAt = Date.now();
     }, effectiveDelay);
   }
 
@@ -750,12 +812,13 @@ class FigTooltip extends HTMLElement {
     const state = FigTooltip.#programmatic.get(anchor);
     if (!state) return;
     clearTimeout(state.timeout);
+    state.observer.disconnect();
+    FigTooltip.#programmatic.delete(anchor);
+    state.documentState.programmatic.delete(anchor);
     if (state.popup) {
       state.popup.remove();
-      FigTooltip.#lastHiddenAt = Date.now();
+      state.documentState.lastHiddenAt = Date.now();
     }
-    FigTooltip.#programmatic.delete(anchor);
-    FigTooltip.#programmaticAnchors.delete(anchor);
   }
 }
 

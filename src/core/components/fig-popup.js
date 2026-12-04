@@ -489,7 +489,7 @@ class FigPopup extends HTMLDialogElement {
 
     // Tooltips lose to interactive overlays (menus, selects, popovers).
     if (this.getAttribute("variant") !== "tooltip") {
-      FigTooltip.dismissHoverTooltips();
+      FigTooltip.dismissHoverTooltips(this.ownerDocument);
     }
     this._lifecycle.dispatch({
       type: "NATIVE_OPENED",
