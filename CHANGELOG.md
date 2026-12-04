@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [13.0.1]
+
+### Added
+
+- Added `auto-select="false"` to `fig-toolbelt` so apps can manage item selection while preserving keyboard navigation and button activation.
+
 ## [13.0.0]
 
 ### Added
