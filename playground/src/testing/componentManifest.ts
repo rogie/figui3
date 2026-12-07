@@ -346,6 +346,16 @@ export const componentContracts: ComponentContract[] = [
     attributes: [{ name: "removable", attribute: "removable", value: "" }],
   },
   {
+    tag: "fig-badge",
+    title: "Badge",
+    group: "display",
+    markup: `<fig-badge>Default</fig-badge>`,
+    attributes: [
+      { name: "variant", attribute: "variant", value: "brand" },
+      { name: "outline", attribute: "outline", value: "" },
+    ],
+  },
+  {
     tag: "fig-chit",
     title: "Chit (legacy alias)",
     group: "display",

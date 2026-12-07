@@ -134,6 +134,10 @@ const buttonVariantOptions = [
 
 const buttonComboVariantOptions = ["", "secondary", "input", "overlay"];
 
+export const badgeVariantOptions = [
+  "default", "brand", "inverse", "success", "warning", "danger", "inactive",
+];
+
 const inputSliderAttributeRules: AttributeRuleSet = {
   name: { label: "Name", type: "string" },
   value: { label: "Value", type: "string" },
@@ -188,6 +192,20 @@ export const controlAttributeRules: Record<string, AttributeRuleSet> = {
     value: { label: "Value", type: "string" },
     selected: { label: "Selected", type: "boolean", boolMode: "presence" },
     disabled: { label: "Disabled", type: "boolean", boolMode: "presence" },
+  },
+  "fig-badge": {
+    variant: {
+      label: "Variant",
+      type: "enum",
+      options: badgeVariantOptions,
+    },
+    outline: {
+      label: "Outline",
+      type: "boolean",
+      boolMode: "custom",
+      trueValue: "",
+      falseValue: "false",
+    },
   },
   "fig-chip": {
     variant: { label: "Variant", type: "enum", options: ["default", "secondary", "variable"] },

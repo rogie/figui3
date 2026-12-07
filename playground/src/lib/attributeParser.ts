@@ -2,6 +2,7 @@ import {
   FIG_ICON_SET_16,
   FIG_ICON_SET_24,
 } from "../../../icons/manifest.js";
+import { badgeVariantOptions } from "./attributeRules";
 import { getExampleSourceMarkup } from "./exampleMarkup";
 import { imageUrl, landscapeUrl } from "./images";
 
@@ -636,6 +637,10 @@ export function applyAttributeMutation(
   if (element.localName === "fig-chip" && mutation.name === "size") {
     const swatch = element.querySelector(':scope > fig-swatch[slot="leading"]');
     if (swatch) syncChipSwatchSize(element, swatch);
+  }
+  if (element.localName === "fig-badge" && mutation.name === "variant") {
+    const variant = badgeVariantOptions.find((option) => option === mutation.value) ?? "default";
+    element.textContent = variant.charAt(0).toUpperCase() + variant.slice(1);
   }
 
   return getExampleSourceMarkup(serializeSourceMarkup(root));

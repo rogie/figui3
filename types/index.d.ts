@@ -302,6 +302,7 @@ export interface FigTagNameMap {
   "fig-audio": FigMediaElement;
   "fig-audio-waveform": FigAudioWaveformElement;
   "fig-avatar": FigHTMLElement;
+  "fig-badge": FigHTMLElement;
   "fig-button": FigHTMLElement;
   "fig-chip": FigChipElement;
   "fig-button-play": FigButtonPlayElement;

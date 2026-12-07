@@ -1305,6 +1305,45 @@ const figui3BaseSections: Section[] = clusterPlaygroundGroups([
     ],
   },
   {
+    id: "badge",
+    name: "Badge",
+    group: "Core components",
+    description: "A non-interactive inline text badge.",
+    examples: [
+      {
+        id: "default",
+        name: "Default",
+        markup: `<fig-badge>Default</fig-badge>`,
+      },
+      {
+        id: "variants",
+        name: "Variants",
+        markup: `<fig-stack gap="3" justify="center" wrap>
+  <fig-badge>Default</fig-badge>
+  <fig-badge variant="brand">Brand</fig-badge>
+  <fig-badge variant="inverse">Inverse</fig-badge>
+  <fig-badge variant="success">Success</fig-badge>
+  <fig-badge variant="warning">Warning</fig-badge>
+  <fig-badge variant="danger">Danger</fig-badge>
+  <fig-badge variant="inactive">Inactive</fig-badge>
+</fig-stack>`,
+      },
+      {
+        id: "outline",
+        name: "Outline",
+        markup: `<fig-stack gap="3" justify="center" wrap>
+  <fig-badge outline>Default</fig-badge>
+  <fig-badge variant="brand" outline>Brand</fig-badge>
+  <fig-badge variant="inverse" outline>Inverse</fig-badge>
+  <fig-badge variant="success" outline>Success</fig-badge>
+  <fig-badge variant="warning" outline>Warning</fig-badge>
+  <fig-badge variant="danger" outline>Danger</fig-badge>
+  <fig-badge variant="inactive" outline>Inactive</fig-badge>
+</fig-stack>`,
+      },
+    ],
+  },
+  {
     id: "swatch",
     name: "Swatch",
     group: "Core components",

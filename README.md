@@ -209,6 +209,7 @@ Editor and Lab entries below are cross-package references and require
 | [File Input](#file-input) | `<fig-input-file>` | File upload with image previews and audio playback waveforms |
 | [Angle](#angle) | `<fig-angle>` | Instrument-style angle/rotation dial |
 | [Chip](#chip) | `<fig-chip>` | Inline label with optional content and removal |
+| [Badge](#badge) | `<fig-badge>` | Non-interactive inline text badge |
 | [Swatch](#swatch) | `<fig-swatch>` | Color/gradient/image swatch |
 | [Color Tip](#color-tip) | `<fig-color-tip>` | Compact color tip with picker |
 | [Color Input](#color-input) | `<fig-input-color>` | Color picker with hex/alpha |
@@ -877,6 +878,21 @@ Activating the chip toggles `selected` and dispatches a bubbling `change`
 event with `event.detail.selected`. The remove button shows a “Remove”
 tooltip and dispatches a bubbling, cancelable `remove` event before removing
 the chip. Call `event.preventDefault()` to handle removal in app state.
+
+#### Badge
+
+`<fig-badge>` styles its text content with a secondary background and rounded corners.
+
+```html
+<fig-badge>Default</fig-badge>
+<fig-badge variant="success" outline>Ready</fig-badge>
+```
+
+The `variant` attribute accepts `default`, `brand`, `inverse`, `success`,
+`warning`, `danger`, and `inactive`. An omitted variant uses the default
+style. Inactive badges use muted text on a transparent background.
+Use `outline` or `outline="true"` for a 1 px inset outline with a transparent
+background. Use `outline="false"` to return to the filled style.
 
 ### Swatch
 

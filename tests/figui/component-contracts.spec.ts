@@ -20,6 +20,57 @@ test.afterEach(async () => {
   expect(automaticErrors.consoleErrors).toEqual([]);
 });
 
+test("fig-badge filled and outlined variants use the matching theme colors", async ({ page }) => {
+  await bootFigFixture(page);
+  const mismatches = await page.evaluate(() => {
+    const defaultColors = ["bg-secondary", "text", "border", "text"] as const;
+    const variants = [
+      [null, ...defaultColors],
+      ["default", ...defaultColors],
+      ["unsupported", ...defaultColors],
+      ["brand", "bg-brand", "text-onbrand", "border-brand", "text-brand"],
+      ["inverse", "bg-inverse", "text-oninverse", "bg-inverse", "text"],
+      ["success", "bg-success", "text-onsuccess", "border-success", "text-success"],
+      ["warning", "bg-warning", "text-onwarning", "border-warning", "text-warning"],
+      ["danger", "bg-danger", "text-ondanger", "border-danger", "text-danger"],
+      ["inactive", "transparent", "text-secondary", "border-disabled", "text-secondary"],
+    ] as const;
+    const token = (name: string) => `var(--figma-color-${name})`;
+    const readStyles = (element: HTMLElement) => {
+      const style = getComputedStyle(element);
+      return [style.backgroundColor, style.color, style.outline, style.outlineOffset];
+    };
+    const badge = document.createElement("fig-badge");
+    const reference = document.createElement("span");
+    document.querySelector("#fixture-root")!.append(badge, reference);
+
+    const mismatches = [];
+    for (const theme of ["light", "dark"]) {
+      document.documentElement.style.colorScheme = theme;
+      for (const [variant, fill, fillText, stroke, outlineText] of variants) {
+        if (variant === null) badge.removeAttribute("variant");
+        else badge.setAttribute("variant", variant);
+        for (const outline of [null, "false", "", "true"]) {
+          if (outline === null) badge.removeAttribute("outline");
+          else badge.setAttribute("outline", outline);
+          const outlined = outline === "" || outline === "true";
+          reference.style.backgroundColor = outlined || fill === "transparent" ? "transparent" : token(fill);
+          reference.style.color = token(outlined ? outlineText : fillText);
+          reference.style.outline = outlined ? `1px solid ${token(stroke)}` : "none";
+          reference.style.outlineOffset = outlined ? "-1px" : "0px";
+          const actual = readStyles(badge);
+          const expected = readStyles(reference);
+          if (actual.some((value, index) => value !== expected[index])) {
+            mismatches.push({ theme, variant, outline, actual, expected });
+          }
+        }
+      }
+    }
+    return mismatches;
+  });
+  expect(mismatches).toEqual([]);
+});
+
 test("attribute-backed public getters accept reflected property writes", async ({
   page,
 }) => {

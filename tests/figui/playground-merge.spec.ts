@@ -114,4 +114,28 @@ test.describe.serial("core playground package split", () => {
     ).toBe(true);
     expect(duplicateRegistrations).toEqual([]);
   });
+
+  test("badge controls update the preview text, markup, and URL", async ({ page }) => {
+    await page.goto(`${url}/propskit?variant=warning&outline=#badge/default`);
+    const badge = page.locator("fig-badge");
+    await expect(badge).toHaveText("Warning");
+    await expect(badge).toHaveCSS("outline-offset", "-1px");
+
+    const variant = page.locator(".propkit-attributes-view fig-options select");
+    await variant.selectOption("Brand");
+    await expect(badge).toHaveText("Brand");
+    await expect(badge).toHaveAttribute("variant", "brand");
+    await expect(page.locator('.cm-content[data-language="html"]')).toContainText(
+      '<fig-badge variant="brand" outline>Brand</fig-badge>',
+    );
+    await expect(page).toHaveURL(/variant=brand/);
+
+    const outline = page.locator(".propkit-attributes-view").getByRole("switch");
+    await outline.uncheck();
+    await expect(badge).toHaveAttribute("outline", "false");
+    await expect(badge).toHaveCSS("outline-style", "none");
+    await page.reload();
+    await expect(badge).toHaveText("Brand");
+    await expect(outline).not.toBeChecked();
+  });
 });

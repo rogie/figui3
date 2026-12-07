@@ -36,6 +36,7 @@ export * from "./components/fig-split-input.js";
 export * from "./components/fig-combo-input.js";
 export * from "./components/fig-swatch.js";
 export * from "./components/fig-chip.js";
+export * from "./components/fig-badge.js";
 export * from "./components/fig-chit.js";
 export * from "./components/fig-media.js";
 export * from "./components/fig-image.js";

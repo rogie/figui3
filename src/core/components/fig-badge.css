@@ -1,0 +1,64 @@
+/*
+MIT License
+Copyright (c) 2026 Rogie King
+License: https://github.com/rogie/figui3/blob/main/LICENSE
+*/
+fig-badge {
+  --fig-badge-outline-color: var(--figma-color-border);
+  --fig-badge-outline-text-color: var(--figma-color-text);
+
+  display: inline-block;
+  padding: 0 var(--spacer-1);
+  border-radius: var(--radius-medium);
+  background-color: var(--figma-color-bg-secondary);
+  color: var(--figma-color-text);
+  user-select: none;
+
+  &[variant="brand"] {
+    background-color: var(--figma-color-bg-brand);
+    color: var(--figma-color-text-onbrand);
+    --fig-badge-outline-color: var(--figma-color-border-brand);
+    --fig-badge-outline-text-color: var(--figma-color-text-brand);
+  }
+
+  &[variant="inverse"] {
+    background-color: var(--figma-color-bg-inverse);
+    color: var(--figma-color-text-oninverse);
+    --fig-badge-outline-color: var(--figma-color-bg-inverse);
+  }
+
+  &[variant="success"] {
+    background-color: var(--figma-color-bg-success);
+    color: var(--figma-color-text-onsuccess);
+    --fig-badge-outline-color: var(--figma-color-border-success);
+    --fig-badge-outline-text-color: var(--figma-color-text-success);
+  }
+
+  &[variant="warning"] {
+    background-color: var(--figma-color-bg-warning);
+    color: var(--figma-color-text-onwarning);
+    --fig-badge-outline-color: var(--figma-color-border-warning);
+    --fig-badge-outline-text-color: var(--figma-color-text-warning);
+  }
+
+  &[variant="danger"] {
+    background-color: var(--figma-color-bg-danger);
+    color: var(--figma-color-text-ondanger);
+    --fig-badge-outline-color: var(--figma-color-border-danger);
+    --fig-badge-outline-text-color: var(--figma-color-text-danger);
+  }
+
+  &[variant="inactive"] {
+    background-color: transparent;
+    color: var(--figma-color-text-secondary);
+    --fig-badge-outline-color: var(--figma-color-border-disabled);
+    --fig-badge-outline-text-color: var(--figma-color-text-secondary);
+  }
+
+  &[outline]:not([outline="false"]) {
+    background-color: transparent;
+    color: var(--fig-badge-outline-text-color);
+    outline: 1px solid var(--fig-badge-outline-color);
+    outline-offset: -1px;
+  }
+}

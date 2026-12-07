@@ -111,6 +111,11 @@ function compareSections(
     const bRank = editorSectionRank.get(b.id) ?? Number.MAX_SAFE_INTEGER;
     if (aRank !== bRank) return aRank - bRank;
   }
+  if (group === "Core components" && (a.id === "badge" || b.id === "badge")) {
+    const aName = a.id === "badge" ? "Chip" : a.name;
+    const bName = b.id === "badge" ? "Chip" : b.name;
+    return compareNames(aName, bName) || Number(a.id === "badge") - Number(b.id === "badge");
+  }
   if (group === "Load indicators") {
     const aIsPlayButton = a.id === "button-play";
     const bIsPlayButton = b.id === "button-play";

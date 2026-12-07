@@ -310,6 +310,7 @@ function readColorInputEventValue(event: unknown): string | undefined {
 
 function getInputPanelTitle(controlTag: string): string {
   const titles: Record<string, string> = {
+    "fig-badge": "Badge",
     "fig-chip": "Chip",
     "fig-button": "Button",
     "fig-avatar": "Avatar",

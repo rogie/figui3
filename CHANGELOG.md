@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Added
+
+- Add `fig-badge` for non-interactive inline text labels, with seven color variants and an outline style.
+
 ## [13.0.2]
 
 ### Changed
