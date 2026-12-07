@@ -2,11 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [13.1.0]
 
 ### Added
 
 - Add `fig-badge` for non-interactive inline text labels, with seven color variants and an outline style.
+
+### Changed
+
+- Share overflow-fade styling with horizontal and vertical toolbelts.
+- Refine playground examples and preserve control state during preview updates.
+- Expand component and runtime regression coverage.
 
 ## [13.0.2]
 
