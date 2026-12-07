@@ -86,7 +86,7 @@ dialog.show()
   };
 }
 
-export const propskitDialogExamples: Record<string, PropsKitExample> = {
+export const propskitDialogExamples = {
   "dialog-rename": createDialogExample({
     title: "Rename Layer",
     triggerLabel: "Open Rename",
@@ -400,4 +400,4 @@ export const propskitDialogExamples: Record<string, PropsKitExample> = {
       { label: "Save Token" },
     ],
   }),
-};
+} satisfies Record<string, PropsKitExample>;

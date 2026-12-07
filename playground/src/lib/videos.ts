@@ -60,10 +60,6 @@ export function videoSrcAndPoster(): { src: string; poster: string } {
   };
 }
 
-export function videoSrc(): string {
-  return pickVideo().src;
-}
-
 export function videoExampleAttrs(attrs = ""): string {
   const { src, poster } = videoSrcAndPoster();
   return `src="${src}" poster="${poster}"${attrs ? ` ${attrs}` : ""}`;

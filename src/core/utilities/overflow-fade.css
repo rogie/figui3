@@ -144,8 +144,9 @@ License: https://github.com/rogie/figui3/blob/main/LICENSE
       .fig-overflow-fade-left,
       .fig-overflow-fade-right
     )
-  ) {
-    mask-image: linear-gradient(
+  ),
+  fig-toolbelt[layout="vertical"]::part(viewport) {
+    --fig-overflow-fade-mask: linear-gradient(
       to bottom,
       black 0,
       black var(--fig-overflow-fade-clear-top),
@@ -205,66 +206,8 @@ License: https://github.com/rogie/figui3/blob/main/LICENSE
         calc(100% - var(--fig-overflow-fade-bottom) * 0.125),
       transparent 100%
     );
-    -webkit-mask-image: linear-gradient(
-      to bottom,
-      black 0,
-      black var(--fig-overflow-fade-clear-top),
-      transparent var(--fig-overflow-fade-clear-top),
-      rgba(0, 0, 0, 0.04)
-        calc(
-          var(--fig-overflow-fade-clear-top) +
-            var(--fig-overflow-fade-top) * 0.125
-        ),
-      rgba(0, 0, 0, 0.16)
-        calc(
-          var(--fig-overflow-fade-clear-top) +
-            var(--fig-overflow-fade-top) * 0.25
-        ),
-      rgba(0, 0, 0, 0.32)
-        calc(
-          var(--fig-overflow-fade-clear-top) +
-            var(--fig-overflow-fade-top) * 0.375
-        ),
-      rgba(0, 0, 0, 0.5)
-        calc(
-          var(--fig-overflow-fade-clear-top) +
-            var(--fig-overflow-fade-top) * 0.5
-        ),
-      rgba(0, 0, 0, 0.68)
-        calc(
-          var(--fig-overflow-fade-clear-top) +
-            var(--fig-overflow-fade-top) * 0.625
-        ),
-      rgba(0, 0, 0, 0.84)
-        calc(
-          var(--fig-overflow-fade-clear-top) +
-            var(--fig-overflow-fade-top) * 0.75
-        ),
-      rgba(0, 0, 0, 0.96)
-        calc(
-          var(--fig-overflow-fade-clear-top) +
-            var(--fig-overflow-fade-top) * 0.875
-        ),
-      black calc(
-        var(--fig-overflow-fade-clear-top) + var(--fig-overflow-fade-top)
-      ),
-      black calc(100% - var(--fig-overflow-fade-bottom)),
-      rgba(0, 0, 0, 0.96)
-        calc(100% - var(--fig-overflow-fade-bottom) * 0.875),
-      rgba(0, 0, 0, 0.84)
-        calc(100% - var(--fig-overflow-fade-bottom) * 0.75),
-      rgba(0, 0, 0, 0.68)
-        calc(100% - var(--fig-overflow-fade-bottom) * 0.625),
-      rgba(0, 0, 0, 0.5)
-        calc(100% - var(--fig-overflow-fade-bottom) * 0.5),
-      rgba(0, 0, 0, 0.32)
-        calc(100% - var(--fig-overflow-fade-bottom) * 0.375),
-      rgba(0, 0, 0, 0.16)
-        calc(100% - var(--fig-overflow-fade-bottom) * 0.25),
-      rgba(0, 0, 0, 0.04)
-        calc(100% - var(--fig-overflow-fade-bottom) * 0.125),
-      transparent 100%
-    );
+    mask-image: var(--fig-overflow-fade-mask);
+    -webkit-mask-image: var(--fig-overflow-fade-mask);
 
     animation:
       fig-overflow-fade-in-top 1ms linear both,
@@ -382,8 +325,9 @@ License: https://github.com/rogie/figui3/blob/main/LICENSE
     .fig-overflow-fade-horizontal,
     .fig-overflow-fade-left,
     .fig-overflow-fade-right
-  ) {
-    mask-image: linear-gradient(
+  ),
+  fig-toolbelt:not([layout="vertical"])::part(viewport) {
+    --fig-overflow-fade-mask: linear-gradient(
       to right,
       black 0,
       black var(--fig-overflow-fade-clear-left),
@@ -443,66 +387,8 @@ License: https://github.com/rogie/figui3/blob/main/LICENSE
         calc(100% - var(--fig-overflow-fade-right) * 0.125),
       transparent 100%
     );
-    -webkit-mask-image: linear-gradient(
-      to right,
-      black 0,
-      black var(--fig-overflow-fade-clear-left),
-      transparent var(--fig-overflow-fade-clear-left),
-      rgba(0, 0, 0, 0.04)
-        calc(
-          var(--fig-overflow-fade-clear-left) +
-            var(--fig-overflow-fade-left) * 0.125
-        ),
-      rgba(0, 0, 0, 0.16)
-        calc(
-          var(--fig-overflow-fade-clear-left) +
-            var(--fig-overflow-fade-left) * 0.25
-        ),
-      rgba(0, 0, 0, 0.32)
-        calc(
-          var(--fig-overflow-fade-clear-left) +
-            var(--fig-overflow-fade-left) * 0.375
-        ),
-      rgba(0, 0, 0, 0.5)
-        calc(
-          var(--fig-overflow-fade-clear-left) +
-            var(--fig-overflow-fade-left) * 0.5
-        ),
-      rgba(0, 0, 0, 0.68)
-        calc(
-          var(--fig-overflow-fade-clear-left) +
-            var(--fig-overflow-fade-left) * 0.625
-        ),
-      rgba(0, 0, 0, 0.84)
-        calc(
-          var(--fig-overflow-fade-clear-left) +
-            var(--fig-overflow-fade-left) * 0.75
-        ),
-      rgba(0, 0, 0, 0.96)
-        calc(
-          var(--fig-overflow-fade-clear-left) +
-            var(--fig-overflow-fade-left) * 0.875
-        ),
-      black calc(
-        var(--fig-overflow-fade-clear-left) + var(--fig-overflow-fade-left)
-      ),
-      black calc(100% - var(--fig-overflow-fade-right)),
-      rgba(0, 0, 0, 0.96)
-        calc(100% - var(--fig-overflow-fade-right) * 0.875),
-      rgba(0, 0, 0, 0.84)
-        calc(100% - var(--fig-overflow-fade-right) * 0.75),
-      rgba(0, 0, 0, 0.68)
-        calc(100% - var(--fig-overflow-fade-right) * 0.625),
-      rgba(0, 0, 0, 0.5)
-        calc(100% - var(--fig-overflow-fade-right) * 0.5),
-      rgba(0, 0, 0, 0.32)
-        calc(100% - var(--fig-overflow-fade-right) * 0.375),
-      rgba(0, 0, 0, 0.16)
-        calc(100% - var(--fig-overflow-fade-right) * 0.25),
-      rgba(0, 0, 0, 0.04)
-        calc(100% - var(--fig-overflow-fade-right) * 0.125),
-      transparent 100%
-    );
+    mask-image: var(--fig-overflow-fade-mask);
+    -webkit-mask-image: var(--fig-overflow-fade-mask);
 
     animation:
       fig-overflow-fade-in-left 1ms linear both,

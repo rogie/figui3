@@ -3,6 +3,12 @@ import { test } from "bun:test";
 import { AsyncOperationOwner } from "../../src/internal/async-operation-owner.js";
 import { figCreateStateMachine } from "../../src/shared/state-machine.js";
 import { figCreatePointerSession } from "../../src/shared/pointer-session.js";
+import { figValuesEqual } from "../../src/shared/dom.js";
+import {
+  figSampleGradientAt,
+  gradientToValueShape,
+  normalizeGradientConfig,
+} from "../../src/core/runtime/gradient.js";
 
 function* traces<T>(alphabet: readonly T[], depth: number, prefix: T[] = []): Generator<T[]> {
   yield prefix;
@@ -168,6 +174,41 @@ test("pointer sessions ignore foreign pointers and finish each gesture once", ()
     }
     session.abort();
   }
+});
+
+test("gradient normalization is idempotent and endpoint sampling preserves distinct stops", () => {
+  for (const space of [undefined, "SRGB", "srgb-linear", "display-p3", "oklab", "oklch", "hsl", "unknown"]) {
+    for (const hue of [undefined, "SHORTER", "longer", "increasing", "decreasing", "invalid"]) {
+      const normalized = normalizeGradientConfig({ interpolationSpace: space, hueInterpolation: hue });
+      assert.deepEqual(normalizeGradientConfig(normalized), normalized);
+      const publicValue = gradientToValueShape(normalized);
+      assert.deepEqual(gradientToValueShape(publicValue), publicValue);
+      assert.equal("hueInterpolation" in publicValue, ["oklch", "hsl"].includes(normalized.interpolationSpace));
+
+      for (const start of [0, 10, 20]) {
+        for (const end of [50, 75, 100]) {
+          const stops = [{ position: end, color: "#A04030" }, { position: start, color: "#1030AF" }];
+          const sample = (position: number, entries = stops) =>
+            figSampleGradientAt(entries, position, normalized.interpolationSpace, normalized.hueInterpolation);
+          assert.equal(sample(start / 100), "#1030AF");
+          assert.equal(sample(end / 100), "#A04030");
+          const midpoint = (start + end) / 200;
+          assert.match(sample(midpoint), /^#[\dA-F]{6}$/);
+          assert.equal(sample(midpoint), sample(midpoint, [...stops].reverse()));
+          assert.deepEqual(stops.map(({ position }) => position), [end, start]);
+        }
+      }
+    }
+  }
+});
+
+test("approximate numeric equality is not transitive", () => {
+  const first = 1;
+  const second = 1 + 12 * Number.EPSILON;
+  const third = 1 + 24 * Number.EPSILON;
+  assert.ok(figValuesEqual(first, second));
+  assert.ok(figValuesEqual(second, third));
+  assert.equal(figValuesEqual(first, third), false);
 });
 
 test("reentrant cleanup leaves only the newest operation current", () => {

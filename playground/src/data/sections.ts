@@ -5,7 +5,8 @@ import {
   squareUrl,
   variedAspectRatioUrl,
 } from "../lib/images";
-import { videoExampleAttrs, videoSrc } from "../lib/videos";
+import { videoExampleAttrs } from "../lib/videos";
+import { propskitDialogExamples } from "./propskitDialogExamples";
 
 export interface Example {
   id: string;
@@ -22,6 +23,20 @@ export interface Section {
   description: string;
   examples: Example[];
   group?: string;
+}
+
+function propskitDialogSection(
+  id: keyof typeof propskitDialogExamples,
+  name: string,
+  description: string,
+): Section {
+  return {
+    id,
+    name,
+    description,
+    group: "Controls in dialogs",
+    examples: [{ ...propskitDialogExamples[id], description }],
+  };
 }
 
 export const legacyPropsKitSections: Section[] = [
@@ -543,34 +558,28 @@ export const legacyPropsKitSections: Section[] = [
         id: "text",
         name: "Text",
         markup: `<div class="prop-panel">
-  <fig-field direction="vertical">
-    <label>Style</label>
-    <fig-chooser layout="vertical" value="option-a" full drag style="max-height: 240px">
-      <fig-choice value="option-a" selected>Option A</fig-choice>
-      <fig-choice value="option-b">Option B</fig-choice>
-      <fig-choice value="option-c">Option C</fig-choice>
-      <fig-choice value="option-d">Option D</fig-choice>
-      <fig-choice value="option-e">Option E</fig-choice>
-      <fig-choice value="option-f">Option F</fig-choice>
-    </fig-chooser>
-  </fig-field>
+  <fig-chooser layout="vertical" value="option-a" full drag style="max-height: 240px">
+    <fig-choice value="option-a" selected>Option A</fig-choice>
+    <fig-choice value="option-b">Option B</fig-choice>
+    <fig-choice value="option-c">Option C</fig-choice>
+    <fig-choice value="option-d">Option D</fig-choice>
+    <fig-choice value="option-e">Option E</fig-choice>
+    <fig-choice value="option-f">Option F</fig-choice>
+  </fig-chooser
 </div>`,
       },
       {
         id: "empty",
         name: "No selection",
         markup: `<div class="prop-panel">
-  <fig-field direction="vertical">
-    <label>Style</label>
-    <fig-chooser layout="vertical" value="" full drag style="max-height: 240px">
-      <fig-choice value="option-a">Option A</fig-choice>
-      <fig-choice value="option-b">Option B</fig-choice>
-      <fig-choice value="option-c">Option C</fig-choice>
-      <fig-choice value="option-d">Option D</fig-choice>
-      <fig-choice value="option-e">Option E</fig-choice>
-      <fig-choice value="option-f">Option F</fig-choice>
-    </fig-chooser>
-  </fig-field>
+  <fig-chooser layout="vertical" value="" full drag style="max-height: 240px">
+    <fig-choice value="option-a">Option A</fig-choice>
+    <fig-choice value="option-b">Option B</fig-choice>
+    <fig-choice value="option-c">Option C</fig-choice>
+    <fig-choice value="option-d">Option D</fig-choice>
+    <fig-choice value="option-e">Option E</fig-choice>
+    <fig-choice value="option-f">Option F</fig-choice>
+  </fig-chooser
 </div>`,
       },
       {
@@ -579,19 +588,16 @@ export const legacyPropsKitSections: Section[] = [
         description:
           "Select independently, then bring the current selection into view on demand.",
         markup: `<div class="prop-panel">
-  <fig-field direction="vertical">
-    <label>Style</label>
-    <fig-chooser layout="horizontal" value="option-a" auto-scroll="false" scroll-behavior="smooth" full style="max-width: 100%">
-      <fig-choice value="option-a" padding selected>Option A</fig-choice>
-      <fig-choice value="option-b" padding>Option B</fig-choice>
-      <fig-choice value="option-c" padding>Option C</fig-choice>
-      <fig-choice value="option-d" padding>Option D</fig-choice>
-      <fig-choice value="option-e" padding>Option E</fig-choice>
-      <fig-choice value="option-f" padding>Option F</fig-choice>
-      <fig-choice value="option-g" padding>Option G</fig-choice>
-      <fig-choice value="option-h" padding>Option H</fig-choice>
-    </fig-chooser>
-  </fig-field>
+  <fig-chooser layout="horizontal" value="option-a" auto-scroll="false" scroll-behavior="smooth" full style="max-width: 100%">
+    <fig-choice value="option-a" padding selected>Option A</fig-choice>
+    <fig-choice value="option-b" padding>Option B</fig-choice>
+    <fig-choice value="option-c" padding>Option C</fig-choice>
+    <fig-choice value="option-d" padding>Option D</fig-choice>
+    <fig-choice value="option-e" padding>Option E</fig-choice>
+    <fig-choice value="option-f" padding>Option F</fig-choice>
+    <fig-choice value="option-g" padding>Option G</fig-choice>
+    <fig-choice value="option-h" padding>Option H</fig-choice>
+  </fig-chooser
   <div data-playground-ignore-controls="true" style="display: flex; gap: var(--spacer-2)">
     <fig-button variant="secondary" data-playground-ignore-controls="true" onclick="const r=this.closest('.prop-panel')||this.closest('.propkit-example');r.querySelector('fig-chooser').value='option-h'">Select last</fig-button>
     <fig-button data-playground-ignore-controls="true" onclick="const r=this.closest('.prop-panel')||this.closest('.propkit-example');r.querySelector('fig-chooser').scrollSelectionIntoView()">Scroll to selection</fig-button>
@@ -599,114 +605,79 @@ export const legacyPropsKitSections: Section[] = [
 </div>`,
       },
       {
-        id: "grid",
-        name: "Grid",
-        markup: `<div class="prop-panel">
-  <fig-field direction="vertical">
-    <label>Alignment</label>
-    <fig-chooser layout="grid" columns="3" value="top-left" full>
-      <fig-choice value="top-left" padding selected>Top left</fig-choice>
-      <fig-choice value="top" padding>Top</fig-choice>
-      <fig-choice value="top-right" padding>Top right</fig-choice>
-      <fig-choice value="left" padding>Left</fig-choice>
-      <fig-choice value="center" padding>Center</fig-choice>
-      <fig-choice value="right" padding>Right</fig-choice>
-      <fig-choice value="bottom-left" padding>Bottom left</fig-choice>
-      <fig-choice value="bottom" padding>Bottom</fig-choice>
-      <fig-choice value="bottom-right" padding>Bottom right</fig-choice>
-    </fig-chooser>
-  </fig-field>
-</div>`,
-      },
-      {
         id: "images",
         name: "Images",
         markup: `<div class="prop-panel">
-  <fig-field direction="vertical">
-    <label>Style</label>
-    <fig-chooser layout="horizontal" value="img-a" full drag style="max-width: 100%">
-      <fig-choice value="img-a" aria-label="Image A" selected padding><fig-image src="${landscapeUrl()}" alt="" size="small" aspect-ratio="1/1" full></fig-image></fig-choice>
-      <fig-choice value="img-b" aria-label="Image B" padding><fig-image src="${landscapeUrl()}" alt="" size="small" aspect-ratio="1/1" full></fig-image></fig-choice>
-      <fig-choice value="img-c" aria-label="Image C" padding><fig-image src="${landscapeUrl()}" alt="" size="small" aspect-ratio="1/1" full></fig-image></fig-choice>
-      <fig-choice value="img-d" aria-label="Image D" padding><fig-image src="${landscapeUrl()}" alt="" size="small" aspect-ratio="1/1" full></fig-image></fig-choice>
-      <fig-choice value="img-e" aria-label="Image E" padding><fig-image src="${landscapeUrl()}" alt="" size="small" aspect-ratio="1/1" full></fig-image></fig-choice>
-      <fig-choice value="img-f" aria-label="Image F" padding><fig-image src="${landscapeUrl()}" alt="" size="small" aspect-ratio="1/1" full></fig-image></fig-choice>
-    </fig-chooser>
-  </fig-field>
+  <fig-chooser layout="horizontal" value="img-a" full drag style="max-width: 100%">
+    <fig-choice value="img-a" aria-label="Image A" selected padding><fig-image src="${landscapeUrl()}" alt="" size="small" aspect-ratio="1/1" full></fig-image></fig-choice>
+    <fig-choice value="img-b" aria-label="Image B" padding><fig-image src="${landscapeUrl()}" alt="" size="small" aspect-ratio="1/1" full></fig-image></fig-choice>
+    <fig-choice value="img-c" aria-label="Image C" padding><fig-image src="${landscapeUrl()}" alt="" size="small" aspect-ratio="1/1" full></fig-image></fig-choice>
+    <fig-choice value="img-d" aria-label="Image D" padding><fig-image src="${landscapeUrl()}" alt="" size="small" aspect-ratio="1/1" full></fig-image></fig-choice>
+    <fig-choice value="img-e" aria-label="Image E" padding><fig-image src="${landscapeUrl()}" alt="" size="small" aspect-ratio="1/1" full></fig-image></fig-choice>
+    <fig-choice value="img-f" aria-label="Image F" padding><fig-image src="${landscapeUrl()}" alt="" size="small" aspect-ratio="1/1" full></fig-image></fig-choice>
+  </fig-chooser
 </div>`,
       },
       {
         id: "cards",
         name: "Cards",
         markup: `<div class="prop-panel">
-  <fig-field direction="vertical">
-    <label>Style</label>
-    <fig-chooser choice-element="fig-card" layout="horizontal" value="amber-dusk" full drag style="max-width: 100%">
-      <fig-card value="amber-dusk" selected src="${landscapeUrl()}" label="Amber dusk" aspect-ratio="1/1" fit="fill" style="width: 5.5rem"></fig-card>
-      <fig-card value="soft-fog" src="${landscapeUrl()}" label="Soft fog" aspect-ratio="1/1" fit="fill" style="width: 5.5rem"></fig-card>
-      <fig-card value="salt-light" src="${landscapeUrl()}" label="Salt light" aspect-ratio="1/1" fit="fill" style="width: 5.5rem"></fig-card>
-      <fig-card value="pine-glow" src="${landscapeUrl()}" label="Pine glow" aspect-ratio="1/1" fit="fill" style="width: 5.5rem"></fig-card>
-      <fig-card value="river-glass" src="${landscapeUrl()}" label="River glass" aspect-ratio="1/1" fit="fill" style="width: 5.5rem"></fig-card>
-      <fig-card value="quiet-cove" src="${landscapeUrl()}" label="Quiet cove" aspect-ratio="1/1" fit="fill" style="width: 5.5rem"></fig-card>
-    </fig-chooser>
-  </fig-field>
+  <fig-chooser choice-element="fig-card" layout="horizontal" value="amber-dusk" full drag style="max-width: 100%">
+    <fig-card value="amber-dusk" selected src="${landscapeUrl()}" label="Amber dusk" aspect-ratio="1/1" fit="fill" style="width: 5.5rem"></fig-card>
+    <fig-card value="soft-fog" src="${landscapeUrl()}" label="Soft fog" aspect-ratio="1/1" fit="fill" style="width: 5.5rem"></fig-card>
+    <fig-card value="salt-light" src="${landscapeUrl()}" label="Salt light" aspect-ratio="1/1" fit="fill" style="width: 5.5rem"></fig-card>
+    <fig-card value="pine-glow" src="${landscapeUrl()}" label="Pine glow" aspect-ratio="1/1" fit="fill" style="width: 5.5rem"></fig-card>
+    <fig-card value="river-glass" src="${landscapeUrl()}" label="River glass" aspect-ratio="1/1" fit="fill" style="width: 5.5rem"></fig-card>
+    <fig-card value="quiet-cove" src="${landscapeUrl()}" label="Quiet cove" aspect-ratio="1/1" fit="fill" style="width: 5.5rem"></fig-card>
+  </fig-chooser
 </div>`,
       },
       {
         id: "colors",
         name: "Colors",
         markup: `<div class="prop-panel">
-  <fig-field direction="vertical">
-    <label>Color</label>
-    <fig-chooser choice-element="fig-swatch" layout="horizontal" value="red" full drag style="max-width: 100%">
-      <fig-swatch value="red" selected background="linear-gradient(#FF0000, #FF0000)" size="large" aria-label="Red"></fig-swatch>
-      <fig-swatch value="blue" background="linear-gradient(#0D99FF, #0D99FF)" size="large" aria-label="Blue"></fig-swatch>
-      <fig-swatch value="green" background="linear-gradient(#14AE5C, #14AE5C)" size="large" aria-label="Green"></fig-swatch>
-      <fig-swatch value="orange" background="linear-gradient(#FF8C00, #FF8C00)" size="large" aria-label="Orange"></fig-swatch>
-      <fig-swatch value="purple" background="linear-gradient(#9747FF, #9747FF)" size="large" aria-label="Purple"></fig-swatch>
-      <fig-swatch value="pink" background="linear-gradient(#E84BA5, #E84BA5)" size="large" aria-label="Pink"></fig-swatch>
-      <fig-swatch value="teal" background="linear-gradient(#24B5A8, #24B5A8)" size="large" aria-label="Teal"></fig-swatch>
-      <fig-swatch value="yellow" background="linear-gradient(#FFCD29, #FFCD29)" size="large" aria-label="Yellow"></fig-swatch>
-    </fig-chooser>
-  </fig-field>
+  <fig-chooser choice-element="fig-swatch" layout="horizontal" value="red" full drag style="max-width: 100%">
+    <fig-swatch value="red" selected background="linear-gradient(#FF0000, #FF0000)" size="large" aria-label="Red"></fig-swatch>
+    <fig-swatch value="blue" background="linear-gradient(#0D99FF, #0D99FF)" size="large" aria-label="Blue"></fig-swatch>
+    <fig-swatch value="green" background="linear-gradient(#14AE5C, #14AE5C)" size="large" aria-label="Green"></fig-swatch>
+    <fig-swatch value="orange" background="linear-gradient(#FF8C00, #FF8C00)" size="large" aria-label="Orange"></fig-swatch>
+    <fig-swatch value="purple" background="linear-gradient(#9747FF, #9747FF)" size="large" aria-label="Purple"></fig-swatch>
+    <fig-swatch value="pink" background="linear-gradient(#E84BA5, #E84BA5)" size="large" aria-label="Pink"></fig-swatch>
+    <fig-swatch value="teal" background="linear-gradient(#24B5A8, #24B5A8)" size="large" aria-label="Teal"></fig-swatch>
+    <fig-swatch value="yellow" background="linear-gradient(#FFCD29, #FFCD29)" size="large" aria-label="Yellow"></fig-swatch>
+  </fig-chooser
 </div>`,
       },
       {
         id: "palettes",
         name: "Palettes",
         markup: `<div class="prop-panel">
-  <fig-field direction="vertical">
-    <label>Palettes</label>
-    <fig-chooser layout="vertical" value="sunset" full drag style="max-height: 240px">
-      <fig-choice value="sunset" selected><fig-input-palette value="#FF6B6B,#FFA07A,#FFD700,#FF4500" fixed disabled full></fig-input-palette></fig-choice>
-      <fig-choice value="ocean"><fig-input-palette value="#0D99FF,#00CEC9,#6C5CE7,#0984E3" fixed disabled full></fig-input-palette></fig-choice>
-      <fig-choice value="forest"><fig-input-palette value="#00B894,#55E6C1,#2D6A4F,#95D5B2" fixed disabled full></fig-input-palette></fig-choice>
-      <fig-choice value="berry"><fig-input-palette value="#E84393,#A855F7,#6D28D9,#FD79A8" fixed disabled full></fig-input-palette></fig-choice>
-      <fig-choice value="mono"><fig-input-palette value="#000000,#3A3A3A,#CFCFCF,#FFFFFF" fixed disabled full></fig-input-palette></fig-choice>
-      <fig-choice value="desert"><fig-input-palette value="#7C2D12,#C2410C,#FDBA74,#FEF3C7" fixed disabled full></fig-input-palette></fig-choice>
-      <fig-choice value="candy"><fig-input-palette value="#FF2E88,#FF9F1C,#FFF275,#00F5D4" fixed disabled full></fig-input-palette></fig-choice>
-      <fig-choice value="midnight"><fig-input-palette value="#020617,#1E1B4B,#312E81,#38BDF8" fixed disabled full></fig-input-palette></fig-choice>
-    </fig-chooser>
-  </fig-field>
+  <fig-chooser layout="vertical" value="sunset" full drag style="max-height: 240px">
+    <fig-choice value="sunset" selected><fig-input-palette value="#FF6B6B,#FFA07A,#FFD700,#FF4500" fixed disabled full></fig-input-palette></fig-choice>
+    <fig-choice value="ocean"><fig-input-palette value="#0D99FF,#00CEC9,#6C5CE7,#0984E3" fixed disabled full></fig-input-palette></fig-choice>
+    <fig-choice value="forest"><fig-input-palette value="#00B894,#55E6C1,#2D6A4F,#95D5B2" fixed disabled full></fig-input-palette></fig-choice>
+    <fig-choice value="berry"><fig-input-palette value="#E84393,#A855F7,#6D28D9,#FD79A8" fixed disabled full></fig-input-palette></fig-choice>
+    <fig-choice value="mono"><fig-input-palette value="#000000,#3A3A3A,#CFCFCF,#FFFFFF" fixed disabled full></fig-input-palette></fig-choice>
+    <fig-choice value="desert"><fig-input-palette value="#7C2D12,#C2410C,#FDBA74,#FEF3C7" fixed disabled full></fig-input-palette></fig-choice>
+    <fig-choice value="candy"><fig-input-palette value="#FF2E88,#FF9F1C,#FFF275,#00F5D4" fixed disabled full></fig-input-palette></fig-choice>
+    <fig-choice value="midnight"><fig-input-palette value="#020617,#1E1B4B,#312E81,#38BDF8" fixed disabled full></fig-input-palette></fig-choice>
+  </fig-chooser
 </div>`,
       },
       {
         id: "gradients",
         name: "Gradients",
         markup: `<div class="prop-panel">
-  <fig-field direction="vertical">
-    <label>Gradients</label>
-    <fig-chooser layout="vertical" value="sunset-glow" full drag style="max-height: 240px">
-      <fig-choice value="sunset-glow" selected><fig-input-gradient edit="false" value='{"type":"gradient","gradient":{"type":"linear","angle":90,"stops":[{"position":0,"color":"#FFB347","opacity":100},{"position":50,"color":"#FF5E78","opacity":100},{"position":100,"color":"#7A2BD9","opacity":100}]}}' disabled full></fig-input-gradient></fig-choice>
-      <fig-choice value="aurora"><fig-input-gradient edit="false" value='{"type":"gradient","gradient":{"type":"linear","angle":135,"stops":[{"position":0,"color":"#00F5A0","opacity":100},{"position":45,"color":"#00D4FF","opacity":100},{"position":100,"color":"#4B00E0","opacity":100}]}}' disabled full></fig-input-gradient></fig-choice>
-      <fig-choice value="bubblegum"><fig-input-gradient edit="false" value='{"type":"gradient","gradient":{"type":"linear","angle":45,"stops":[{"position":0,"color":"#FFC2E2","opacity":100},{"position":48,"color":"#FF4FA2","opacity":100},{"position":52,"color":"#7DF3D4","opacity":100},{"position":100,"color":"#2EB39A","opacity":100}]}}' disabled full></fig-input-gradient></fig-choice>
-      <fig-choice value="holographic"><fig-input-gradient edit="false" value='{"type":"gradient","gradient":{"type":"linear","angle":90,"stops":[{"position":0,"color":"#FF6EC7","opacity":100},{"position":25,"color":"#FFD86E","opacity":100},{"position":50,"color":"#6EE7FF","opacity":100},{"position":75,"color":"#A06EFF","opacity":100},{"position":100,"color":"#FF6E9A","opacity":100}]}}' disabled full></fig-input-gradient></fig-choice>
-      <fig-choice value="chrome"><fig-input-gradient edit="false" value='{"type":"gradient","gradient":{"type":"linear","angle":90,"stops":[{"position":0,"color":"#111827","opacity":100},{"position":18,"color":"#F8FAFC","opacity":100},{"position":34,"color":"#94A3B8","opacity":100},{"position":52,"color":"#FFFFFF","opacity":100},{"position":70,"color":"#475569","opacity":100},{"position":100,"color":"#E2E8F0","opacity":100}]}}' disabled full></fig-input-gradient></fig-choice>
-      <fig-choice value="black-white"><fig-input-gradient edit="false" value='{"type":"gradient","gradient":{"type":"linear","angle":135,"stops":[{"position":0,"color":"#000000","opacity":100},{"position":28,"color":"#FFFFFF","opacity":100},{"position":50,"color":"#1F2937","opacity":100},{"position":72,"color":"#FFFFFF","opacity":100},{"position":100,"color":"#000000","opacity":100}]}}' disabled full></fig-input-gradient></fig-choice>
-      <fig-choice value="laser-lemonade"><fig-input-gradient edit="false" value='{"type":"gradient","gradient":{"type":"linear","angle":25,"stops":[{"position":0,"color":"#FFF700","opacity":100},{"position":30,"color":"#00FF85","opacity":100},{"position":64,"color":"#00D4FF","opacity":100},{"position":100,"color":"#FF00E5","opacity":100}]}}' disabled full></fig-input-gradient></fig-choice>
-      <fig-choice value="cosmic-sorbet"><fig-input-gradient edit="false" value='{"type":"gradient","gradient":{"type":"linear","angle":155,"stops":[{"position":0,"color":"#2B0B5A","opacity":100},{"position":24,"color":"#7C3AED","opacity":100},{"position":48,"color":"#F97316","opacity":100},{"position":72,"color":"#FDE68A","opacity":100},{"position":100,"color":"#22D3EE","opacity":100}]}}' disabled full></fig-input-gradient></fig-choice>
-    </fig-chooser>
-  </fig-field>
+  <fig-chooser layout="vertical" value="sunset-glow" full drag style="max-height: 240px">
+    <fig-choice value="sunset-glow" selected><fig-input-gradient edit="false" value='{"type":"gradient","gradient":{"type":"linear","angle":90,"stops":[{"position":0,"color":"#FFB347","opacity":100},{"position":50,"color":"#FF5E78","opacity":100},{"position":100,"color":"#7A2BD9","opacity":100}]}}' disabled full></fig-input-gradient></fig-choice>
+    <fig-choice value="aurora"><fig-input-gradient edit="false" value='{"type":"gradient","gradient":{"type":"linear","angle":135,"stops":[{"position":0,"color":"#00F5A0","opacity":100},{"position":45,"color":"#00D4FF","opacity":100},{"position":100,"color":"#4B00E0","opacity":100}]}}' disabled full></fig-input-gradient></fig-choice>
+    <fig-choice value="bubblegum"><fig-input-gradient edit="false" value='{"type":"gradient","gradient":{"type":"linear","angle":45,"stops":[{"position":0,"color":"#FFC2E2","opacity":100},{"position":48,"color":"#FF4FA2","opacity":100},{"position":52,"color":"#7DF3D4","opacity":100},{"position":100,"color":"#2EB39A","opacity":100}]}}' disabled full></fig-input-gradient></fig-choice>
+    <fig-choice value="holographic"><fig-input-gradient edit="false" value='{"type":"gradient","gradient":{"type":"linear","angle":90,"stops":[{"position":0,"color":"#FF6EC7","opacity":100},{"position":25,"color":"#FFD86E","opacity":100},{"position":50,"color":"#6EE7FF","opacity":100},{"position":75,"color":"#A06EFF","opacity":100},{"position":100,"color":"#FF6E9A","opacity":100}]}}' disabled full></fig-input-gradient></fig-choice>
+    <fig-choice value="chrome"><fig-input-gradient edit="false" value='{"type":"gradient","gradient":{"type":"linear","angle":90,"stops":[{"position":0,"color":"#111827","opacity":100},{"position":18,"color":"#F8FAFC","opacity":100},{"position":34,"color":"#94A3B8","opacity":100},{"position":52,"color":"#FFFFFF","opacity":100},{"position":70,"color":"#475569","opacity":100},{"position":100,"color":"#E2E8F0","opacity":100}]}}' disabled full></fig-input-gradient></fig-choice>
+    <fig-choice value="black-white"><fig-input-gradient edit="false" value='{"type":"gradient","gradient":{"type":"linear","angle":135,"stops":[{"position":0,"color":"#000000","opacity":100},{"position":28,"color":"#FFFFFF","opacity":100},{"position":50,"color":"#1F2937","opacity":100},{"position":72,"color":"#FFFFFF","opacity":100},{"position":100,"color":"#000000","opacity":100}]}}' disabled full></fig-input-gradient></fig-choice>
+    <fig-choice value="laser-lemonade"><fig-input-gradient edit="false" value='{"type":"gradient","gradient":{"type":"linear","angle":25,"stops":[{"position":0,"color":"#FFF700","opacity":100},{"position":30,"color":"#00FF85","opacity":100},{"position":64,"color":"#00D4FF","opacity":100},{"position":100,"color":"#FF00E5","opacity":100}]}}' disabled full></fig-input-gradient></fig-choice>
+    <fig-choice value="cosmic-sorbet"><fig-input-gradient edit="false" value='{"type":"gradient","gradient":{"type":"linear","angle":155,"stops":[{"position":0,"color":"#2B0B5A","opacity":100},{"position":24,"color":"#7C3AED","opacity":100},{"position":48,"color":"#F97316","opacity":100},{"position":72,"color":"#FDE68A","opacity":100},{"position":100,"color":"#22D3EE","opacity":100}]}}' disabled full></fig-input-gradient></fig-choice>
+  </fig-chooser
 </div>`,
       },
     ],
@@ -1648,34 +1619,11 @@ export const legacyPropsKitSections: Section[] = [
       },
     ],
   },
-  {
-    id: "dialog-rename",
-    name: "Rename Layer",
-    group: "Controls in dialogs",
-    description:
-      "A minimal rename dialog with a single text input and confirm action.",
-    examples: [
-      {
-        id: "default",
-        name: "Default",
-        markup: `<div class="prop-panel">
-  <fig-button data-playground-ignore-controls="true" onclick="const d=this.nextElementSibling; d.hasAttribute('modal') ? d.showModal() : d.show();">Open Rename</fig-button>
-  <dialog is="fig-dialog" title="Rename Layer" open handle="fig-header" position="center center" data-playground-hide-field style="width: 300px;">
-    <fig-content>
-      <fig-field columns="half">
-        <label>Name</label>
-        <fig-input-text value="Frame 1" full></fig-input-text>
-      </fig-field>
-    </fig-content>
-    <fig-footer>
-      <fig-button variant="secondary" close-dialog>Cancel</fig-button>
-      <fig-button>Rename</fig-button>
-    </fig-footer>
-  </dialog>
-</div>`,
-      },
-    ],
-  },
+  propskitDialogSection(
+    "dialog-rename",
+    "Rename Layer",
+    "A minimal rename dialog with a single text input and confirm action.",
+  ),
   {
     id: "dialog-all-fields",
     name: "All Fields",
@@ -1998,196 +1946,21 @@ export const legacyPropsKitSections: Section[] = [
       },
     ],
   },
-  {
-    id: "dialog-shadow",
-    name: "Shadow",
-    group: "Controls in dialogs",
-    description:
-      "A drop shadow editor with color, offset, blur, and spread controls.",
-    examples: [
-      {
-        id: "default",
-        name: "Default",
-        markup: `<div class="prop-panel">
-  <fig-button data-playground-ignore-controls="true" onclick="const d=this.nextElementSibling; d.hasAttribute('modal') ? d.showModal() : d.show();">Open Shadow</fig-button>
-  <dialog is="fig-dialog" title="Shadow" open handle="fig-header" position="center center" data-playground-hide-field style="width: 300px;">
-    <fig-content>
-      <fig-field columns="half">
-        <label>X</label>
-        <fig-input-number value="0" steppers="true" full></fig-input-number>
-      </fig-field>
-      <fig-field columns="half">
-        <label>Y</label>
-        <fig-input-number value="4" steppers="true" full></fig-input-number>
-      </fig-field>
-      <fig-field columns="half">
-        <label>Color</label>
-        <fig-input-color value="#000000" text="true" alpha="true" full></fig-input-color>
-      </fig-field>
-      <fig-field columns="half">
-        <label>Blur</label>
-        <fig-slider value="8" min="0" max="64" text="true" units="px" full></fig-slider>
-      </fig-field>
-      <fig-field columns="half">
-        <label>Spread</label>
-        <fig-slider value="0" min="-32" max="32" text="true" units="px" full></fig-slider>
-      </fig-field>
-    </fig-content>
-    <fig-footer>
-      <fig-button>Apply</fig-button>
-    </fig-footer>
-  </dialog>
-</div>`,
-      },
-    ],
-  },
-  {
-    id: "dialog-blur",
-    name: "Progressive Blur",
-    group: "Controls in dialogs",
-    description:
-      "A progressive blur settings dialog with amount, fade range, and direction controls.",
-    examples: [
-      {
-        id: "default",
-        name: "Default",
-        markup: `<div class="prop-panel">
-  <fig-button data-playground-ignore-controls="true" onclick="const d=this.nextElementSibling; d.hasAttribute('modal') ? d.showModal() : d.show();">Open Blur</fig-button>
-  <dialog is="fig-dialog" title="Progressive Blur" open handle="fig-header" position="center center" data-playground-hide-field style="width: 300px;">
-    <fig-content>
-      <fig-field columns="half">
-        <label>Amount</label>
-        <fig-slider value="12" min="0" max="64" text="true" units="px" full></fig-slider>
-      </fig-field>
-      <fig-field columns="half">
-        <label>Fade start</label>
-        <fig-slider value="20" min="0" max="100" text="true" units="%" full></fig-slider>
-      </fig-field>
-      <fig-field columns="half">
-        <label>Fade end</label>
-        <fig-slider value="80" min="0" max="100" text="true" units="%" full></fig-slider>
-      </fig-field>
-      <fig-field columns="half">
-        <label>Direction</label>
-        <fig-dropdown full>
-          <option selected>Top to bottom</option>
-          <option>Bottom to top</option>
-          <option>Left to right</option>
-          <option>Right to left</option>
-        </fig-dropdown>
-      </fig-field>
-    </fig-content>
-    <fig-footer>
-      <fig-button variant="secondary" close-dialog>Cancel</fig-button>
-      <fig-button>Apply</fig-button>
-    </fig-footer>
-  </dialog>
-</div>`,
-      },
-    ],
-  },
-  {
-    id: "dialog-photo-stack",
-    name: "Photo Stack",
-    group: "Controls in dialogs",
-    description:
-      "A photo composition plugin dialog with text, color, shape, offset, transition, and dark mode controls across multiple collapsible groups.",
-    examples: [
-      {
-        id: "default",
-        name: "Default",
-        markup: `<div class="prop-panel">
-  <fig-button data-playground-ignore-controls="true" onclick="const d=this.nextElementSibling; d.hasAttribute('modal') ? d.showModal() : d.show();">Open Photo Stack</fig-button>
-  <dialog is="fig-dialog" title="Photo Stack" open handle="fig-header" position="center center" data-playground-hide-field style="width: 300px;">
-    <fig-content>
-      <fig-group>
-      <fig-field columns="half">
-        <label>Title</label>
-        <fig-input-text value="Japan" full></fig-input-text>
-      </fig-field>
-      <fig-field columns="half">
-        <label>Subtitle</label>
-        <fig-input-text value="December 2025" full></fig-input-text>
-      </fig-field>
-      <fig-field columns="half">
-        <label>Shadow Tint</label>
-        <fig-input-color value="#000000" text="true" full></fig-input-color>
-      </fig-field>
-      <fig-field columns="half">
-        <label>Photo Shape</label>
-        <fig-dropdown full>
-          <option selected>Portrait</option>
-          <option>Landscape</option>
-          <option>Square</option>
-        </fig-dropdown>
-      </fig-field>
-    </fig-group>
-    <fig-group name="Back Photo" collapsible open>
-      <fig-field columns="half">
-        <label>Offset X</label>
-        <fig-slider type="delta" value="239" default="0" min="-500" max="500" text="true" full></fig-slider>
-      </fig-field>
-      <fig-field columns="half">
-        <label>Offset Y</label>
-        <fig-slider type="delta" value="0" default="0" min="-500" max="500" text="true" full></fig-slider>
-      </fig-field>
-      <fig-field columns="half">
-        <label>Scale</label>
-        <fig-slider value="0.70" step="0.01" min="0" max="2" text="true" full></fig-slider>
-      </fig-field>
-      <fig-field columns="half">
-        <label>Overlay Opacity</label>
-        <fig-slider type="opacity" value="0.60" color="#000000" text="true" full></fig-slider>
-      </fig-field>
-    </fig-group>
-    <fig-group name="Shadow" collapsible open>
-      <fig-field columns="half">
-        <label>Scale</label>
-        <fig-slider value="1.03" step="0.01" min="0" max="2" text="true" full></fig-slider>
-      </fig-field>
-      <fig-field columns="half">
-        <label>Opacity</label>
-        <fig-slider type="opacity" value="0.25" color="#000000" text="true" full></fig-slider>
-      </fig-field>
-      <fig-field columns="half">
-        <label>Blur</label>
-        <fig-slider value="14" min="0" max="64" text="true" units="px" full></fig-slider>
-      </fig-field>
-      <fig-field columns="half">
-        <label>Y Offset</label>
-        <fig-slider type="delta" value="8" default="0" min="-50" max="50" text="true" full></fig-slider>
-      </fig-field>
-    </fig-group>
-    <fig-group name="Transition Spring" collapsible open>
-      <fig-field columns="half">
-        <label>Type</label>
-        <fig-segmented-control full>
-          <fig-segment value="time" selected>Time</fig-segment>
-          <fig-segment value="physics">Physics</fig-segment>
-        </fig-segmented-control>
-      </fig-field>
-      <fig-field columns="half">
-        <label>Duration</label>
-        <fig-slider value="0.50" step="0.01" min="0" max="2" text="true" units="s" full></fig-slider>
-      </fig-field>
-      <fig-field columns="half">
-        <label>Bounce</label>
-        <fig-slider value="0.04" step="0.01" min="0" max="1" text="true" full></fig-slider>
-      </fig-field>
-    </fig-group>
-    <fig-field columns="half">
-      <label>Dark Mode</label>
-      <fig-switch checked></fig-switch>
-    </fig-field>
-    </fig-content>
-    <fig-footer>
-      <fig-button>Next</fig-button>
-    </fig-footer>
-  </dialog>
-</div>`,
-      },
-    ],
-  },
+  propskitDialogSection(
+    "dialog-shadow",
+    "Shadow",
+    "A drop shadow editor with color, offset, blur, and spread controls.",
+  ),
+  propskitDialogSection(
+    "dialog-blur",
+    "Progressive Blur",
+    "A progressive blur settings dialog with amount, fade range, and direction controls.",
+  ),
+  propskitDialogSection(
+    "dialog-photo-stack",
+    "Photo Stack",
+    "A photo composition plugin dialog with text, color, shape, offset, transition, and dark mode controls across multiple collapsible groups.",
+  ),
   {
     id: "dialog-iframe",
     name: "Plugin",
@@ -2226,151 +1999,16 @@ export const legacyPropsKitSections: Section[] = [
       },
     ],
   },
-  {
-    id: "dialog-export",
-    name: "Export Settings",
-    group: "Controls in dialogs",
-    description:
-      "An export dialog with format, quality, scale, filename, and metadata controls across grouped sections.",
-    examples: [
-      {
-        id: "default",
-        name: "Default",
-        markup: `<div class="prop-panel">
-  <fig-button data-playground-ignore-controls="true" onclick="const d=this.nextElementSibling; d.hasAttribute('modal') ? d.showModal() : d.show();">Open Export</fig-button>
-  <dialog is="fig-dialog" title="Export Settings" open handle="fig-header" position="center center" data-playground-hide-field style="width: 300px;">
-    <fig-content>
-    <fig-group name="Format">
-      <fig-field columns="half">
-        <label>Format</label>
-        <fig-segmented-control full>
-          <fig-segment value="png" selected>PNG</fig-segment>
-          <fig-segment value="svg">SVG</fig-segment>
-          <fig-segment value="pdf">PDF</fig-segment>
-        </fig-segmented-control>
-      </fig-field>
-      <fig-field columns="half">
-        <label>Quality</label>
-        <fig-dropdown full>
-          <option>Low</option>
-          <option selected>Medium</option>
-          <option>High</option>
-          <option>Maximum</option>
-        </fig-dropdown>
-      </fig-field>
-      <fig-field columns="half">
-        <label>Scale</label>
-        <fig-slider value="2" min="1" max="4" step="0.5" text="true" units="x" full></fig-slider>
-      </fig-field>
-    </fig-group>
-    <fig-group name="Output">
-      <fig-field columns="half">
-        <label>Filename</label>
-        <fig-input-text value="design-export" full></fig-input-text>
-      </fig-field>
-      <fig-field columns="half">
-        <label>Metadata</label>
-        <fig-switch checked></fig-switch>
-      </fig-field>
-      <fig-field columns="half">
-        <label>Flatten layers</label>
-        <fig-switch></fig-switch>
-      </fig-field>
-    </fig-group>
-    </fig-content>
-    <fig-footer>
-      <fig-button variant="secondary" close-dialog>Cancel</fig-button>
-      <fig-button>Export</fig-button>
-    </fig-footer>
-  </dialog>
-</div>`,
-      },
-    ],
-  },
-  {
-    id: "dialog-token-editor",
-    name: "Design Token Editor",
-    group: "Controls in dialogs",
-    description:
-      "A complex multi-group dialog for editing design tokens with identity, value, variant, and usage sections.",
-    examples: [
-      {
-        id: "default",
-        name: "Default",
-        markup: `<div class="prop-panel">
-  <fig-button data-playground-ignore-controls="true" onclick="const d=this.nextElementSibling; d.hasAttribute('modal') ? d.showModal() : d.show();">Open Token Editor</fig-button>
-  <dialog is="fig-dialog" title="Design Token Editor" open handle="fig-header" position="center center" data-playground-hide-field style="width: 300px;">
-    <fig-content>
-    <fig-group name="Token">
-      <fig-field>
-        <label>Name</label>
-        <fig-input-text value="color-primary" full></fig-input-text>
-      </fig-field>
-      <fig-field>
-        <label>Description</label>
-        <fig-input-text value="Primary brand color" full></fig-input-text>
-      </fig-field>
-      <fig-field>
-        <label>Type</label>
-        <fig-dropdown full>
-          <option selected>Color</option>
-          <option>Spacing</option>
-          <option>Typography</option>
-          <option>Border radius</option>
-        </fig-dropdown>
-      </fig-field>
-    </fig-group>
-    <fig-group name="Value">
-      <fig-field>
-        <label>Color</label>
-        <fig-input-color value="#0D99FF" text="true" alpha="true" full></fig-input-color>
-      </fig-field>
-      <fig-field>
-        <label>Opacity</label>
-        <fig-slider type="opacity" value="1" color="#0D99FF" units="%" text="true" full></fig-slider>
-      </fig-field>
-      <fig-field>
-        <label>CSS variable</label>
-        <fig-input-text value="--color-primary" full></fig-input-text>
-      </fig-field>
-    </fig-group>
-    <fig-group name="Variants" collapsible open>
-      <fig-field>
-        <label>Palette</label>
-        <fig-input-palette value='["#0D99FF","#0B7FD4","#0966AA","#074D80"]' full></fig-input-palette>
-      </fig-field>
-      <fig-field>
-        <label>Mode</label>
-        <fig-segmented-control full>
-          <fig-segment value="light" selected>Light</fig-segment>
-          <fig-segment value="dark">Dark</fig-segment>
-        </fig-segmented-control>
-      </fig-field>
-      <fig-field>
-        <label>Auto-generate</label>
-        <fig-switch checked></fig-switch>
-      </fig-field>
-    </fig-group>
-    <fig-group name="Usage" collapsible open>
-      <fig-field>
-        <label>Preview</label>
-        <fig-image full upload="true" alt="" size="auto"></fig-image>
-      </fig-field>
-      <fig-field>
-        <label>Publish</label>
-        <fig-switch></fig-switch>
-      </fig-field>
-    </fig-group>
-    </fig-content>
-    <fig-footer>
-      <fig-button variant="secondary" close-dialog>Discard</fig-button>
-      <fig-button>Save Token</fig-button>
-    </fig-footer>
-  </dialog>
-</div>`,
-      },
-    ],
-  },
+  propskitDialogSection(
+    "dialog-export",
+    "Export Settings",
+    "An export dialog with format, quality, scale, filename, and metadata controls across grouped sections.",
+  ),
+  propskitDialogSection(
+    "dialog-token-editor",
+    "Design Token Editor",
+    "A complex multi-group dialog for editing design tokens with identity, value, variant, and usage sections.",
+  ),
   {
     id: "dialog-prepress",
     name: "Prepress",

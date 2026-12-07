@@ -86,16 +86,6 @@ function versionHistoryGroup(
 ${rows.map(([value, title, label]) => versionHistoryRow(value, title, label)).join("\n")}`;
 }
 
-function unwrapChooserField(markup: string): string {
-  return markup
-    .replace(
-      /\n  <fig-field direction="vertical">\n    <label>[^<]*<\/label>\n    <fig-chooser/g,
-      "\n  <fig-chooser",
-    )
-    .replace(/\n    <\/fig-chooser>\n  <\/fig-field>/g, "\n  </fig-chooser")
-    .replace(/\n      /g, "\n    ");
-}
-
 function toolbeltSplitTool(
   value: string,
   icon: string,
@@ -173,20 +163,13 @@ function clusterPlaygroundGroups(sections: Section[]): Section[] {
   return [...inputs, ...clusterGroup(rest, MEDIA_GROUP_NAME)];
 }
 
-const figui3ChooserSections: Section[] = propkitChooserSection
-  ? [
-      {
-        ...propkitChooserSection,
-        group: INPUT_GROUP_NAME,
-        examples: propkitChooserSection.examples.map((example) => ({
-          ...example,
-          markup:
-            example.id === "grid"
-              ? figui3ChooserGridMarkup()
-              : unwrapChooserField(example.markup),
-        })),
-      },
-    ]
+const figui3ChooserSections = propkitChooserSection
+  ? insertExampleAfter(
+      [{ ...propkitChooserSection, group: INPUT_GROUP_NAME }],
+      "chooser",
+      "manual-scroll",
+      { id: "grid", name: "Grid", markup: figui3ChooserGridMarkup() },
+    )
   : [];
 
 function aiModelSelectMarkup(): string {

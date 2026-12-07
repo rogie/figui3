@@ -3,13 +3,6 @@ import {
   type Example,
   type Section,
 } from "./sections";
-import { propskitDialogExamples } from "./propskitDialogExamples";
-
-export interface PropsKitMigrationEntry {
-  sectionId: string;
-  exampleId: string;
-  duplicate?: boolean;
-}
 
 const SECTION_TARGETS: Record<string, string> = {
   "atom-tabs": "tabs",
@@ -53,12 +46,6 @@ const SECTION_TARGETS: Record<string, string> = {
   "atom-search": "text-input",
 };
 
-for (const section of legacyPropsKitSections) {
-  if (section.id.startsWith("dialog-")) {
-    SECTION_TARGETS[section.id] = section.id;
-  }
-}
-
 const DUPLICATE_SECTIONS = new Set([
   "chooser",
   "color",
@@ -79,9 +66,6 @@ const PRIMARY_NEW_SECTION_SOURCES = new Set([
   "origin-grid",
   "options",
   "skeleton",
-  ...legacyPropsKitSections
-    .filter((section) => section.id.startsWith("dialog-"))
-    .map((section) => section.id),
 ]);
 
 const NEW_SECTION_GROUPS: Record<string, string> = {
@@ -98,46 +82,6 @@ const NEW_SECTION_GROUPS: Record<string, string> = {
   options: "Inputs",
   skeleton: "Load indicators",
 };
-
-function targetExampleId(
-  sourceSectionId: string,
-  sourceExampleId: string,
-): string {
-  if (DUPLICATE_SECTIONS.has(sourceSectionId)) return sourceExampleId;
-  if (PRIMARY_NEW_SECTION_SOURCES.has(sourceSectionId)) return sourceExampleId;
-
-  const targetSectionId = SECTION_TARGETS[sourceSectionId];
-  const suffix =
-    sourceSectionId === targetSectionId ? "propskit" : sourceSectionId;
-  return `${sourceExampleId}-${suffix}`;
-}
-
-export const propkitMigration: Record<string, PropsKitMigrationEntry> =
-  Object.fromEntries(
-    legacyPropsKitSections.flatMap((section) => {
-      const sectionId = SECTION_TARGETS[section.id];
-      if (!sectionId) {
-        throw new Error(`Missing PropsKit section migration for "${section.id}"`);
-      }
-      return section.examples.map((example) => [
-        `${section.id}/${example.id}`,
-        {
-          sectionId,
-          exampleId: targetExampleId(section.id, example.id),
-          ...(DUPLICATE_SECTIONS.has(section.id)
-            ? { duplicate: true }
-            : {}),
-        },
-      ]);
-    }),
-  );
-
-export function getPropsKitMigration(
-  sectionId: string,
-  exampleId: string,
-): PropsKitMigrationEntry | undefined {
-  return propkitMigration[`${sectionId}/${exampleId}`];
-}
 
 function migratedName(
   example: Example,
@@ -169,11 +113,6 @@ function migratedName(
   return `${example.name} (${qualifier})`;
 }
 
-function targetGroup(sourceSection: Section): string | undefined {
-  if (sourceSection.id.startsWith("dialog-")) return "Dialog examples";
-  return NEW_SECTION_GROUPS[sourceSection.id] ?? sourceSection.group;
-}
-
 export function mergePropsKitSections(baseSections: Section[]): Section[] {
   const merged = baseSections.map((section) => ({
     ...section,
@@ -181,42 +120,37 @@ export function mergePropsKitSections(baseSections: Section[]): Section[] {
   }));
 
   for (const sourceSection of legacyPropsKitSections) {
-    const firstExample = sourceSection.examples[0];
-    const firstMigration = firstExample
-      ? getPropsKitMigration(sourceSection.id, firstExample.id)
-      : undefined;
-    if (!firstMigration) continue;
-    if (firstMigration.duplicate) continue;
+    const sourceId = sourceSection.id;
+    if (!sourceSection.examples.length || DUPLICATE_SECTIONS.has(sourceId)) {
+      continue;
+    }
 
-    let targetSection = merged.find(
-      (section) => section.id === firstMigration.sectionId,
-    );
+    const isDialog = sourceId.startsWith("dialog-");
+    const sectionId = isDialog ? sourceId : SECTION_TARGETS[sourceId];
+    if (!sectionId) {
+      throw new Error(`Missing PropsKit section migration for "${sourceId}"`);
+    }
+    const keepExampleIds = isDialog || PRIMARY_NEW_SECTION_SOURCES.has(sourceId);
+    const suffix = sourceId === sectionId ? "propskit" : sourceId;
+    let targetSection = merged.find((section) => section.id === sectionId);
 
     if (!targetSection) {
       targetSection = {
         ...sourceSection,
-        id: firstMigration.sectionId,
-        group: targetGroup(sourceSection),
+        id: sectionId,
+        group: isDialog
+          ? "Dialog examples"
+          : NEW_SECTION_GROUPS[sourceId] ?? sourceSection.group,
         examples: [],
       };
       merged.push(targetSection);
     }
 
     for (const example of sourceSection.examples) {
-      const migration = getPropsKitMigration(sourceSection.id, example.id);
-      if (!migration || migration.duplicate) continue;
-      const propskitDialogExample =
-        example.id === "default"
-          ? propskitDialogExamples[sourceSection.id]
-          : undefined;
       targetSection.examples.push({
         ...example,
-        ...propskitDialogExample,
-        id: migration.exampleId,
+        id: keepExampleIds ? example.id : `${example.id}-${suffix}`,
         name: migratedName(example, sourceSection, targetSection),
-        ...(propskitDialogExample
-          ? { description: example.description ?? sourceSection.description }
-          : {}),
       });
     }
   }

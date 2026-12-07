@@ -101,6 +101,28 @@ function getPrimaryControls(container: HTMLElement) {
   });
 }
 
+function getPrimaryStateControls(container: HTMLElement) {
+  const isControl = (element: Element) => {
+    const tag = element.tagName.toLowerCase();
+    return isComponentTag(tag) ||
+      (tag === "dialog" &&
+        element.getAttribute("is")?.toLowerCase() === "fig-dialog");
+  };
+
+  return Array.from(container.querySelectorAll("*")).filter((element) => {
+    if (
+      !isControl(element) ||
+      element.getAttribute("data-playground-ignore-controls") === "true"
+    ) {
+      return false;
+    }
+    for (let parent = element.parentElement; parent; parent = parent.parentElement) {
+      if (isControl(parent)) return false;
+    }
+    return true;
+  });
+}
+
 function reconcileCachedControlValues(
   root: HTMLElement,
   cache: Map<number, string>,
@@ -363,27 +385,6 @@ export default function ExampleView({
     const container = containerRef.current;
     if (!container || !onPersistDialogOpenState) return;
 
-    const getPrimaryControls = () =>
-      Array.from(container.querySelectorAll("*")).filter((node) => {
-        const el = node as Element;
-        const tag = el.tagName.toLowerCase();
-        const isFigDialog =
-          tag === "dialog" && (el.getAttribute("is")?.toLowerCase() ?? "") === "fig-dialog";
-        const isFigTag = isComponentTag(tag) || isFigDialog;
-        if (!isFigTag) return false;
-        if (el.getAttribute("data-playground-ignore-controls") === "true") return false;
-        let parent = el.parentElement;
-        while (parent) {
-          const parentTag = parent.tagName.toLowerCase();
-          const parentIsFigDialog =
-            parentTag === "dialog" &&
-            (parent.getAttribute("is")?.toLowerCase() ?? "") === "fig-dialog";
-          if (isComponentTag(parentTag) || parentIsFigDialog) return false;
-          parent = parent.parentElement;
-        }
-        return true;
-      });
-
     const observedOwnership = ownershipRef.current;
     const syncDialogState = (dialog: HTMLDialogElement) => {
       const ownership = ownershipRef.current;
@@ -398,7 +399,7 @@ export default function ExampleView({
       }
       const interaction = beginInteraction(dialog);
       if (!interaction) return;
-      const controls = getPrimaryControls();
+      const controls = getPrimaryStateControls(container);
       const fieldIndex = controls.indexOf(dialog);
       if (fieldIndex < 0) {
         settleInteraction(interaction);
@@ -445,29 +446,8 @@ export default function ExampleView({
     const container = containerRef.current;
     if (!container || !onPersistSwitchCheckedState) return;
 
-    const getPrimaryControls = () =>
-      Array.from(container.querySelectorAll("*")).filter((node) => {
-        const el = node as Element;
-        const tag = el.tagName.toLowerCase();
-        const isFigDialog =
-          tag === "dialog" && (el.getAttribute("is")?.toLowerCase() ?? "") === "fig-dialog";
-        const isFigTag = isComponentTag(tag) || isFigDialog;
-        if (!isFigTag) return false;
-        if (el.getAttribute("data-playground-ignore-controls") === "true") return false;
-        let parent = el.parentElement;
-        while (parent) {
-          const parentTag = parent.tagName.toLowerCase();
-          const parentIsFigDialog =
-            parentTag === "dialog" &&
-            (parent.getAttribute("is")?.toLowerCase() ?? "") === "fig-dialog";
-          if (isComponentTag(parentTag) || parentIsFigDialog) return false;
-          parent = parent.parentElement;
-        }
-        return true;
-      });
-
     const syncSwitchCheckedState = (switchEl: HTMLElement) => {
-      const controls = getPrimaryControls();
+      const controls = getPrimaryStateControls(container);
       const fieldIndex = controls.indexOf(switchEl);
       if (fieldIndex < 0) return;
       const isChecked = switchEl.hasAttribute("checked");

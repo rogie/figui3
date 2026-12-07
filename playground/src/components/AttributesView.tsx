@@ -2916,7 +2916,6 @@ export default function AttributesView({
 
                         const currentOverflow =
                           target.controlAttributes.overflow ?? "buttons";
-                        const overflowOptions = ["buttons", "scrollbar"];
                         const overflowField = (
                           <fig-field
                             columns="2/5"
