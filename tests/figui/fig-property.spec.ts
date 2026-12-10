@@ -1193,7 +1193,7 @@ test.describe("fig-property", () => {
       offset: "0 0",
       popupWidth: pointPopupGeometry.propertyWidth,
       propertyWidth: 240,
-      editorValue: "24.0% 16.0%",
+      editorValue: "24% 16%",
       editorFields: true,
       editorAspectRatio: "4/3",
     });

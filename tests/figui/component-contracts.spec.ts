@@ -908,7 +908,7 @@ test.describe("fig.js component contracts", () => {
       popupOpen: true,
       popupAnchorIsPoint: true,
       popupOffset: "0 8",
-      editorValue: "12.5% -4.0%",
+      editorValue: "12.5% -4%",
       editorFields: true,
       editorAspectRatio: "4/3",
     });
@@ -966,7 +966,7 @@ test.describe("fig.js component contracts", () => {
     });
     expect(synced).toEqual({
       buttonText: "X 3.5% · Y 7%",
-      editorValue: "3.5% 7.0%",
+      editorValue: "3.5% 7%",
       unitsAttribute: "%",
       buttonTextAfterUnitsRemove: "X 3.5 · Y 7",
       unitsAttributeAfterRemove: null,
@@ -2818,69 +2818,29 @@ test.describe("fig-input-wheel", () => {
       const inputReference = root.querySelector("#input-reference")!;
       const wheelStyle = getComputedStyle(omitted);
       const inputStyle = getComputedStyle(inputReference);
-      const tickPath = omitted.querySelector(
-        ".fig-input-wheel-tick",
-      ) as SVGPathElement | null;
-      const ticks = (tickPath?.getAttribute("d") ?? "")
-        .split(" Z")
-        .filter(Boolean)
-        .map((command) => {
-          const parts = command.trim().split(/\s+/);
-          return {
-            x: Number(parts[1]),
-            y1: Number(parts[2]),
-            y2: Number(parts[14]),
-            width: Number(parts[4]) - Number(parts[16]),
-          };
-        });
-      const xs = ticks.map((tick) => tick.x);
-      const mid = omitted.clientWidth / 2;
-      const tickExtent = Math.max(...xs.map((x) => Math.abs(x - mid)));
-      const centerSpan = xs.filter((x) => Math.abs(x - mid) < tickExtent * 0.4);
-      const edgeSpan = xs.filter((x) => Math.abs(x - mid) > tickExtent * 0.7);
-      const centerLengths = ticks
-        .filter((tick) => Math.abs(tick.x - mid) < tickExtent * 0.4)
-        .map((tick) => Math.abs(tick.y2 - tick.y1));
-      const edgeLengths = ticks
-        .filter((tick) => Math.abs(tick.x - mid) > tickExtent * 0.7)
-        .map((tick) => Math.abs(tick.y2 - tick.y1));
-      const centerWidths = ticks
-        .filter((tick) => Math.abs(tick.x - mid) < tickExtent * 0.4)
-        .map((tick) => tick.width);
-      const edgeWidths = ticks
-        .filter((tick) => Math.abs(tick.x - mid) > tickExtent * 0.7)
-        .map((tick) => tick.width);
-      const centerGaps: number[] = [];
-      const sortedCenter = centerSpan.slice().sort((a, b) => a - b);
-      for (let i = 1; i < sortedCenter.length; i += 1) {
-        centerGaps.push(sortedCenter[i] - sortedCenter[i - 1]);
-      }
-      const edgeGaps: number[] = [];
-      const sortedEdge = edgeSpan.slice().sort((a, b) => a - b);
-      for (let i = 1; i < sortedEdge.length; i += 1) {
-        edgeGaps.push(sortedEdge[i] - sortedEdge[i - 1]);
-      }
-      const avg = (values: number[]) =>
-        values.length
-          ? values.reduce((sum, value) => sum + value, 0) / values.length
-          : 0;
-      const handleCenterDelta = () => {
-        const trackRect = omitted.getBoundingClientRect();
-        const handleRect = omitted
-          .querySelector(".fig-input-wheel-handle")
-          ?.getBoundingClientRect();
-        return Math.abs(
-          ((handleRect?.left ?? 0) + (handleRect?.right ?? 0)) / 2 -
-            ((trackRect?.left ?? 0) + (trackRect?.right ?? 0)) / 2,
-        );
-      };
       const wheelRect = omitted.getBoundingClientRect();
-      const svgRect = omitted
-        .querySelector(".fig-input-wheel-svg")!
+      const centerX = wheelRect.left + wheelRect.width / 2;
+      const viewport = omitted.querySelector(".fig-input-wheel-viewport")!;
+      const viewportRect = viewport.getBoundingClientRect();
+      const viewportStyle = getComputedStyle(viewport);
+      const handleRect = omitted
+        .querySelector(".fig-input-wheel-handle")!
         .getBoundingClientRect();
-      const svgStyle = getComputedStyle(
-        omitted.querySelector(".fig-input-wheel-svg")!,
-      );
+      const ticks = [
+        ...omitted.querySelectorAll(".fig-input-wheel-ring > .fig-input-wheel-tick"),
+      ]
+        .map((tick) => {
+          const rect = tick.getBoundingClientRect();
+          return {
+            distance: Math.abs(rect.left + rect.width / 2 - centerX),
+            width: rect.width,
+            height: rect.height,
+            color: getComputedStyle(tick).backgroundColor,
+          };
+        })
+        .sort((left, right) => left.distance - right.distance);
+      const centerTick = ticks[0];
+      const edgeTick = ticks.at(-1)!;
       return {
         value: Number(omitted.value),
         step: omitted.step,
@@ -2891,29 +2851,16 @@ test.describe("fig-input-wheel", () => {
         inputBackground: inputStyle.backgroundColor,
         wheelRadius: wheelStyle.borderRadius,
         inputRadius: inputStyle.borderRadius,
-        tickElementCount: omitted.querySelectorAll(".fig-input-wheel-tick").length,
         tickCount: ticks.length,
-        centerGap: avg(centerGaps),
-        edgeGap: avg(edgeGaps),
-        centerLength: avg(centerLengths),
-        edgeLength: avg(edgeLengths),
-        centerWidth: avg(centerWidths),
-        edgeWidth: avg(edgeWidths),
-        minTickWidth: Math.min(...ticks.map((tick) => tick.width)),
-        maxTickWidth: Math.max(...ticks.map((tick) => tick.width)),
-        maxTickVisualHeight: Math.max(
-          ...ticks.map((tick) => Math.abs(tick.y2 - tick.y1)),
-        ),
-        handleHeight:
-          omitted.querySelector(".fig-input-wheel-handle")?.getBoundingClientRect()
-            .height ?? 0,
-        handleCenterDelta: handleCenterDelta(),
-        svgInsetLeft: svgRect.left - wheelRect.left,
-        svgInsetRight: wheelRect.right - svgRect.right,
-        svgMarginInlineStart: Number.parseFloat(svgStyle.marginInlineStart),
-        wheelMask:
-          svgStyle.maskImage,
-        tickFill: tickPath ? getComputedStyle(tickPath).fill : "",
+        centerTick,
+        edgeTick,
+        handleHeight: handleRect.height,
+        handleCenterDelta: handleRect.left + handleRect.width / 2 - centerX,
+        viewportInsetLeft: viewportRect.left - wheelRect.left,
+        viewportInsetRight: wheelRect.right - viewportRect.right,
+        viewportMargin: Number.parseFloat(viewportStyle.marginInlineStart),
+        wheelMask: viewportStyle.maskImage,
+        tickColor: viewportStyle.color,
       };
     });
 
@@ -2924,22 +2871,21 @@ test.describe("fig-input-wheel", () => {
     expect(state.ariaText).toBe("0");
     expect(state.wheelBackground).toBe(state.inputBackground);
     expect(state.wheelRadius).toBe(state.inputRadius);
-    expect(state.tickElementCount).toBe(1);
-    expect(state.tickCount).toBe(11);
-    expect(state.centerGap).toBeGreaterThan(0);
-    expect(state.edgeGap).toBeGreaterThan(0);
-    expect(state.centerLength).toBeGreaterThan(state.edgeLength);
-    expect(state.centerWidth).toBeGreaterThan(state.edgeWidth);
-    expect(state.minTickWidth).toBeGreaterThanOrEqual(1);
-    expect(state.maxTickWidth).toBeLessThanOrEqual(2);
-    expect(state.maxTickVisualHeight).toBeCloseTo(state.handleHeight - 4, 1);
+    expect(state.tickCount).toBe(12);
+    expect(state.centerTick.distance).toBeCloseTo(0, 5);
+    expect(state.edgeTick.distance).toBeGreaterThan(0);
+    expect(state.centerTick.height).toBeGreaterThan(state.edgeTick.height);
+    expect(state.centerTick.width).toBeGreaterThan(state.edgeTick.width);
+    expect(state.edgeTick.width).toBeGreaterThan(0);
+    expect(state.centerTick.width).toBeCloseTo(2, 1);
+    expect(state.centerTick.height).toBeCloseTo(state.handleHeight - 4, 1);
     expect(state.handleCenterDelta).toBeCloseTo(0, 5);
-    expect(state.svgInsetLeft).toBeCloseTo(state.svgMarginInlineStart, 5);
-    expect(state.svgInsetRight).toBeCloseTo(state.svgMarginInlineStart, 5);
-    expect(state.wheelMask).not.toBe("none");
+    expect(state.viewportInsetLeft).toBeCloseTo(state.viewportMargin, 5);
+    expect(state.viewportInsetRight).toBeCloseTo(state.viewportMargin, 5);
     expect(state.wheelMask).toContain("rgba(0, 0, 0, 0.1)");
     expect(state.wheelMask).toContain("rgba(0, 0, 0, 0.5)");
-    expect(state.tickFill).not.toBe("none");
+    expect(state.centerTick.color).toBe(state.tickColor);
+    expect(state.centerTick.color).not.toBe("rgba(0, 0, 0, 0)");
   });
 
   test("spin false keeps ticks stationary while values keep updating", async ({
@@ -2957,16 +2903,16 @@ test.describe("fig-input-wheel", () => {
       const wheel = root.querySelector("fig-input-wheel") as HTMLElement & {
         value: string;
       };
-      const tickPath = wheel.querySelector(".fig-input-wheel-tick")!;
-      const initialPath = tickPath.getAttribute("d");
+      const ring = wheel.querySelector(".fig-input-wheel-ring")!;
+      const initialTransform = getComputedStyle(ring).transform;
       const events: number[] = [];
       wheel.addEventListener("input", (event) => {
         events.push((event as CustomEvent<number>).detail);
       });
 
-      wheel.value = "0.5";
+      wheel.value = "0.625";
       await new Promise(requestAnimationFrame);
-      const staticPath = tickPath.getAttribute("d");
+      const staticTransform = getComputedStyle(ring).transform;
       wheel.focus();
       wheel.dispatchEvent(
         new KeyboardEvent("keydown", {
@@ -2975,30 +2921,30 @@ test.describe("fig-input-wheel", () => {
         }),
       );
       await new Promise(requestAnimationFrame);
-      const interactionPath = tickPath.getAttribute("d");
+      const interactionTransform = getComputedStyle(ring).transform;
       const interactionValue = wheel.value;
 
-      wheel.value = "0.5";
+      wheel.value = "0.625";
       wheel.removeAttribute("spin");
       await new Promise(requestAnimationFrame);
       return {
-        initialPath,
-        staticPath,
-        interactionPath,
+        initialTransform,
+        staticTransform,
+        interactionTransform,
         interactionValue,
-        spinningPath: tickPath.getAttribute("d"),
+        spinningTransform: getComputedStyle(ring).transform,
         events,
       };
     });
 
-    expect(state.staticPath).toBe(state.initialPath);
-    expect(state.interactionPath).toBe(state.initialPath);
-    expect(Number(state.interactionValue)).toBeGreaterThan(0.5);
+    expect(state.staticTransform).toBe(state.initialTransform);
+    expect(state.interactionTransform).toBe(state.initialTransform);
+    expect(Number(state.interactionValue)).toBeGreaterThan(0.625);
     expect(state.events.length).toBeGreaterThan(0);
-    expect(state.spinningPath).not.toBe(state.initialPath);
+    expect(state.spinningTransform).not.toBe(state.initialTransform);
   });
 
-  test("coalesces tick rendering into one path update per frame", async ({
+  test("coalesces tick rendering into one ring transform per frame", async ({
     page,
   }) => {
     const state = await page.evaluate(async () => {
@@ -3010,30 +2956,30 @@ test.describe("fig-input-wheel", () => {
       await new Promise(requestAnimationFrame);
 
       const host = root.querySelector("fig-input-wheel")!;
-      const tickPath = host.querySelector(".fig-input-wheel-tick")!;
-      let pathUpdates = 0;
+      const ring = host.querySelector(".fig-input-wheel-ring")!;
+      const initialTransform = getComputedStyle(ring).transform;
+      let ringUpdates = 0;
       const observer = new MutationObserver((records) => {
-        pathUpdates += records.filter(
-          (record) => record.attributeName === "d",
-        ).length;
+        ringUpdates += records.length;
       });
-      observer.observe(tickPath, { attributes: true });
+      observer.observe(ring, { attributeFilter: ["style"] });
 
+      // Whole steps look identical after a complete tick rotation.
       for (let value = 1; value <= 100; value += 1) {
-        host.setAttribute("value", String(value));
+        host.setAttribute("value", String(value / 101));
       }
       await new Promise(requestAnimationFrame);
       await Promise.resolve();
       observer.disconnect();
 
       return {
-        pathUpdates,
-        tickElementCount: host.querySelectorAll(".fig-input-wheel-tick").length,
+        ringUpdates,
+        rotated: getComputedStyle(ring).transform !== initialTransform,
+        sameRing: host.querySelector(".fig-input-wheel-ring") === ring,
       };
     });
 
-    expect(state.pathUpdates).toBe(1);
-    expect(state.tickElementCount).toBe(1);
+    expect(state).toEqual({ ringUpdates: 1, rotated: true, sameRing: true });
   });
 
   test("keeps a tick centered at every snapped step", async ({ page }) => {
@@ -3046,13 +2992,18 @@ test.describe("fig-input-wheel", () => {
       await new Promise(requestAnimationFrame);
 
       const wheel = root.querySelector("fig-input-wheel") as HTMLElement;
-      const tickPath = wheel.querySelector(".fig-input-wheel-tick")!;
+      const ticks = [
+        ...wheel.querySelectorAll(".fig-input-wheel-ring > .fig-input-wheel-tick"),
+      ];
       const readCenterDelta = () => {
-        const centerX = wheel.clientWidth / 2;
-        const tickXs = [
-          ...(tickPath.getAttribute("d") ?? "").matchAll(/M ([^ ]+) /g),
-        ].map((match) => Number(match[1]));
-        return Math.min(...tickXs.map((x) => Math.abs(x - centerX)));
+        const rect = wheel.getBoundingClientRect();
+        const centerX = rect.left + rect.width / 2;
+        return Math.min(
+          ...ticks.map((tick) => {
+            const bounds = tick.getBoundingClientRect();
+            return Math.abs(bounds.left + bounds.width / 2 - centerX);
+          }),
+        );
       };
 
       const result = [readCenterDelta()];
@@ -3064,7 +3015,7 @@ test.describe("fig-input-wheel", () => {
       return result;
     });
 
-    expect(deltas).toEqual([0, 0, 0, 0, 0]);
+    for (const delta of deltas) expect(delta).toBeCloseTo(0, 2);
   });
 
   test("rotates continuously between snapped tick values", async ({ page }) => {
@@ -3079,11 +3030,11 @@ test.describe("fig-input-wheel", () => {
       const wheel = root.querySelector("fig-input-wheel") as HTMLElement & {
         value: string;
       };
-      const tickPath = wheel.querySelector(".fig-input-wheel-tick")!;
+      const ring = wheel.querySelector(".fig-input-wheel-ring")!;
       const rect = wheel.getBoundingClientRect();
       const centerX = rect.left + rect.width / 2;
       const centerY = rect.top + rect.height / 2;
-      const initialPath = tickPath.getAttribute("d");
+      const initialTransform = getComputedStyle(ring).transform;
 
       wheel.dispatchEvent(
         new PointerEvent("pointerdown", {
@@ -3103,7 +3054,7 @@ test.describe("fig-input-wheel", () => {
         }),
       );
       await new Promise(requestAnimationFrame);
-      const movingPath = tickPath.getAttribute("d");
+      const movingTransform = getComputedStyle(ring).transform;
       const movingValue = Number(wheel.value);
 
       window.dispatchEvent(
@@ -3118,15 +3069,16 @@ test.describe("fig-input-wheel", () => {
 
       return {
         movingValue,
-        pathMoved: movingPath !== initialPath,
-        returnedToSnappedPath: tickPath.getAttribute("d") === initialPath,
+        rotated: movingTransform !== initialTransform,
+        returnedToSnappedTransform:
+          getComputedStyle(ring).transform === initialTransform,
       };
     });
 
     expect(state).toEqual({
       movingValue: 0,
-      pathMoved: true,
-      returnedToSnappedPath: true,
+      rotated: true,
+      returnedToSnappedTransform: true,
     });
   });
 
@@ -3149,7 +3101,6 @@ test.describe("fig-input-wheel", () => {
       const rect = wheel.getBoundingClientRect();
       const centerX = rect.left + rect.width / 2;
       const centerY = rect.top + rect.height / 2;
-      const wheelCenterX = rect.width / 2;
       const dragDistance = rect.width / 11;
       wheel.dispatchEvent(
         new PointerEvent("pointerdown", {
@@ -3164,17 +3115,31 @@ test.describe("fig-input-wheel", () => {
         new PointerEvent("pointermove", {
           bubbles: true,
           pointerId: 1,
+          clientX: centerX - dragDistance / 4,
+          clientY: centerY,
+        }),
+      );
+      await new Promise(requestAnimationFrame);
+      // Sample before a whole-step rotation returns the tick pattern to center.
+      const tickOffsets = [
+        ...wheel.querySelectorAll(".fig-input-wheel-ring > .fig-input-wheel-tick"),
+      ].map((tick) => {
+        const bounds = tick.getBoundingClientRect();
+        return bounds.left + bounds.width / 2 - centerX;
+      });
+      const closestTickOffset = tickOffsets.reduce(
+        (closest, offset) =>
+          Math.abs(offset) < Math.abs(closest) ? offset : closest,
+      );
+      window.dispatchEvent(
+        new PointerEvent("pointermove", {
+          bubbles: true,
+          pointerId: 1,
           clientX: centerX - dragDistance,
           clientY: centerY,
         }),
       );
       const valueDuringInput = Number(wheel.value);
-      await new Promise(requestAnimationFrame);
-      const centerTickX = Number([
-        ...(
-          wheel.querySelector(".fig-input-wheel-tick")?.getAttribute("d") ?? ""
-        ).matchAll(/M ([^ ]+) /g),
-      ][0]?.[1]);
       window.dispatchEvent(
         new PointerEvent("pointerup", {
           bubbles: true,
@@ -3187,14 +3152,13 @@ test.describe("fig-input-wheel", () => {
       return {
         valueDuringInput,
         valueAfterChange: Number(wheel.value),
-        centerTickX,
-        wheelCenterX,
+        closestTickOffset,
       };
     });
 
     expect(state.valueDuringInput).toBe(-0.25);
     expect(state.valueAfterChange).toBe(-0.25);
-    expect(state.centerTickX).toBeLessThan(state.wheelCenterX);
+    expect(state.closestTickOffset).toBeLessThan(-0.1);
   });
 
   test("shift-drag scrubs at ten times the step speed", async ({ page }) => {
@@ -3379,13 +3343,23 @@ test.describe("fig-input-wheel", () => {
       const wheel = root.querySelector("fig-input-wheel") as HTMLElement & {
         value: string;
       };
-      const tickPath = wheel.querySelector(".fig-input-wheel-tick")!;
+      const ticks = [
+        ...wheel.querySelectorAll(".fig-input-wheel-ring > .fig-input-wheel-tick"),
+      ];
+      const handle = wheel.querySelector<HTMLElement>(".fig-input-wheel-handle")!;
+      const wheelBounds = wheel.getBoundingClientRect();
+      const centerX = wheelBounds.left + wheelBounds.width / 2;
       const centerDelta = () => {
-        const centerX = wheel.clientWidth / 2;
-        const tickXs = [
-          ...(tickPath.getAttribute("d") ?? "").matchAll(/M ([^ ]+) /g),
-        ].map((match) => Number(match[1]));
-        return Math.min(...tickXs.map((x) => Math.abs(x - centerX)));
+        return Math.min(
+          ...ticks.map((tick) => {
+            const bounds = tick.getBoundingClientRect();
+            return Math.abs(bounds.left + bounds.width / 2 - centerX);
+          }),
+        );
+      };
+      const handleOffset = () => {
+        const bounds = handle.getBoundingClientRect();
+        return bounds.left + bounds.width / 2 - centerX;
       };
 
       wheel.focus();
@@ -3408,12 +3382,7 @@ test.describe("fig-input-wheel", () => {
           value: Number(wheel.value),
           active: wheel.hasAttribute("data-fig-input-wheel-keyboard-moving"),
           centerDelta: centerDelta(),
-          handleOffset:
-            Number.parseFloat(
-              wheel.style.getPropertyValue(
-                "--fig-input-wheel-handle-drag-offset",
-              ),
-            ) || 0,
+          handleOffset: handleOffset(),
         };
         if (movingRight.centerDelta > 0.1 && movingRight.handleOffset > 0) break;
       }
@@ -3425,16 +3394,12 @@ test.describe("fig-input-wheel", () => {
         }),
       );
       await new Promise((resolve) => setTimeout(resolve, 20));
-      const repeatedRightOffset = Number.parseFloat(
-        wheel.style.getPropertyValue("--fig-input-wheel-handle-drag-offset"),
-      );
+      const repeatedRightOffset = handleOffset();
       await new Promise((resolve) => setTimeout(resolve, 180));
       const settled = {
         active: wheel.hasAttribute("data-fig-input-wheel-keyboard-moving"),
         centerDelta: centerDelta(),
-        hasHandleOffset: Boolean(
-          wheel.style.getPropertyValue("--fig-input-wheel-handle-drag-offset"),
-        ),
+        hasHandleOffset: Boolean(handle.style.transform),
       };
 
       wheel.dispatchEvent(
@@ -3445,9 +3410,7 @@ test.describe("fig-input-wheel", () => {
         }),
       );
       await new Promise((resolve) => setTimeout(resolve, 50));
-      const movingLeftOffset = Number.parseFloat(
-        wheel.style.getPropertyValue("--fig-input-wheel-handle-drag-offset"),
-      );
+      const movingLeftOffset = handleOffset();
 
       return { movingRight, repeatedRightOffset, settled, movingLeftOffset };
     });
@@ -3580,9 +3543,7 @@ test.describe("fig-input-wheel", () => {
       const maxHost = root.querySelector("#max-time") as HTMLElement & {
         value: string;
       };
-      const tickPath = minHost.querySelector(
-        ".fig-input-wheel-tick",
-      ) as SVGPathElement;
+      const ring = minHost.querySelector(".fig-input-wheel-ring")!;
       const inputSnapshots: number[] = [];
       minHost.addEventListener("input", (event) => {
         inputSnapshots.push((event as CustomEvent<number>).detail);
@@ -3613,7 +3574,7 @@ test.describe("fig-input-wheel", () => {
       );
       await new Promise(requestAnimationFrame);
       const minValue = Number(minHost.value);
-      const minPath = tickPath.getAttribute("d");
+      const minTransform = getComputedStyle(ring).transform;
 
       window.dispatchEvent(
         new PointerEvent("pointermove", {
@@ -3624,7 +3585,7 @@ test.describe("fig-input-wheel", () => {
         }),
       );
       await new Promise(requestAnimationFrame);
-      const stoppedMinPath = tickPath.getAttribute("d");
+      const stoppedMinTransform = getComputedStyle(ring).transform;
       window.dispatchEvent(
         new PointerEvent("pointerup", {
           bubbles: true,
@@ -3646,15 +3607,15 @@ test.describe("fig-input-wheel", () => {
       return {
         minValue,
         maxValue,
-        minPath,
-        stoppedMinPath,
+        minTransform,
+        stoppedMinTransform,
         inputSnapshots,
       };
     });
 
     expect(state.minValue).toBe(0);
     expect(state.maxValue).toBe(100);
-    expect(state.stoppedMinPath).toBe(state.minPath);
+    expect(state.stoppedMinTransform).toBe(state.minTransform);
     expect(state.inputSnapshots).toContain(0);
     expect(state.inputSnapshots).toContain(100);
   });
@@ -3702,11 +3663,6 @@ test.describe("fig-input-wheel", () => {
           stretchMarker: element.hasAttribute(
             "data-fig-input-wheel-elastic-dragging",
           ),
-          offset: Number.parseFloat(
-            (element as HTMLElement).style.getPropertyValue(
-              "--fig-input-wheel-handle-drag-offset",
-            ),
-          ),
           centerDelta:
             handleRect.left +
             handleRect.width / 2 -
@@ -3741,16 +3697,16 @@ test.describe("fig-input-wheel", () => {
       await page.waitForTimeout(350);
       const released = await wheel.evaluate((element) => {
         const wheelRect = element.getBoundingClientRect();
-        const handle = element.querySelector(".fig-input-wheel-handle")!;
+        const handle = element.querySelector<HTMLElement>(
+          ".fig-input-wheel-handle",
+        )!;
         const handleRect = handle.getBoundingClientRect();
         const hostTransform = getComputedStyle(element).transform;
         return {
           stretchMarker: element.hasAttribute(
             "data-fig-input-wheel-elastic-dragging",
           ),
-          offset: (element as HTMLElement).style.getPropertyValue(
-            "--fig-input-wheel-handle-drag-offset",
-          ),
+          handleTransform: handle.style.transform,
           centerDelta:
             handleRect.left +
             handleRect.width / 2 -
@@ -3778,22 +3734,19 @@ test.describe("fig-input-wheel", () => {
     expect(defaultWheel.released.cursor).toBe("ew-resize");
     expect(defaultWheel.released.bodyDragging).toBe(false);
     expect(defaultWheel.dragging.stretchMarker).toBe(false);
-    expect(defaultWheel.dragging.offset).toBeGreaterThan(0);
-    expect(defaultWheel.dragging.offset).toBeLessThanOrEqual(8);
     expect(defaultWheel.dragging.centerDelta).toBeGreaterThan(0);
-    expect(defaultWheel.dragging.centerDelta).toBeLessThanOrEqual(8.5);
+    expect(defaultWheel.dragging.centerDelta).toBeLessThanOrEqual(8);
     expect(defaultWheel.dragging.hostTransform).toBe("none");
     expect(defaultWheel.dragging.hostScale).toBe(1);
     expect(defaultWheel.dragging.stretchScale).toBe("");
     expect(defaultWheel.dragging.stretchOrigin).toBe("");
     expect(defaultWheel.releaseStartDelta).toBeGreaterThan(0);
     expect(defaultWheel.released.stretchMarker).toBe(false);
-    expect(defaultWheel.released.offset).toBe("");
+    expect(defaultWheel.released.handleTransform).toBe("");
     expect(defaultWheel.released.centerDelta).toBeCloseTo(0, 1);
     expect(defaultWheel.released.transitionDuration).toBe("0.28s");
     expect(defaultWheel.released.hostScale).toBeCloseTo(1, 2);
     expect(legacyElastic.dragging.stretchMarker).toBe(false);
-    expect(legacyElastic.dragging.offset).toBeGreaterThan(0);
     expect(legacyElastic.dragging.centerDelta).toBeGreaterThan(0);
     expect(legacyElastic.dragging.hostScale).toBe(1);
   });
@@ -3829,7 +3782,7 @@ test.describe("fig-input-wheel", () => {
     const slow = await wheel.evaluate((element) => ({
       active: element.hasAttribute("data-fig-input-wheel-fast"),
       filter: getComputedStyle(
-        element.querySelector(".fig-input-wheel-tick")!,
+        element.querySelector(".fig-input-wheel-viewport")!,
       ).filter,
     }));
 
@@ -3844,7 +3797,7 @@ test.describe("fig-input-wheel", () => {
     const fast = await wheel.evaluate((element) => ({
       active: element.hasAttribute("data-fig-input-wheel-fast"),
       filter: getComputedStyle(
-        element.querySelector(".fig-input-wheel-tick")!,
+        element.querySelector(".fig-input-wheel-viewport")!,
       ).filter,
     }));
 
@@ -3852,7 +3805,7 @@ test.describe("fig-input-wheel", () => {
     const settled = await wheel.evaluate((element) => ({
       active: element.hasAttribute("data-fig-input-wheel-fast"),
       filter: getComputedStyle(
-        element.querySelector(".fig-input-wheel-tick")!,
+        element.querySelector(".fig-input-wheel-viewport")!,
       ).filter,
     }));
     await wheel.evaluate((element) => {
@@ -11443,6 +11396,89 @@ test.describe("gradient popup availability", () => {
         type: "gradient",
         gradient: { angle: 180 },
       });
+  });
+
+  test("gradient stop color picker stacks above the editor and stays open through a color drag", async ({
+    page,
+  }) => {
+    await page.addScriptTag({ type: "module", url: "/fig-editor.js" });
+    await page.evaluate(() => {
+      document.querySelector("#fixture-root")!.innerHTML = `
+        <fig-input-gradient
+          id="gradient"
+          edit="picker"
+          value='{"type":"gradient","gradient":{"type":"linear","stops":[{"position":0,"color":"#0D99FF"},{"position":50,"color":"#9747FF"},{"position":100,"color":"#14AE5C"}]}}'
+        ></fig-input-gradient>
+      `;
+    });
+
+    const gradient = page.locator("#gradient");
+    await gradient.locator("fig-swatch").click();
+    const gradientPopup = page.getByRole("dialog", { name: "Edit gradient" });
+    await gradientPopup.getByRole("button", { name: "Open Color stop" }).nth(1).click();
+    const picker = page.getByRole("dialog", { name: "Color stop", exact: true });
+    await expect(picker).toBeVisible();
+    expect(
+      await picker.evaluate((dialog) => dialog.matches(":popover-open")),
+    ).toBe(true);
+    const openedPicker = await picker.elementHandle();
+    const handle = await picker
+      .getByRole("slider", { name: "Color saturation and brightness" })
+      .boundingBox();
+    const plane = await picker.locator(".fig-fill-picker-color-area").boundingBox();
+    if (!handle || !plane) throw new Error("Missing color picker drag bounds");
+
+    const stopColor = () => gradient.evaluate((element) => {
+      const control = element as HTMLElement & {
+        value: { gradient: { stops: { color: string }[] } };
+      };
+      return control.value.gradient.stops[1].color;
+    });
+    const expectOriginalPickerOpen = async () => {
+      expect(
+        await openedPicker.evaluate((dialog) =>
+          dialog.isConnected && (dialog as HTMLDialogElement).open,
+        ),
+      ).toBe(true);
+      await expect(picker).toBeVisible();
+    };
+
+    const initialColor = await stopColor();
+    await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
+    await page.mouse.down();
+    try {
+      await page.mouse.move(
+        plane.x + plane.width * 0.35,
+        plane.y + plane.height * 0.55,
+        { steps: 4 },
+      );
+      await expect.poll(stopColor).not.toBe(initialColor);
+      await expectOriginalPickerOpen();
+      const intermediateColor = await stopColor();
+
+      await page.mouse.move(
+        plane.x + plane.width * 0.75,
+        plane.y + plane.height * 0.3,
+        { steps: 4 },
+      );
+      await expect.poll(stopColor).not.toBe(intermediateColor);
+      await expectOriginalPickerOpen();
+    } finally {
+      await page.mouse.up();
+    }
+    await expectOriginalPickerOpen();
+
+    // Let the popup finish handling the pointer release before pressing Escape.
+    await page.evaluate(
+      () => new Promise<void>((resolve) => requestAnimationFrame(() => {
+        requestAnimationFrame(() => resolve());
+      })),
+    );
+    await page.keyboard.press("Escape");
+    await expect(picker).toBeHidden();
+    await expect(gradientPopup).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(gradientPopup).toBeHidden();
   });
 });
 

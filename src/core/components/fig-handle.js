@@ -455,7 +455,7 @@ class FigHandle extends HTMLElement {
     return true;
   }
 
-  attributeChangedCallback(name, _old, value) {
+  attributeChangedCallback(name, oldValue, value) {
     if (name === "color") {
       if (!value || value === "false" || value === "true") {
         this.style.removeProperty("--fill");
@@ -498,7 +498,7 @@ class FigHandle extends HTMLElement {
       this.#applyValue(this.getAttribute("value"));
       this.#syncValueAttribute();
     }
-    if (name === "tip") {
+    if (name === "tip" && oldValue !== value) {
       this.#hideColorTip();
       if (this.#tipMode) {
         this.#removeDirectColorPicker();
