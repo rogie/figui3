@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [13.1.1]
+
+### Fixed
+
+- Keep gradient stop color pickers open while dragging the saturation and brightness control.
+
+### Changed
+
+- Update the FigUI3 Extended build used by the playground and browser tests. It keeps stop color pickers above the gradient editor, dismisses them first on Escape, and lets dragged stops cross without moving their neighbors.
+
 ## [13.1.0]
 
 ### Added
