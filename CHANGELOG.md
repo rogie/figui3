@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [13.2.0]
+
+### Added
+
+- Add a `mixed` attribute and property to `fig-segmented-control` for editing objects with differing values. Mouse and keyboard selection resolve the mixed state and emit the existing input and change events.
+- Add the Mixed segmented-control playground example and public TypeScript and React support.
+
 ## [13.1.3]
 
 ### Changed
