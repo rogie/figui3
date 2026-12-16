@@ -29,11 +29,6 @@ fig-content {
     padding-inline: var(--spacer-3);
   }
 
-  &:empty,
-  &::not(:has(*)) {
-    padding: 0;
-  }
-
   &[padding="none"] {
     padding: 0;
   }
