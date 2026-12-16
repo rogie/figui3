@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [13.2.2]
+
+### Fixed
+
+- Restore equal left and right padding on `fig-header` using `--spacer-2`.
+- Include all generated JavaScript and CSS bundles in Git checkouts.
+
 ## [13.2.1]
 
 ### Fixed
