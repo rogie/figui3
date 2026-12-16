@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [13.1.3]
+
+### Changed
+
+- Increase the right padding on `fig-header`.
+
 ## [13.1.2]
 
 ### Fixed
