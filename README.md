@@ -1310,17 +1310,20 @@ Overflow buttons are enabled by default. Set `overflow="fade"` for buttonless sc
 |---|---|---|---|
 | `name` | string | — | Group identifier |
 | `value` | string | — | Selected segment value |
+| `mixed` | boolean | `false` | Show an indeterminate selection for differing values |
 | `animated` | boolean | `false` | Animate indicator transitions |
 | `sizing` | string | `"equal"` | `"equal"` or `"auto"` width mode |
 | `size` | string | — | Set to `"large"` for a 32px-tall control |
 
 **Events:** `input`, `change` — detail contains the selected value.
 
-Segmented controls expose a radio-group pattern. Arrow keys, Home, and End move selection between enabled segments and move focus to the selected segment.
+Segmented controls expose a radio-group pattern. Arrow keys, Home, and End move selection and focus between enabled segments. Space and Enter select the focused segment.
+
+Use `mixed` or set `control.mixed = true` when editing objects with different values. In this state, `value` is an empty string, `selectedSegment` is `null`, and Tab enters the group at its first enabled segment. A user selection clears `mixed` and emits `input` followed by `change`. Assigning a matching `value` or changing `mixed` programmatically is silent. Removing `mixed` without a value restores the first enabled segment.
 
 ```html
-<fig-segmented-control>
-  <fig-segment value="left" selected="true">Left</fig-segment>
+<fig-segmented-control mixed aria-label="Alignment">
+  <fig-segment value="left">Left</fig-segment>
   <fig-segment value="center">Center</fig-segment>
   <fig-segment value="right">Right</fig-segment>
 </fig-segmented-control>

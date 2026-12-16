@@ -1,6 +1,7 @@
 import type * as React from "react";
 import type {
   FigCarouselElement,
+  FigSegmentedControlElement,
   FigSliderDetail,
   FigSliderElement,
 } from "@rogieking/figui3";
@@ -79,6 +80,11 @@ void propsRoot;
 
 const sliderRef = null as React.Ref<FigSliderElement>;
 const carouselRef = null as React.Ref<FigCarouselElement>;
+const segmentedControl = document.createElement("fig-segmented-control");
+segmentedControl.mixed = true;
+const activeSegment: HTMLElement | null = segmentedControl.selectedSegment;
+const segmentedRef = null as React.Ref<FigSegmentedControlElement>;
+void activeSegment;
 const onSliderInput = (
   event: React.SyntheticEvent<
     FigSliderElement,
@@ -99,6 +105,16 @@ const jsx = (
       onInput={onSliderInput}
     />
     <fig-stack direction="vertical" />
+    <fig-segmented-control
+      ref={segmentedRef}
+      mixed
+      onChange={(event) => {
+        const value: string = event.nativeEvent.detail;
+        void value;
+      }}
+    >
+      <fig-segment value="left">Left</fig-segment>
+    </fig-segmented-control>
     <fig-audio-waveform variant="ribbon" progress={0.5} />
     <fig-carousel ref={carouselRef} duration={4} loop>
       <fig-image src="cover.jpg" />

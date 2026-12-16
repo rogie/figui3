@@ -1857,6 +1857,18 @@ const figui3BaseSections: Section[] = clusterPlaygroundGroups([
 </div>`,
       },
       {
+        id: "mixed",
+        name: "Mixed",
+        description: "Select an alignment to apply it to objects with different starting alignments.",
+        markup: `<div class="prop-panel">
+  <fig-segmented-control mixed animated aria-label="Alignment" data-playground-hide-attrs="value,name">
+    <fig-segment value="left">Left</fig-segment>
+    <fig-segment value="center">Center</fig-segment>
+    <fig-segment value="right">Right</fig-segment>
+  </fig-segmented-control>
+</div>`,
+      },
+      {
         id: "large",
         name: "Large",
         markup: `<div class="prop-panel">

@@ -5,6 +5,7 @@ import type {
   FigColorDetail,
   FigCustomEvent,
   FigEventDetailMap,
+  FigSegmentedControlElement,
   FigSliderDetail,
   FigSliderElement,
   FigTagNameMap,
@@ -29,13 +30,15 @@ export type FigReactEvent<
 type FigInputDetail<TElement extends HTMLElement> =
   TElement extends FigSliderElement
     ? FigSliderDetail<string>
-    : TElement extends FigCheckedElement
-      ? FigCheckedDetail
-      : TElement extends FigTextInputElement
-        ? string
-        : TElement extends FigTagNameMap["fig-input-color"]
-          ? FigColorDetail
-          : FigEventDetailMap["input"];
+    : TElement extends FigSegmentedControlElement
+      ? string
+      : TElement extends FigCheckedElement
+        ? FigCheckedDetail
+        : TElement extends FigTextInputElement
+          ? string
+          : TElement extends FigTagNameMap["fig-input-color"]
+            ? FigColorDetail
+            : FigEventDetailMap["input"];
 
 export type FigReactProps<TElement extends HTMLElement> = Omit<
   React.HTMLAttributes<TElement>,
@@ -45,6 +48,7 @@ export type FigReactProps<TElement extends HTMLElement> = Omit<
   value?: FigAttributeValue;
   default?: FigAttributeValue;
   checked?: FigBooleanAttribute;
+  mixed?: TElement extends FigSegmentedControlElement ? FigBooleanAttribute : never;
   disabled?: FigBooleanAttribute;
   open?: FigBooleanAttribute;
   full?: FigBooleanAttribute;

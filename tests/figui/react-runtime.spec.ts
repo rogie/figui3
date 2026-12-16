@@ -30,6 +30,54 @@ test.afterAll(async () => {
   }
 });
 
+test("React 19 synchronizes mixed segmented controls through attributes and properties", async ({ page }) => {
+  const errors = collectPageErrors(page);
+  await page.route("**/react-runtime.js", (route) =>
+    route.fulfill({ body: bundle, contentType: "text/javascript" }),
+  );
+  await bootFigFixture(page);
+  await page.addScriptTag({ type: "module", url: "/react-runtime.js" });
+  await page.waitForFunction(() => Boolean((window as any).__figuiReactRuntime));
+  await page.evaluate(() => {
+    const root = document.querySelector("#fixture-root");
+    (window as any).__figuiReactSession = (
+      window as any
+    ).__figuiReactRuntime.mountSegmentedControl(root);
+  });
+  const render = (mode: "attributes" | "properties", mixed: boolean, value = "") =>
+    page.evaluate(({ mode, mixed, value }) => {
+      (window as any).__figuiReactSession.render(mode, mixed, value);
+    }, { mode, mixed, value });
+  const control = page.locator("#react-segmented-control");
+  const left = control.getByRole("radio", { name: "Left" });
+  const right = control.getByRole("radio", { name: "Right" });
+  const readEvents = () => page.evaluate(() => (window as any).__figuiReactSession.events);
+
+  await render("attributes", true);
+  await expect(control).toHaveJSProperty("mixed", true);
+  await expect(right).toHaveAttribute("aria-checked", "false");
+  await render("attributes", true, "right");
+  await expect(control).toHaveJSProperty("mixed", false);
+  await expect(right).toHaveAttribute("aria-checked", "true");
+
+  await render("properties", true);
+  await expect(control).toHaveJSProperty("mixed", true);
+  await expect(control).toHaveJSProperty("selectedSegment", null);
+  await render("properties", false, "right");
+  await expect(control).toHaveJSProperty("value", "right");
+  await expect(right).toHaveAttribute("aria-checked", "true");
+  await render("properties", true);
+  await expect(control).toHaveJSProperty("mixed", true);
+  expect(await readEvents()).toEqual([]);
+
+  await left.click();
+  await expect(control).toHaveJSProperty("mixed", false);
+  await expect(left).toHaveAttribute("aria-checked", "true");
+  expect(await readEvents()).toEqual([["input", "left"], ["change", "left"]]);
+  expect(errors.pageErrors).toEqual([]);
+  expect(errors.consoleErrors).toEqual([]);
+});
+
 test("React 19 preserves DOM ownership and receives native event detail", async ({
   page,
 }) => {

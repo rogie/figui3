@@ -39,6 +39,7 @@ class FigSegment extends HTMLElement {
       return;
     }
     const parentControl = this.closest("fig-segmented-control");
+    if (parentControl?.mixed) return;
     if (
       parentControl &&
       parentControl.hasAttribute("disabled") &&

@@ -136,6 +136,11 @@ export interface FigOptionsElement extends FigValueElement<string> {
   options: FigOption[];
 }
 
+export interface FigSegmentedControlElement extends FigValueElement<string, string> {
+  mixed: boolean;
+  selectedSegment: FigTagNameMap["fig-segment"] | null;
+}
+
 export interface FigTextInputElement extends FigValueElement<
   string,
   string
@@ -346,7 +351,7 @@ export interface FigTagNameMap {
   "fig-property": FigHTMLElement;
   "fig-radio": FigCheckedElement;
   "fig-segment": FigValueElement;
-  "fig-segmented-control": FigValueElement;
+  "fig-segmented-control": FigSegmentedControlElement;
   "fig-separator": FigHTMLElement;
   "fig-shimmer": FigHTMLElement;
   "fig-skeleton": FigHTMLElement;

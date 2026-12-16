@@ -944,6 +944,7 @@ export const controlAttributeRules: Record<string, AttributeRuleSet> = {
   "fig-segmented-control": {
     value: { label: "Value", type: "string" },
     name: { label: "Name", type: "string" },
+    mixed: { label: "Mixed", type: "boolean", boolMode: "presence" },
     animated: { label: "Animated", type: "boolean", boolMode: "presence" },
     sizing: {
       label: "Sizing",

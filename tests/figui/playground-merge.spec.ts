@@ -138,4 +138,23 @@ test.describe.serial("core playground package split", () => {
     await expect(badge).toHaveText("Brand");
     await expect(outline).not.toBeChecked();
   });
+
+  test("the mixed segmented-control example can resolve and reset selection", async ({ page }) => {
+    await page.goto(`${url}/propskit#segmented-control/mixed`);
+    const preview = page.getByRole("radiogroup", { name: "Alignment" });
+    const left = preview.getByRole("radio", { name: "Left" });
+    await expect(preview).toHaveJSProperty("mixed", true);
+    await expect(left).toHaveAttribute("aria-checked", "false");
+    await left.click();
+    await expect(preview).toHaveJSProperty("mixed", false);
+    await expect(left).toHaveAttribute("aria-checked", "true");
+
+    const mixed = page.locator(".propkit-attributes-view fig-property")
+      .filter({ has: page.getByText("Mixed", { exact: true }) })
+      .getByRole("switch");
+    await mixed.uncheck();
+    await mixed.check();
+    await expect(preview).toHaveJSProperty("mixed", true);
+    await expect(left).toHaveAttribute("aria-checked", "false");
+  });
 });

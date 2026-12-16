@@ -2,6 +2,39 @@ import React from "../../playground/node_modules/react/index.js";
 import { createRoot } from "../../playground/node_modules/react-dom/client.js";
 
 window.__figuiReactRuntime = {
+  mountSegmentedControl(container) {
+    const root = createRoot(container);
+    const events = [];
+    const record = (event) => {
+      const nativeEvent = event.nativeEvent ?? event;
+      events.push([nativeEvent.type, nativeEvent.detail]);
+    };
+    return {
+      render(mode, mixed, value) {
+        const selectionProps = mode === "properties" ? { mixed, value } : {
+          ref(control) {
+            if (!control) return;
+            control.toggleAttribute("mixed", mixed);
+            if (value) control.setAttribute("value", value);
+            else control.removeAttribute("value");
+          },
+        };
+        root.render(React.createElement(
+          "fig-segmented-control",
+          {
+            id: "react-segmented-control",
+            ...selectionProps,
+            onInput: record,
+            onchange: record,
+          },
+          React.createElement("fig-segment", { value: "left" }, "Left"),
+          React.createElement("fig-segment", { value: "right" }, "Right"),
+        ));
+      },
+      events,
+    };
+  },
+
   mount(container) {
     const inputDetails = [];
     const numberDetails = [];

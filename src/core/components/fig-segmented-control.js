@@ -15,12 +15,14 @@ import {
  * A custom segmented control container element.
  * @attr {string} name - Identifier for the segmented control group
  * @attr {string} value - Selected segment value
+ * @attr {boolean} mixed - Shows an indeterminate selection until a value is chosen
  * @attr {boolean} animated - Enables animated selection indicator
  * @attr {"equal"|"auto"} sizing - Segment sizing mode
  * @attr {string} size - Control size. Use `large` for a 32px-tall control.
  */
 class FigSegmentedControl extends HTMLElement {
   #selectedSegment = null;
+  #hasConnected = false;
   #boundHandleClick = this.handleClick.bind(this);
   #boundHandleKeyDown = this.#handleKeyDown.bind(this);
   #mutationObserver = null;
@@ -35,10 +37,11 @@ class FigSegmentedControl extends HTMLElement {
   }
 
   static get observedAttributes() {
-    return ["disabled", "value", "animated", "sizing"];
+    return ["disabled", "value", "mixed", "animated", "sizing"];
   }
 
   connectedCallback() {
+    this.#hasConnected = true;
     this.name = this.getAttribute("name") || "segmented-control";
     if (!this.hasAttribute("role")) this.setAttribute("role", "radiogroup");
     this.addEventListener("click", this.#boundHandleClick);
@@ -78,6 +81,7 @@ class FigSegmentedControl extends HTMLElement {
   }
 
   set selectedSegment(segment) {
+    if (this.mixed) segment = null;
     const segments = this.querySelectorAll("fig-segment");
     for (const seg of segments) {
       const shouldBeSelected = seg === segment;
@@ -95,7 +99,7 @@ class FigSegmentedControl extends HTMLElement {
   }
 
   get value() {
-    return this.getAttribute("value") || "";
+    return this.mixed ? "" : this.getAttribute("value") || "";
   }
 
   set value(val) {
@@ -104,6 +108,20 @@ class FigSegmentedControl extends HTMLElement {
       return;
     }
     this.setAttribute("value", String(val));
+    // Property assignments can also resolve mixed state before connection.
+    if (this.mixed && this.#findSegmentByValue(val)) this.mixed = false;
+  }
+
+  get mixed() {
+    return figBooleanAttribute(this, "mixed");
+  }
+
+  set mixed(value) {
+    if (value === "" || (value && value !== "false")) {
+      this.setAttribute("mixed", "");
+    } else {
+      this.removeAttribute("mixed");
+    }
   }
 
   #emitSelectionEvents(value) {
@@ -155,18 +173,20 @@ class FigSegmentedControl extends HTMLElement {
 
   #syncSegmentA11y() {
     const segments = Array.from(this.querySelectorAll("fig-segment"));
-    const selected = segments.find(
-      (segment) =>
-        segment.hasAttribute("selected") &&
-        segment.getAttribute("selected") !== "false",
-    );
+    const selected = this.mixed
+      ? null
+      : segments.find((segment) => figBooleanAttribute(segment, "selected"));
+    const tabStop = this.mixed
+      ? segments.find((segment) => !figBooleanAttribute(segment, "disabled"))
+      : selected;
     segments.forEach((segment) => {
-      const disabled =
-        segment.hasAttribute("disabled") &&
-        segment.getAttribute("disabled") !== "false";
+      const disabled = figBooleanAttribute(segment, "disabled");
       const isSelected = segment === selected;
       segment.setAttribute("aria-checked", isSelected ? "true" : "false");
-      segment.setAttribute("tabindex", !disabled && isSelected ? "0" : "-1");
+      segment.setAttribute(
+        "tabindex",
+        !disabled && segment === tabStop ? "0" : "-1",
+      );
     });
   }
 
@@ -174,8 +194,12 @@ class FigSegmentedControl extends HTMLElement {
     if (!segment) return;
     const previousSegment = this.selectedSegment;
     const previousValue = this.value;
-    this.selectedSegment = segment;
     const resolvedValue = this.#resolveSegmentValue(segment);
+    if (this.mixed) {
+      if (resolvedValue) this.value = resolvedValue;
+      else this.mixed = false;
+    }
+    this.selectedSegment = segment;
 
     if (resolvedValue) {
       this.setAttribute("value", resolvedValue);
@@ -198,9 +222,10 @@ class FigSegmentedControl extends HTMLElement {
     }
     const segments = this.#availableSegments();
     if (!segments.length) return;
-    const currentIndex = segments.findIndex((segment) =>
-      figBooleanAttribute(segment, "selected"),
-    );
+    const active = event.target.closest("fig-segment");
+    const currentIndex = this.mixed
+      ? segments.indexOf(active)
+      : segments.findIndex((segment) => figBooleanAttribute(segment, "selected"));
     let nextIndex = currentIndex >= 0 ? currentIndex : 0;
 
     switch (event.key) {
@@ -224,8 +249,7 @@ class FigSegmentedControl extends HTMLElement {
         break;
       case " ":
       case "Enter": {
-        const active = event.target.closest("fig-segment");
-        if (active && this.contains(active)) {
+        if (segments.includes(active)) {
           event.preventDefault();
           this.#selectSegment(active);
         }
@@ -243,21 +267,16 @@ class FigSegmentedControl extends HTMLElement {
     });
   }
 
-  #selectByValue(value) {
+  #findSegmentByValue(value) {
     const normalizedValue = String(value ?? "").trim();
-    if (!normalizedValue) return false;
+    if (!normalizedValue) return null;
 
     const segments = this.querySelectorAll("fig-segment");
     for (const segment of segments) {
-      const segmentValue = this.#resolveSegmentValue(segment);
-      if (!segmentValue) continue;
-      if (segmentValue === normalizedValue) {
-        this.selectedSegment = segment;
-        return true;
-      }
+      if (this.#resolveSegmentValue(segment) === normalizedValue) return segment;
     }
 
-    return false;
+    return null;
   }
 
   #isAnimatedEnabled() {
@@ -289,13 +308,11 @@ class FigSegmentedControl extends HTMLElement {
         ? this.#selectedSegment
         : this.#getFirstSelectedSegment();
 
-    if (isDisabled || !isAnimated) {
+    if (this.mixed || isDisabled || !isAnimated) {
       this.style.setProperty("--seg-indicator-opacity", "0");
       this.style.setProperty("--seg-indicator-transition-duration", "0ms");
       this.removeAttribute("data-indicator-ready");
-      if (!isAnimated || isDisabled) {
-        this.#hasRenderedIndicator = false;
-      }
+      this.#hasRenderedIndicator = false;
       return;
     }
 
@@ -349,6 +366,10 @@ class FigSegmentedControl extends HTMLElement {
   }
 
   #syncSelectionFromAttributes({ enforceFallback = false } = {}) {
+    if (this.mixed) {
+      this.selectedSegment = null;
+      return;
+    }
     const segments = this.querySelectorAll("fig-segment");
     if (segments.length === 0) {
       this.#selectedSegment = null;
@@ -364,7 +385,9 @@ class FigSegmentedControl extends HTMLElement {
         return;
       }
 
-      if (normalizedValue && this.#selectByValue(normalizedValue)) {
+      const match = this.#findSegmentByValue(normalizedValue);
+      if (match) {
+        this.selectedSegment = match;
         return;
       }
     }
@@ -396,7 +419,8 @@ class FigSegmentedControl extends HTMLElement {
           mutation.target instanceof HTMLElement &&
           mutation.target.tagName.toLowerCase() === "fig-segment" &&
           (mutation.attributeName === "value" ||
-            mutation.attributeName === "selected")
+            mutation.attributeName === "selected" ||
+            (mutation.attributeName === "disabled" && this.mixed))
         ) {
           shouldResync = true;
           break;
@@ -424,7 +448,7 @@ class FigSegmentedControl extends HTMLElement {
       subtree: true,
       characterData: true,
       attributes: true,
-      attributeFilter: ["value", "selected"],
+      attributeFilter: ["value", "selected", "disabled"],
     });
   }
 
@@ -470,6 +494,12 @@ class FigSegmentedControl extends HTMLElement {
   attributeChangedCallback(name, oldValue, newValue) {
     if (oldValue === newValue) return;
 
+    if (name === "mixed") {
+      if (this.mixed) this.removeAttribute("value");
+      this.#syncSelectionFromAttributes({ enforceFallback: true });
+      return;
+    }
+
     if (name === "disabled") {
       this.#applyDisabled(newValue !== null && newValue !== "false");
       this.#queueIndicatorSync({ forceInstant: true });
@@ -477,6 +507,13 @@ class FigSegmentedControl extends HTMLElement {
     }
 
     if (name === "value") {
+      if (this.mixed) {
+        // Authored mixed markup wins during upgrade, regardless of attribute order.
+        if (this.#hasConnected && this.#findSegmentByValue(newValue)) {
+          this.mixed = false;
+        }
+        return;
+      }
       this.#syncSelectionFromAttributes({ enforceFallback: false });
       return;
     }
