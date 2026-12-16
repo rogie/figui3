@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [13.2.1]
+
+### Fixed
+
+- Correct the `:not(:has(*))` selector in `fig-content` so containers without child elements drop vertical padding while text with explicit `padding` keeps its side gutters.
+
 ## [13.2.0]
 
 ### Added
