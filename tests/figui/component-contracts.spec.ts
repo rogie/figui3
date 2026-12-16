@@ -8491,10 +8491,13 @@ test.describe("content layout", () => {
       const root = document.querySelector("#fixture-root");
       if (!root) throw new Error("Missing #fixture-root");
       root.innerHTML = `
-        <fig-content id="content-default">Default</fig-content>
-        <fig-content id="content-padded" padding>Padded</fig-content>
-        <fig-content id="content-padding-false" padding="false">False</fig-content>
-        <fig-content id="content-padding-none" padding="none">None</fig-content>
+        <fig-content id="content-empty" padding></fig-content>
+        <fig-content id="content-text">Text</fig-content>
+        <fig-content id="content-text-padded" padding>Text</fig-content>
+        <fig-content id="content-default"><span>Default</span></fig-content>
+        <fig-content id="content-padded" padding><span>Padded</span></fig-content>
+        <fig-content id="content-padding-false" padding="false"><span>False</span></fig-content>
+        <fig-content id="content-padding-none" padding="none"><span>None</span></fig-content>
       `;
     });
 
@@ -8510,6 +8513,9 @@ test.describe("content layout", () => {
         };
       };
       return {
+        empty: read("#content-empty"),
+        text: read("#content-text"),
+        textPadded: read("#content-text-padded"),
         default: read("#content-default"),
         padded: read("#content-padded"),
         disabled: read("#content-padding-false"),
@@ -8517,6 +8523,9 @@ test.describe("content layout", () => {
       };
     });
 
+    expect(padding.empty).toEqual({ top: "0px", left: "0px", right: "0px" });
+    expect(padding.text).toEqual(padding.empty);
+    expect(padding.textPadded).toEqual({ top: "0px", left: "16px", right: "16px" });
     expect(padding.default).toEqual({ top: "12px", left: "0px", right: "0px" });
     expect(padding.padded).toEqual({ top: "12px", left: "16px", right: "16px" });
     expect(padding.disabled).toEqual({ top: "12px", left: "0px", right: "0px" });

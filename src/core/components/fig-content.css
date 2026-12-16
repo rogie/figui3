@@ -30,7 +30,7 @@ fig-content {
   }
 
   &:empty,
-  &::not(:has(*)) {
+  &:not(:has(*)) {
     padding: 0;
   }
 
