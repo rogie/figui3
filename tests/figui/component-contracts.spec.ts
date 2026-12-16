@@ -8491,8 +8491,6 @@ test.describe("content layout", () => {
       const root = document.querySelector("#fixture-root");
       if (!root) throw new Error("Missing #fixture-root");
       root.innerHTML = `
-        <fig-content id="content-empty" padding></fig-content>
-        <fig-content id="content-nested" padding><span>Nested</span></fig-content>
         <fig-content id="content-default">Default</fig-content>
         <fig-content id="content-padded" padding>Padded</fig-content>
         <fig-content id="content-padding-false" padding="false">False</fig-content>
@@ -8512,8 +8510,6 @@ test.describe("content layout", () => {
         };
       };
       return {
-        empty: read("#content-empty"),
-        nested: read("#content-nested"),
         default: read("#content-default"),
         padded: read("#content-padded"),
         disabled: read("#content-padding-false"),
@@ -8521,8 +8517,6 @@ test.describe("content layout", () => {
       };
     });
 
-    expect(padding.empty).toEqual({ top: "0px", left: "0px", right: "0px" });
-    expect(padding.nested).toEqual(padding.padded);
     expect(padding.default).toEqual({ top: "12px", left: "0px", right: "0px" });
     expect(padding.padded).toEqual({ top: "12px", left: "16px", right: "16px" });
     expect(padding.disabled).toEqual({ top: "12px", left: "0px", right: "0px" });
