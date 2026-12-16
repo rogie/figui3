@@ -393,8 +393,10 @@ class FigPopup extends HTMLDialogElement {
   }
 
   applyLifecycleTransition({ event, from, to, generation }) {
+    let opener = this._previousFocus;
     if (to === "opening") {
       this.beginOpening(from);
+      opener = this._previousFocus;
     } else if (to === "open") {
       this.startAnchorTracking();
       this.queueReposition();
@@ -402,6 +404,15 @@ class FigPopup extends HTMLDialogElement {
       this.beginClosing();
     } else if (to === "closed") {
       this.finishClosed(event, from, generation);
+    }
+
+    // A linked opener can sit outside the popup's event path.
+    if (
+      this.id &&
+      opener?.getAttribute("aria-controls")?.split(/\s+/).includes(this.id) &&
+      !opener.contains(this)
+    ) {
+      FigTooltip.handleOpenerPopupState(opener, to);
     }
 
     this.dispatchEvent(

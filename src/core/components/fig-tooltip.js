@@ -60,8 +60,9 @@ class FigTooltip extends HTMLElement {
 
     this.#boundShowDelayedPopup = this.showDelayedPopup.bind(this);
     this.#boundHandlePointerLeave = this.#handlePointerLeave.bind(this);
-    this.#boundHandleTriggerPopupLifecycle =
-      this.#handleTriggerPopupLifecycle.bind(this);
+    this.#boundHandleTriggerPopupLifecycle = (event) => {
+      this.#handleTriggerPopupState(event.detail?.state);
+    };
     this.#boundHandleFocus = () => {
       if (
         !this.#suppressFocusOpen &&
@@ -430,8 +431,7 @@ class FigTooltip extends HTMLElement {
     }
   }
 
-  #handleTriggerPopupLifecycle(event) {
-    const state = event.detail?.state;
+  #handleTriggerPopupState(state) {
     if (state === "opening" || state === "open") {
       this.#interactiveOverlayOpen = true;
       this.#suppressFocusOpen = true;
@@ -725,6 +725,17 @@ class FigTooltip extends HTMLElement {
   static dismissHoverTooltips(doc = document) {
     const state = FigTooltip.#documents.get(doc);
     if (state) FigTooltip.#dismissForOpeningOverlay(state);
+  }
+
+  static handleOpenerPopupState(opener, state) {
+    const tip = opener.parentElement;
+    if (
+      tip instanceof FigTooltip &&
+      tip.#triggerEl === opener &&
+      tip.action === "hover"
+    ) {
+      tip.#handleTriggerPopupState(state);
+    }
   }
 
   static show(anchor, text, options = {}) {

@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [13.1.2]
+
+### Fixed
+
+- Keep an opener’s tooltip hidden when a popup restores focus to the opener, including when the popup uses a separate positioning anchor.
+
 ## [13.1.1]
 
 ### Fixed

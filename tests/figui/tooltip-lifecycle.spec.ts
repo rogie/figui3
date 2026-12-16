@@ -183,6 +183,77 @@ test("fresh keyboard input allows a new focus tooltip after reactivation", async
   await expect(page.locator(POPUP)).toBeVisible();
 });
 
+for (const dismissal of ["close button", "outside click", "Escape"] as const) {
+  test(`closing a popup via ${dismissal} restores opener focus without showing its tooltip`, async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", "Chromium popup focus restoration");
+    await page.evaluate((delay) => {
+      const root = document.querySelector("#fixture-root")!;
+      root.innerHTML = `
+        <fig-header id="settings-header">
+          <fig-tooltip text="Border settings" delay="${delay}">
+            <fig-button id="trigger" aria-controls="settings">Border settings</fig-button>
+          </fig-tooltip>
+          <dialog is="fig-popup" id="settings" anchor="#settings-header" position="bottom left" popover="manual">
+            <input id="inside" aria-label="Border width">
+            <fig-button id="close">Close</fig-button>
+          </dialog>
+        </fig-header>
+        <button id="next">Next control</button>
+        <div id="outside" style="position: fixed; right: 24px; bottom: 24px; padding: 12px;">Outside</div>
+      `;
+      const popup = root.querySelector<HTMLDialogElement>("#settings")!;
+      root.querySelector("#trigger")!.addEventListener("click", () => { popup.open = true; });
+      root.querySelector("#close")!.addEventListener("click", () => { popup.open = false; });
+    }, DELAY);
+
+    const opener = page.locator("#trigger");
+    const popup = page.locator("#settings");
+    const outside = page.locator("#outside");
+    const tooltip = page.locator(POPUP);
+    await opener.hover();
+    await page.clock.runFor(DELAY + 50);
+    await expect(tooltip).toBeVisible();
+
+    await opener.click();
+    await expect(popup).toBeVisible();
+    const inside = page.locator("#inside");
+    await inside.click();
+    await expect(inside).toBeFocused();
+    await expect(tooltip).toHaveCount(0);
+    await page.clock.runFor(50);
+
+    if (dismissal === "close button") {
+      await page.locator("#close").click();
+    } else if (dismissal === "outside click") {
+      await outside.click();
+    } else {
+      await outside.hover();
+      await page.keyboard.press("Escape");
+    }
+
+    await expect(popup).toBeHidden();
+    await expect.poll(async () => {
+      await page.clock.runFor(32);
+      return opener.evaluate((element) => element.matches(":focus"));
+    }).toBe(true);
+    await page.clock.runFor(DELAY + 50);
+    await expect(tooltip).toHaveCount(0);
+
+    await opener.hover();
+    await page.clock.runFor(DELAY + 50);
+    await expect(tooltip).toBeVisible();
+    await outside.hover();
+    await expect(tooltip).toHaveCount(0);
+
+    await page.keyboard.press("Tab");
+    await expect(page.locator("#next")).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await expect(opener).toBeFocused();
+    await page.clock.runFor(DELAY + 50);
+    await expect(tooltip).toBeVisible();
+  });
+}
+
 test("opening a native popover dismisses a tooltip inside the same shadow root", async ({ page }) => {
   await mount(page, "hover", true);
   await start(page, "hover", true);
