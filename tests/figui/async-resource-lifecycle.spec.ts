@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { extendedTest } from "./extended";
 import { bootFigFixture } from "./helpers";
 
 test.describe("async resource lifecycle", () => {
@@ -128,7 +129,7 @@ test.describe("async resource lifecycle", () => {
     });
   });
 
-  test("stops a webcam stream that resolves after disconnect exactly once", async ({
+  extendedTest("stops a webcam stream that resolves after disconnect exactly once", async ({
     page,
   }) => {
     await page.evaluate(() => import("/fig-editor.js"));
@@ -171,7 +172,7 @@ test.describe("async resource lifecycle", () => {
     expect(state).toEqual({ stops: 1, connected: false });
   });
 
-  test("drops stale webcam snapshots without creating blob URLs", async ({
+  extendedTest("drops stale webcam snapshots without creating blob URLs", async ({
     page,
   }) => {
     await page.evaluate(() => import("/fig-editor.js"));
@@ -242,7 +243,7 @@ test.describe("async resource lifecycle", () => {
     expect(state).toEqual({ objectUrls: 0, streamStops: 1 });
   });
 
-  test("only the current video source can publish a poster", async ({ page }) => {
+  extendedTest("only the current video source can publish a poster", async ({ page }) => {
     await page.evaluate(() => import("/fig-editor.js"));
     const state = await page.evaluate(async () => {
       const originalCreateElement = document.createElement;

@@ -63,6 +63,13 @@ export interface FigEventDetailMap {
   openchange: { open: boolean };
   visibilitychange: { visible: boolean };
   lockchange: { locked: boolean };
+  reorder: {
+    layer: FigLayerElement;
+    previousParent: FigHTMLElement;
+    previousIndex: number;
+    parent: FigHTMLElement;
+    index: number;
+  };
   activate: { value: string };
   play: FigPlaybackDetail;
   pause: FigPlaybackDetail;
@@ -207,10 +214,14 @@ export interface FigMenuElement extends FigValueElement<
 export interface FigLayerChangeDetail {
   value: string;
   selected: boolean;
+  label?: string;
+  previousLabel?: string;
 }
 
 export interface FigLayerElement extends FigHTMLElement {
+  acceptChildren: boolean;
   label: string;
+  renamable: boolean;
   value: string;
   variant: "default" | "component";
   selected: boolean;
@@ -364,6 +375,7 @@ export interface FigTagNameMap {
   "fig-input-text": FigTextInputElement;
   "fig-joystick": FigValueElement;
   "fig-layer": FigLayerElement;
+  "fig-layer-tree": FigHTMLElement;
   "fig-media": FigMediaElement;
   "fig-media-controls": FigHTMLElement;
   "fig-menu": FigMenuElement;

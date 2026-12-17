@@ -164,21 +164,6 @@ nav {
     border-radius: 0;
   }
 }
-.theme-switch {
-  padding: 0;
-  gap: var(--spacer-1);
-}
-
-.preferences-popup {
-  width: 180px;
-  padding: var(--spacer-2);
-
-  fig-field {
-    width: 100%;
-  }
-}
-
-
 
 main {
   width: 100%;
@@ -198,6 +183,21 @@ main {
 
 .example-view-container {
   align-self: center;
+}
+
+main:has(fig-layer-tree.resizable-layer-panel) {
+  max-width: 480px;
+
+  .example-view-container,
+  .propkit-example {
+    width: 100%;
+  }
+
+  fig-layer-tree.resizable-layer-panel {
+    padding-block: var(--spacer-2);
+    border: 1px solid var(--figma-color-border);
+    border-radius: var(--radius-medium);
+  }
 }
 
 .propkit-example {
@@ -240,7 +240,8 @@ main {
   fig-header {
     width: 100%;
   }
-  & > fig-layer {
+  & > fig-layer,
+  & > fig-layer-tree {
     width: 100%;
   }
 

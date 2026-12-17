@@ -109,6 +109,7 @@ export const FIG_ICON_MANIFEST = Object.freeze([
   { name: "line", sizes: [16], component: 16 },
   { name: "line-elbow", sizes: [16], component: 16 },
   { name: "locked", sizes: [16], component: 16 },
+  { name: "locked-child", sizes: [16], component: 16 },
   { name: "locked-layer-child", sizes: [16], component: 16 },
   { name: "make-layer", sizes: [16], component: 16 },
   { name: "mask", sizes: [16], component: 16 },

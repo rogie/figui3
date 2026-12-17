@@ -98,6 +98,11 @@ License: https://github.com/rogie/figui3/blob/main/LICENSE
 }
 
 .fig-overflow-fade {
+  overflow-y: auto;
+}
+
+.fig-overflow-fade,
+fig-layer::part(label) {
   --fig-overflow-fade-size: var(--spacer-5);
   --fig-overflow-fade-clear-top: 0px;
   --fig-overflow-fade-edge-opacity: 0;
@@ -122,8 +127,6 @@ License: https://github.com/rogie/figui3/blob/main/LICENSE
   --fig-overflow-fade-edge-alpha-96: calc(
     0.96 + var(--fig-overflow-fade-edge-opacity) * 0.04
   );
-
-  overflow-y: auto;
 }
 
 .fig-overflow-fade:is(
@@ -455,7 +458,8 @@ License: https://github.com/rogie/figui3/blob/main/LICENSE
     animation-range: 0 var(--fig-overflow-fade-size);
   }
 
-  .fig-overflow-fade.fig-overflow-fade-right:not(.fig-overflow-fade-left) {
+  .fig-overflow-fade.fig-overflow-fade-right:not(.fig-overflow-fade-left),
+  fig-layer::part(label) {
     --fig-overflow-fade-edge-opacity: var(--fig-overflow-fade-right-opacity);
     --fig-overflow-fade-single-edge-mask: linear-gradient(
       to right,

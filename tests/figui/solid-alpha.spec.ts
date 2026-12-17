@@ -1,4 +1,5 @@
 import { expect, test, type Locator } from "@playwright/test";
+import { extendedTest } from "./extended";
 import { bootFigFixture } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
@@ -49,7 +50,8 @@ test("solid fill parses embedded alpha and explicit opacity on value updates", a
 });
 
 for (const withEditor of [false, true]) {
-  test(`solid fill accepts pasted alpha and applies opacity once ${withEditor ? "with Editor" : "in Core"}`, async ({ page }) => {
+  const fillTest = withEditor ? extendedTest : test;
+  fillTest(`solid fill accepts pasted alpha and applies opacity once ${withEditor ? "with Editor" : "in Core"}`, async ({ page }) => {
     if (withEditor) await page.evaluate(() => import("/fig-editor.js"));
     await page.locator("#fixture-root").evaluate((root) => {
       root.innerHTML = `<fig-input-fill value='{"type":"solid","color":"#33669980"}'></fig-input-fill>`;

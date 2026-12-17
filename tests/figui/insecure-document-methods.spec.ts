@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { hasExtended } from "./extended";
 import { readdir, readFile } from "node:fs/promises";
 import { bootFigFixture, collectPageErrors } from "./helpers";
 
@@ -40,8 +41,10 @@ test.describe("insecure document method regressions", () => {
   test.beforeEach(async ({ page }) => {
     collectPageErrors(page);
     await bootFigFixture(page);
-    await page.addScriptTag({ type: "module", url: "/fig-editor.js" });
-    await page.addScriptTag({ type: "module", url: "/fig-lab.js" });
+    if (hasExtended) {
+      await page.addScriptTag({ type: "module", url: "/fig-editor.js" });
+      await page.addScriptTag({ type: "module", url: "/fig-lab.js" });
+    }
   });
 
   test("joystick axis labels remain literal text", async ({ page }) => {

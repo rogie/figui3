@@ -6,7 +6,7 @@ import CodeView from "./components/CodeView";
 import EventView from "./components/EventView";
 import PropsKitExampleView from "./components/PropsKitExampleView";
 import StateOutputView from "./components/StateOutputView";
-import { loadEditorControls, useTheme } from "./hooks/useTheme";
+import { useTheme } from "./hooks/useTheme";
 import { useNavigation } from "./hooks/useNavigation";
 import { getExampleSourceMarkup } from "./lib/exampleMarkup";
 import { applyAttributeMutation } from "./lib/attributeParser";
@@ -25,11 +25,6 @@ import {
 } from "./data/propskitSections";
 import type { Section } from "./data/sections";
 import { sortSectionsWithinGroups } from "./lib/sectionOrder";
-import {
-  EDITOR_SECTION_IDS,
-  hashRequiresEditorControls,
-  requiresEditorControls,
-} from "./lib/editorSections";
 
 function toSentenceCase(text: string): string {
   const trimmed = text.trim();
@@ -137,50 +132,13 @@ function isExampleAvailable(example: Section["examples"][number]) {
   );
 }
 
-const EDITOR_GROUP_NAME = "Editor components";
-
-function filterAvailableSections(
-  sections: Section[],
-  options: { includeEditorControls: boolean },
-): Section[] {
-  const visibleSections = sections
-    .filter((section) => {
-      if (requiresEditorControls(section.id)) {
-        return options.includeEditorControls;
-      }
-      return true;
-    })
+function filterAvailableSections(sections: Section[]): Section[] {
+  return sections
     .map((section) => ({
       ...section,
-      group: EDITOR_SECTION_IDS.has(section.id) ? EDITOR_GROUP_NAME : section.group,
       examples: section.examples.filter(isExampleAvailable),
     }))
     .filter((section) => section.examples.length > 0);
-
-  const editorSections = visibleSections.filter(
-    (section) => section.group === EDITOR_GROUP_NAME,
-  );
-  if (!editorSections.length) return visibleSections;
-
-  const otherSections = visibleSections.filter(
-    (section) => section.group !== EDITOR_GROUP_NAME,
-  );
-  const lastCoreIndex = otherSections.reduce(
-    (lastIndex, section, index) =>
-      section.group === "Core components" ||
-      section.group === "Inputs" ||
-      section.group === "Media"
-        ? index
-        : lastIndex,
-    -1,
-  );
-  const insertIndex = lastCoreIndex + 1;
-
-  return [
-    ...otherSections.slice(0, insertIndex),
-    ...editorSections,
-    ...otherSections.slice(insertIndex),
-  ];
 }
 
 function titleForMode(mode: Props["mode"]): string {
@@ -194,40 +152,15 @@ function basePathForMode(mode: Props["mode"]): string {
 }
 
 export default function App({ mode }: Props) {
-  const {
-    isDark,
-    setTheme,
-    includeEditorControls,
-    setIncludeEditorControls,
-    editorComponentsVersion,
-  } = useTheme();
-  const allSections: Section[] = sectionsForMode(mode);
+  const { isDark, setTheme } = useTheme();
+  const allSections = useMemo(() => sectionsForMode(mode), [mode]);
   const [customElementsVersion, setCustomElementsVersion] = useState(0);
   const sections = useMemo(() => {
-    const visible = filterAvailableSections(allSections, {
-      includeEditorControls,
-    });
+    const visible = filterAvailableSections(allSections);
     return mode === "figui3" ? sortSectionsWithinGroups(visible) : visible;
-  }, [
-    allSections,
-    customElementsVersion,
-    editorComponentsVersion,
-    includeEditorControls,
-    mode,
-  ]);
+  }, [allSections, customElementsVersion, mode]);
   const basePath = basePathForMode(mode);
   const appTitle = titleForMode(mode);
-
-  useEffect(() => {
-    if (mode !== "figui3") return;
-    const showHashSection = () => {
-      if (hashRequiresEditorControls(window.location.hash)) {
-        setIncludeEditorControls(true);
-      }
-    };
-    window.addEventListener("hashchange", showHashSection);
-    return () => window.removeEventListener("hashchange", showHashSection);
-  }, [mode, setIncludeEditorControls]);
 
   const {
     activeSectionId,
@@ -236,12 +169,6 @@ export default function App({ mode }: Props) {
     activeExample,
     navigateTo,
   } = useNavigation(sections, basePath);
-
-  useEffect(() => {
-    if (activeSectionId === "palette" && activeExampleId === "default") {
-      void loadEditorControls();
-    }
-  }, [activeSectionId, activeExampleId]);
 
   const [editableMarkup, setEditableMarkup] = useState("");
   const [propsKitValues, setPropsKitValues] = useState<unknown>({});
@@ -422,8 +349,6 @@ export default function App({ mode }: Props) {
         activeExampleId={activeExampleId}
         isDark={isDark}
         setTheme={setTheme}
-        includeEditorControls={includeEditorControls}
-        setIncludeEditorControls={setIncludeEditorControls}
         navigateTo={navigateTo}
         sections={sections}
         appTitle={appTitle}

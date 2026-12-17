@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { hasExtended, extendedTest } from "./extended";
 import { bootFigFixture, collectPageErrors } from "./helpers";
 
 test.describe("fig-property", () => {
@@ -368,7 +369,7 @@ test.describe("fig-property", () => {
     });
   });
 
-  test("opens a context menu and delegates resetToDefault to the slotted input", async ({
+  extendedTest("opens a context menu and delegates resetToDefault to the slotted input", async ({
     page,
   }) => {
     await page.addStyleTag({ url: "/fig-input-slider.css" });
@@ -725,7 +726,7 @@ test.describe("fig-property", () => {
     await expect(item).toHaveAttribute("disabled", "");
   });
 
-  test("select and point implement normalized default resets", async ({
+  extendedTest("select and point implement normalized default resets", async ({
     page,
   }) => {
     await page.addScriptTag({ type: "module", url: "/fig-editor.js" });
@@ -1018,7 +1019,7 @@ test.describe("fig-property", () => {
     });
   });
 
-  test('activation="row" opens a slotted fig-select', async ({ page }) => {
+  extendedTest('activation="row" opens a slotted fig-select', async ({ page }) => {
     await page.addScriptTag({ type: "module", url: "/fig-editor.js" });
     const result = await page.evaluate(async () => {
       await customElements.whenDefined("fig-select");
@@ -1080,7 +1081,7 @@ test.describe("fig-property", () => {
     });
   });
 
-  test('activation="row" activates popup and file controls', async ({ page }) => {
+  extendedTest('activation="row" activates popup and file controls', async ({ page }) => {
     await page.addStyleTag({ url: "/fig-editor.css" });
     await page.addScriptTag({ type: "module", url: "/fig-editor.js" });
     await page.evaluate(async () => {
@@ -1431,7 +1432,7 @@ test.describe("fig-property", () => {
     });
   });
 
-  test('activation="row" pins fig-input-slider to the row surface inset', async ({
+  extendedTest('activation="row" pins fig-input-slider to the row surface inset', async ({
     page,
   }) => {
     await page.addStyleTag({ url: "/fig-input-slider.css" });
@@ -1493,7 +1494,7 @@ test.describe("fig-property", () => {
     );
   });
 
-  test('activation="row" pins every fig-input-slider variant to the row surface', async ({
+  extendedTest('activation="row" pins every fig-input-slider variant to the row surface', async ({
     page,
   }) => {
     await page.addStyleTag({ url: "/fig-input-slider.css" });
@@ -1543,7 +1544,7 @@ test.describe("fig-property", () => {
     }
   });
 
-  test('activation="row" manages its label as a slider occlusion target', async ({
+  extendedTest('activation="row" manages its label as a slider occlusion target', async ({
     page,
   }) => {
     await page.addStyleTag({ url: "/fig-input-slider.css" });
@@ -1609,7 +1610,7 @@ test.describe("fig-property", () => {
     });
   });
 
-  test("adds the row label when fig-input-slider upgrades late", async ({
+  extendedTest("adds the row label when fig-input-slider upgrades late", async ({
     page,
   }) => {
     await page.evaluate(() => {
@@ -1649,7 +1650,7 @@ test.describe("fig-property", () => {
     ).toHaveCSS("opacity", "0");
   });
 
-  test('activation="row" suppresses the fig-input-slider focus outline', async ({
+  extendedTest('activation="row" suppresses the fig-input-slider focus outline', async ({
     page,
   }) => {
     await page.addStyleTag({ url: "/fig-input-slider.css" });
@@ -1692,7 +1693,7 @@ test.describe("fig-property", () => {
     expect(outlines.sliderBackground).toBe(outlines.propertyBackground);
   });
 
-  test('activation="row" reveals the fig-input-slider tray only while interactive', async ({
+  extendedTest('activation="row" reveals the fig-input-slider tray only while interactive', async ({
     page,
   }) => {
     await page.addStyleTag({ url: "/fig-input-slider.css" });
@@ -1737,7 +1738,7 @@ test.describe("fig-property", () => {
     await expect(tray).toHaveCSS("visibility", "visible");
   });
 
-  test('activation="row" gives composite inputs a visible contained width', async ({
+  extendedTest('activation="row" gives composite inputs a visible contained width', async ({
     page,
   }) => {
     await page.addStyleTag({ url: "/fig-editor.css" });
@@ -1886,7 +1887,7 @@ test.describe("fig-property", () => {
     ).toBe(beforeWidth);
   });
 
-  test("label clicks delegate focus to composite editor controls", async ({
+  extendedTest("label clicks delegate focus to composite editor controls", async ({
     page,
   }) => {
     await page.addScriptTag({ type: "module", url: "/fig-editor.js" });
@@ -2469,6 +2470,7 @@ test("is registered by Core and reused by the editor bundle", async ({ page }) =
       return standalone.FigProperty === customElements.get("fig-property");
     }),
   ).toBe(true);
+  if (!hasExtended) return;
   await page.addScriptTag({ type: "module", url: "/fig-editor.js" });
   await page.evaluate(() => customElements.whenDefined("fig-property"));
   expect(

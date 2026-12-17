@@ -1,7 +1,8 @@
 import { expect, test } from "@playwright/test";
+import { extendedTest } from "./extended";
 import { bootFigFixture } from "./helpers";
 
-test("uses the inline palette editor when available and forwards its edits", async ({ page }) => {
+extendedTest("uses the inline palette editor when available and forwards its edits", async ({ page }) => {
   await bootFigFixture(page);
   await page.locator("#fixture-root").evaluate((root) => {
     root.innerHTML = `
@@ -94,7 +95,7 @@ test("uses the inline palette editor when available and forwards its edits", asy
   await expect(editor.locator("fig-input-color")).toHaveCount(1);
 });
 
-test("keeps selected rows neutral in the inline palette editor", async ({ page }) => {
+extendedTest("keeps selected rows neutral in the inline palette editor", async ({ page }) => {
   await bootFigFixture(page);
   await page.addStyleTag({ url: "/fig-editor.css" });
   await page.addScriptTag({ type: "module", url: "/fig-editor.js" });

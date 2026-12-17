@@ -237,6 +237,7 @@ Editor and Lab entries below are cross-package references and require
 | [Menu](#menu) | `<fig-menu>` | Triggered menu with keyboard navigation |
 | [Header](#header) | `<fig-header>` | Section header |
 | [Layer](#layer) | `<fig-layer>` | Selectable layer row with nested children |
+| [Layer tree](#layer) | `<fig-layer-tree>` | Container for layer rows with a default tree role |
 | [Preview](#preview) | `<fig-preview>` | Thin visual preview layer |
 | [Media](#media) | `<fig-media>` | Shared media host for image/video |
 | [Image](#image) | `<fig-image>` | Image display/upload |
@@ -1981,29 +1982,35 @@ A section header component.
 
 `<fig-layer>` — [Default](https://rog.ie/propskit/#layer/default) · [With icon](https://rog.ie/propskit/#layer/with-icon) · [Without icon](https://rog.ie/propskit/#layer/without-icon)
 
-Nest layers directly. Put `role="tree"` and an accessible name on the containing panel.
+`<fig-layer-tree>` — [Default](https://rog.ie/propskit/#layer-tree/default) · [Travel card](https://rog.ie/propskit/#layer-tree/with-icon)
+
+Wrap the top-level rows in `<fig-layer-tree>` and give it an accessible name with
+`aria-label` or `aria-labelledby`. It defaults to `role="tree"`. Nest child layers
+directly under their parent layer. Individual layers also work without the wrapper.
 Core includes layer registration in `fig.js` and styles in `fig.css` and
 `components.css`. The standalone `fig-layer.js` and `fig-layer.css` imports remain available.
 
 ```html
-<div role="tree" aria-label="Layers">
+<fig-layer-tree aria-label="Layers">
   <fig-layer label="Cover" value="cover" open>
     <fig-icon slot="leading" name="globe" size="small"></fig-icon>
-    <fig-layer label="Photo" value="photo" selected></fig-layer>
-    <fig-layer label="Caption" value="caption"></fig-layer>
+    <fig-layer label="Photo" value="photo" accept-children="false" selected></fig-layer>
+    <fig-layer label="Caption" value="caption" accept-children="false"></fig-layer>
   </fig-layer>
-</div>
+</fig-layer-tree>
 ```
 
 | Attribute | Property | Default | Behavior |
 |---|---|---|---|
 | `label` | `label` | `""` | Row text. A direct `.fig-layer-row` replaces the generated row and its slots. |
+| `renamable` | `renamable` | `true` | Set to `false` to keep the name read-only, for example in navigation. |
+| `accept-children` | `acceptChildren` | `true` | Set to `false` to allow sibling drops only. Existing children stay in place. |
 | `value` | `value` | `""` | String identifier included in activation and selection events |
 | `variant` | `variant` | `"default"` | Set `"component"` on a main component or instance to color its label, icons, and chevron throughout the nested layer tree. |
 | `selected` | `selected` | `false` | Selects this row. An expanded selection shades descendants without changing their selection. |
 | `auto-select` | `autoSelect` | `true` | Set to `false` on a branch to let the app manage selection. Descendants inherit this setting unless overridden. |
 | `open` | `open` | `false` | Expands children |
-| `visible` | `visible` | `true` | Canvas visibility. Hidden objects stay selectable in the list. |
+| `visible` | `visible` | `true` | Hidden layers stay selectable. Only the name and leading icon dim. |
 | `locked` | `locked` | `false` | Reports lock state. Apps enforce editing restrictions. |
 | `actions` | `actions` | `true` | Show the built-in lock and visibility toggles on this row. Set `actions="false"` for navigation rows. |
 | `disabled` | `disabled` | `false` | Disables the row and its actions |
@@ -2014,15 +2021,39 @@ Use `auto-select="false"` and listen for `activate` to coordinate multiple roots
 The chevron toggles expansion. Right expands or focuses the first enabled child.
 Left collapses or focuses the parent.
 
-Hover or focus a row to reveal its two `fig-button` icon toggles. The lock remains visible
-when locked and the closed eye remains visible when hidden. Click, Enter and Space toggle
-the corresponding state without changing selection or expansion. Supply a `trailing` slot
+Double-click a layer name or press F2 on a focused row to edit its name.
+Enter or moving focus away saves the trimmed name. Escape cancels. Empty or
+unchanged names leave the layer alone. Renaming updates `label` and keeps
+`value` stable. Custom rows support plain text in a `label` or `.fig-layer-name`.
+
+Hover a row to reveal its two `fig-button` icon toggles. The lock stays visible
+while locked or keyboard-focused. The closed eye stays visible when hidden.
+An explicitly locked layer always shows the lock icon. A dot indicates that
+the layer inherits its lock from an ancestor.
+Devices without hover show both controls. Click, Enter and Space toggle
+the corresponding state without changing selection or expansion. Inside a
+`<fig-layer-tree>`, drag either button up or down to apply the same state to
+each row crossed in that tree. Disabled rows
+and rows without built-in actions are skipped. Supply a `trailing` slot
 or a custom row with `.fig-layer-actions` to replace both buttons.
+
+Drag a row within `fig-layer-tree` to move it and its descendants. A line marks a
+sibling insertion. The gap below an expanded row inserts before its first child.
+Drop on the outlined center of a row to make the dragged layer its first child.
+Hover there for 400ms to expand a collapsed layer and choose a position among
+its children. Only previews on the path to the new parent stay open after the
+drop. Drop in empty space below the rows to return to the root.
+Hold near the top or bottom of a scrollable tree to scroll. Escape cancels.
+
+The tree moves the existing DOM node and emits one bubbling `reorder` event.
+`event.detail` contains the moved `layer`, its `previousParent` and `parent`
+elements, and zero-based `previousIndex` and `index` among direct layer siblings.
 
 | Event | Detail | When |
 |---|---|---|
 | `activate` | `{ value }` | Every activation, including repeat clicks. Cancel with `preventDefault()` to skip selection. |
 | `change` | `{ value, selected: true }` | Once when activation selects a new layer. Programmatic selection is silent. |
+| `change` | `{ value, selected, label, previousLabel }` | Once when a user saves a new name. Programmatic label changes are silent. |
 | `openchange` | `{ open }` | Expansion changes |
 | `visibilitychange` | `{ visible }` | Visibility changes |
 | `lockchange` | `{ locked }` | Lock state changes |
@@ -2554,7 +2585,8 @@ const onChange = (e) => { console.log('Final:', e.detail); };
 ```bash
 git clone https://github.com/rogie/figui3.git
 cd figui3
-bun install
+npm ci
+npm ci --prefix playground
 bun dev                # Component docs at http://localhost:3000
 npm run dev:playground # Playground at http://localhost:6600 (/propskit, /sandbox)
 npm run build          # Build minified dist/ (JS + CSS)
@@ -2562,6 +2594,11 @@ npm run build:icons    # Regenerate icons.css from icons/ SVG sources
 npm run check:icons    # Verify the manifest, SVGs, and generated CSS agree
 npm run build:css      # Build minified CSS only
 ```
+
+Core, the playground and the public test suite run without Extended. The
+playground shows examples for registered components. If you install
+`@rogieking/figui3-extended` locally, Playwright also runs its integration
+tests. Apps can register `fig-fill-picker` after mounting a color input.
 
 To add an icon, place its mask-safe monochrome SVG in `icons/<size>/<name>.svg`
 and add the name, sizes, and optional `<fig-icon>` mapping to

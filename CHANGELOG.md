@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file.
 
+## [13.4.0]
+
+### Added
+
+- Add `fig-layer-tree` to Core and the standalone layer bundle. Drag rows to reorder or nest them. Dropping on a parent inserts the first child. Hover to expand a branch temporarily, or press Escape to cancel.
+- Set `accept-children="false"` on leaf layers. Listen for `reorder` to get the moved layer and its previous and new parents and indices.
+- Drag the lock or visibility button across rows to apply the same state. A dot marks inherited locks.
+- Double-click a layer name or press F2 to rename it. A saved name emits `change` with `label` and `previousLabel`. Use `renamable="false"` for read-only names.
+- Add Layer tree playground examples and TypeScript and React support.
+
+### Changed
+
+- Fade long layer names. Keep lock, visibility and disclosure controls at full contrast on hidden layers. Add tooltips to the lock and visibility buttons.
+- Remove the required Extended development dependency and the playground Preferences popup. Core color controls still use a registered picker when available.
+
 ## [13.3.0]
 
 ### Added

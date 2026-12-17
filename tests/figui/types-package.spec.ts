@@ -140,11 +140,14 @@ for (const [script, stylesheet] of [
     await page.addScriptTag({ type: "module", url: `/dist/${script}` });
     await page.evaluate(() => {
       document.body.innerHTML = `
-        <fig-layer>
-          <div class="fig-layer-row">Parent</div>
-          <fig-layer><div class="fig-layer-row">Child</div></fig-layer>
-        </fig-layer>`;
+        <fig-layer-tree aria-label="Layers">
+          <fig-layer>
+            <div class="fig-layer-row">Parent</div>
+            <fig-layer><div class="fig-layer-row">Child</div></fig-layer>
+          </fig-layer>
+        </fig-layer-tree>`;
     });
+    await expect(page.getByRole("tree", { name: "Layers" })).toHaveCSS("display", "block");
     const child = page.locator("fig-layer > fig-layer");
     await expect(child).toHaveCSS("display", "none");
     await page.getByRole("button", { name: "Expand layer" }).press("Enter");
@@ -155,6 +158,7 @@ for (const [script, stylesheet] of [
 
 test("npm manifest publishes DOM, React, and module declarations", async () => {
   const manifest = JSON.parse(await readWorkspaceFile("package.json"));
+  expect(manifest.devDependencies).not.toHaveProperty("@rogieking/figui3-extended");
   expect(manifest.types).toBe("types/index.d.ts");
   expect(manifest.files).toContain("types/");
   expect(manifest.exports["."].types).toBe("./types/index.d.ts");

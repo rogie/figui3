@@ -666,7 +666,7 @@ const figui3BaseSections: Section[] = clusterPlaygroundGroups([
     name: "Property",
     group: "Editor components",
     description:
-      "A composable property row with named leading, input, and trailing slots plus optional accessory shortcuts (requires <code>fig-editor.js</code>).",
+      "A composable property row with named leading, input, and trailing slots plus optional accessory shortcuts.",
     examples: [
       {
         id: "default",
@@ -2677,21 +2677,86 @@ ${toolbeltSplitTool("settings", "settings", "Settings", [
         id: "default",
         name: "Default",
         title: "Layer",
-        description: "Use the lock and eye buttons to toggle a layer’s lock and visibility without changing selection.",
-        markup: `<div class="prop-panel" style="width: 240px; max-width: 100%" role="tree" aria-label="Artwork">
+        description: "Double-click a name or press F2 to rename. Enter saves the name and Escape cancels.",
+        markup: `<fig-layer-tree data-playground-layout class="prop-panel" style="width: 240px; max-width: 100%" aria-label="Artwork">
   <fig-layer label="Cover" value="cover" open selected>
     <fig-icon name="globe" size="small" slot="leading"></fig-icon>
-    <fig-layer label="Photo" value="photo"></fig-layer>
-    <fig-layer label="Caption" value="caption"></fig-layer>
+    <fig-layer label="Photo" value="photo" accept-children="false"></fig-layer>
+    <fig-layer label="Caption" value="caption" accept-children="false"></fig-layer>
   </fig-layer>
-</div>`,
+</fig-layer-tree>`,
       },
       {
         id: "with-icon",
         name: "With icon",
-        title: "Layers with icons",
-        description: "Explore long layer names at different depths. Hidden and locked layers are still selectable.",
-        markup: `<div class="prop-panel" style="width: 240px; max-width: 100%" role="tree" aria-label="Travel card layers">
+        title: "Layer with icon",
+        description: "Use the leading slot to show the layer type beside its name.",
+        markup: `<fig-layer label="Cover photo" value="photo" accept-children="false">
+  <fig-icon slot="leading" name="image" size="small"></fig-icon>
+</fig-layer>`,
+      },
+      {
+        id: "without-icon",
+        name: "Without icon",
+        markup: `<fig-layer-tree data-playground-layout class="prop-panel" style="width: 240px; max-width: 100%" aria-label="Layers">
+  <fig-layer value="parent">
+    <div class="fig-layer-row">
+      <label>Layer with no icon</label>
+    </div>
+    <fig-layer value="child" accept-children="false" selected>
+      <div class="fig-layer-row">
+        <label>Nested layer with no icon</label>
+      </div>
+    </fig-layer>
+  </fig-layer>
+</fig-layer-tree>`,
+      },
+    ],
+  },
+  {
+    id: "layer-tree",
+    name: "Layer tree",
+    group: "Core components",
+    description:
+      "Drag a layer between rows to reorder it. Drop it on a group to make it the first child, or hover over Credits to choose a position inside.",
+    examples: [
+      {
+        id: "default",
+        name: "Default",
+        title: "Layer tree",
+        markup: `<fig-layer-tree aria-label="Festival poster">
+  <fig-layer label="Poster" value="poster" open>
+    <fig-icon slot="leading" name="frame" size="small"></fig-icon>
+    <fig-layer label="Festival title" value="title" accept-children="false" selected>
+      <fig-icon slot="leading" name="text" size="small"></fig-icon>
+    </fig-layer>
+    <fig-layer label="Stage photo" value="photo" accept-children="false">
+      <fig-icon slot="leading" name="image" size="small"></fig-icon>
+    </fig-layer>
+    <fig-layer label="Background" value="background" accept-children="false" locked>
+      <fig-icon slot="leading" name="rectangle" size="small"></fig-icon>
+    </fig-layer>
+  </fig-layer>
+  <fig-layer label="Credits" value="credits">
+    <fig-icon slot="leading" name="group" size="small"></fig-icon>
+    <fig-layer label="Venue" value="venue" accept-children="false">
+      <fig-icon slot="leading" name="text" size="small"></fig-icon>
+    </fig-layer>
+    <fig-layer label="Sponsors" value="sponsors" accept-children="false">
+      <fig-icon slot="leading" name="text" size="small"></fig-icon>
+    </fig-layer>
+  </fig-layer>
+  <fig-layer label="Logo" value="logo" accept-children="false">
+    <fig-icon slot="leading" name="vector" size="small"></fig-icon>
+  </fig-layer>
+</fig-layer-tree>`,
+      },
+      {
+        id: "with-icon",
+        name: "Travel card",
+        title: "Travel card layers",
+        description: "Drag a row to reorder. Drop on a highlighted frame, group or component to nest it. Drag a lock or eye to update several layers.",
+        markup: `<fig-layer-tree data-playground-layout class="prop-panel resizable-layer-panel" style="width: 240px; min-width: 180px; max-width: 100%; height: 300px; resize: horizontal; overflow: hidden auto" aria-label="Travel card layers">
   <fig-layer value="card" variant="component" open>
     <div class="fig-layer-row">
       ${layerIcon("Component")}
@@ -2702,13 +2767,13 @@ ${toolbeltSplitTool("settings", "settings", "Settings", [
         ${layerIcon("Group")}
         <label>Cover</label>
       </div>
-      <fig-layer value="photo" locked>
+      <fig-layer value="photo" accept-children="false" locked>
         <div class="fig-layer-row">
           ${layerIcon("Image")}
           <label>Lake Como at sunset from the gardens of Villa Melzi</label>
         </div>
       </fig-layer>
-      <fig-layer value="gradient" visible="false">
+      <fig-layer value="gradient" accept-children="false" visible="false">
         <div class="fig-layer-row">
           ${layerIcon("Rectangle")}
           <label>Gradient overlay</label>
@@ -2720,7 +2785,7 @@ ${toolbeltSplitTool("settings", "settings", "Settings", [
         ${layerIcon("Frame")}
         <label>Details</label>
       </div>
-      <fig-layer value="title" selected>
+      <fig-layer value="title" accept-children="false" selected>
         <div class="fig-layer-row">
           ${layerIcon("Text")}
           <label>Lake Como</label>
@@ -2731,13 +2796,13 @@ ${toolbeltSplitTool("settings", "settings", "Settings", [
           ${layerIcon("Group")}
           <label>Location</label>
         </div>
-        <fig-layer value="pin">
+        <fig-layer value="pin" accept-children="false">
           <div class="fig-layer-row">
             ${layerIcon("Vector")}
             <label>Map pin</label>
           </div>
         </fig-layer>
-        <fig-layer value="region">
+        <fig-layer value="region" accept-children="false">
           <div class="fig-layer-row">
             ${layerIcon("Text")}
             <label>Bellagio, Province of Como, Lombardy, Italy</label>
@@ -2750,43 +2815,39 @@ ${toolbeltSplitTool("settings", "settings", "Settings", [
         ${layerIcon("Instance")}
         <label>Save button</label>
       </div>
-      <fig-layer value="heart">
+      <fig-layer value="heart" accept-children="false">
         <div class="fig-layer-row">
           ${layerIcon("Vector")}
           <label>Heart</label>
         </div>
       </fig-layer>
-      <fig-layer value="background">
+      <fig-layer value="background" accept-children="false">
         <div class="fig-layer-row">
           ${layerIcon("Ellipse")}
           <label>Button background</label>
         </div>
       </fig-layer>
     </fig-layer>
-    <fig-layer value="base" visible="false" locked>
+    <fig-layer value="base" accept-children="false" visible="false" locked>
       <div class="fig-layer-row">
         ${layerIcon("Rectangle")}
         <label>Card background with a subtle paper texture</label>
       </div>
     </fig-layer>
   </fig-layer>
-</div>`,
-      },
-      {
-        id: "without-icon",
-        name: "Without icon",
-        markup: `<div class="prop-panel" style="width: 240px; max-width: 100%" role="tree" aria-label="Layers">
-  <fig-layer value="parent">
-    <div class="fig-layer-row">
-      <label>Layer with no icon</label>
-    </div>
-    <fig-layer value="child" selected>
-      <div class="fig-layer-row">
-        <label>Nested layer with no icon</label>
-      </div>
+  <fig-layer label="Trip itinerary" value="itinerary" data-playground-ignore-controls="true" data-playground-show-source="true">
+    <fig-icon slot="leading" name="frame" size="small"></fig-icon>
+    <fig-layer label="Day one in Bellagio" value="day-one" accept-children="false">
+      <fig-icon slot="leading" name="text" size="small"></fig-icon>
     </fig-layer>
   </fig-layer>
-</div>`,
+  <fig-layer label="Ferry route" value="route" accept-children="false" data-playground-ignore-controls="true" data-playground-show-source="true">
+    <fig-icon slot="leading" name="vector" size="small"></fig-icon>
+  </fig-layer>
+  <fig-layer label="Lake Como map" value="map" accept-children="false" data-playground-ignore-controls="true" data-playground-show-source="true">
+    <fig-icon slot="leading" name="image" size="small"></fig-icon>
+  </fig-layer>
+</fig-layer-tree>`,
       },
     ],
   },

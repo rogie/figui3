@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { hasExtended } from "./extended";
 import { bootFigFixture } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
@@ -149,8 +150,8 @@ test("toolbelt respects authored selection across all four-item selection sets",
 });
 
 test("palette add preserves length limits, disabled and fixed flags, and preview updates", async ({ page }) => {
-  await page.evaluate(() => import("/fig-editor.js"));
-  const failures = await page.locator("#fixture-root").evaluate(async (root) => {
+  if (hasExtended) await page.evaluate(() => import("/fig-editor.js"));
+  const failures = await page.locator("#fixture-root").evaluate(async (root, withEditor) => {
     const failures: unknown[] = [];
     const colors = ["#00000000", "#0D99FF", "#FF7262", "#14AE5C"];
     for (const length of [1, 2, 3, 4]) {
@@ -172,21 +173,22 @@ test("palette add preserves length limits, disabled and fixed flags, and preview
           palette.addEventListener("change", event => events.push(event.type));
           if (allowed) add?.click();
           const editor = palette.querySelector("fig-palette-editor");
+          const expectedEvents = withEditor ? "input,change" : "change";
           const expected = length + Number(allowed);
           if (
             Boolean(add) !== !fixed ||
             (add && add.hasAttribute("disabled") !== (disabled || expected >= 4)) ||
             palette.value.length !== expected ||
-            Boolean(editor) !== allowed ||
-            (editor && editor.querySelectorAll("fig-input-color").length !== expected) ||
+            Boolean(editor) !== (allowed && withEditor) ||
+            (allowed && palette.querySelectorAll(".palette-colors-expanded fig-input-color").length !== expected) ||
             (swatch.getAttribute("background") !== previewBefore) !== allowed ||
-            String(events) !== (allowed ? "input,change" : "")
+            String(events) !== (allowed ? expectedEvents : "")
           ) failures.push({ length, fixed, disabled, observed: palette.value.length, previewBefore, events });
         }
       }
     }
     return failures;
-  });
+  }, hasExtended);
   expect(failures).toEqual([]);
 });
 

@@ -3,7 +3,8 @@ MIT License
 Copyright (c) 2026 Rogie King
 License: https://github.com/rogie/figui3/blob/main/LICENSE
 */
-export * from "./components/fig-layer.js";
+export { FigLayer } from "./components/fig-layer.js";
+export * from "./components/fig-layer-tree.js";
 export * from "./components/fig-button.js";
 export * from "./components/fig-button-play.js";
 export * from "./components/fig-dropdown.js";

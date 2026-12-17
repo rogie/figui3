@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { extendedDescribe } from "./extended";
 import { bootFigFixture, collectPageErrors } from "./helpers";
 
 test.describe("audit regressions: core components", () => {
@@ -328,7 +329,7 @@ test.describe("audit regressions: core components", () => {
   });
 });
 
-test.describe("audit regressions: editor and lab", () => {
+extendedDescribe("audit regressions: editor and lab", () => {
   test.beforeEach(async ({ page }) => {
     collectPageErrors(page);
     await bootFigFixture(page);

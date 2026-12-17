@@ -151,11 +151,14 @@ Without `fig-fill-picker`, fill/color render a preview. With the picker register
 
 ## `fig-layer`
 
+Wrap top-level layers in `fig-layer-tree` with an accessible name. It defaults to `role="tree"` and enables dragging the lock or visibility action across rows.
+The tree also supports dragging rows to reorder or nest them and emits `reorder`. Set `accept-children="false"` on leaf layers.
 Core includes registration and styling in `fig.js` and `fig.css`.
 Standalone imports remain available as `fig-layer.js` and `fig-layer.css`.
-Attributes include `label`, `value`, `variant`, `open`, `visible`, `locked`, `actions`, `disabled`, `selected`, and `auto-select`.
+Attributes include `accept-children`, `label`, `renamable`, `value`, `variant`, `open`, `visible`, `locked`, `actions`, `disabled`, `selected`, and `auto-select`.
 Use `leading` and `trailing` slots or a direct `.fig-layer-row`. Nest `fig-layer` children directly.
 Listen for `activate`, `change`, `openchange`, `visibilitychange`, and `lockchange`.
+Renames include `label` and `previousLabel` in `change` detail. Use `renamable="false"` for read-only names.
 
 ## Native elements
 

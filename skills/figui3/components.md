@@ -801,22 +801,25 @@ dropdown fallback.
 
 ## `fig-layer`
 
-Core includes `fig-layer` in `fig.js` and `fig.css`. The standalone imports
+Core includes `fig-layer` and `fig-layer-tree` in `fig.js` and `fig.css`. The standalone imports
 `fig-layer.js` and `fig-layer.css` remain available.
 
 ```tsx
-<div role="tree" aria-label="Layers">
+<fig-layer-tree aria-label="Layers">
   <fig-layer label="Cover" value="cover" open>
     <fig-icon slot="leading" name="globe" size="small" />
-    <fig-layer label="Photo" value="photo" selected />
-    <fig-layer label="Caption" value="caption" />
+    <fig-layer label="Photo" value="photo" accept-children="false" selected />
+    <fig-layer label="Caption" value="caption" accept-children="false" />
   </fig-layer>
-</div>
+</fig-layer-tree>
 ```
 
 - Use `label` with `leading` and `trailing` slots, or author a direct `.fig-layer-row` for custom content. Nest child layers directly.
 - Set `variant="component"` on a main component or instance. All nested layers inherit its component colors. Use a small `fig-icon` named `component` or `instance` in the leading slot.
 - Click, Enter and Space emit cancelable `activate` with `{ value }`. A new selection emits one `change` with `{ selected: true, value }`. Programmatic `selected` updates are silent.
+- Double-click a plain layer name or press F2 to rename. Enter or blur saves and emits `change` with `{ value, selected, label, previousLabel }`. Escape cancels. Set `renamable="false"` for navigation.
 - Selection is scoped to one outermost layer. Set `auto-select="false"` on a root to control selection from your app. Chevron and trailing controls work independently.
 - Lock and visibility icon toggles work independently of selection. Set `actions="false"` to omit them, or provide custom trailing content to replace them.
+- Wrap rows in `fig-layer-tree` to enable dragging a lock or eye across multiple rows. Standalone layers support individual toggles.
+- Drag a row inside `fig-layer-tree` to reorder or nest it. Dropping on a parent inserts the layer as its first child. Hover over a collapsed parent to choose a position among its children. Set `accept-children="false"` on leaves. The tree emits `reorder` with `{ layer, previousParent, previousIndex, parent, index }` after moving the node.
 - `open`, `visible`, and `locked` emit `openchange`, `visibilitychange`, and `lockchange` when changed. Hidden and locked layers remain selectable. Use `disabled` to disable interaction.

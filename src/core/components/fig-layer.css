@@ -8,6 +8,7 @@ fig-layer {
   --layer-inset: var(--spacer-2);
   --layer-gap: var(--spacer-1);
   --layer-caret: calc(var(--spacer-1) + min(var(--layer-depth), 60%));
+  --layer-content-start: calc(var(--layer-caret) + var(--spacer-3));
   --layer-label: var(--figma-color-text);
   --layer-icon: var(--figma-color-icon);
   --layer-chevron: var(--figma-color-icon-tertiary);
@@ -32,17 +33,20 @@ fig-layer::part(target) {
   box-sizing: border-box;
   padding: calc(var(--layer-gap) / 2) var(--layer-inset);
   position: relative;
-  --layer-actions: 0;
+  --layer-hover-actions: 0;
+  --layer-actions: var(--layer-hover-actions);
   --layer-fill: transparent;
+  --layer-name-color: var(--layer-label);
+  --layer-leading-color: var(--layer-icon);
 }
 
-fig-layer::part(target):hover,
 fig-layer::part(target):focus-within,
 fig-layer:focus-visible::part(target) {
   --layer-actions: 1;
 }
 
 fig-layer::part(target):hover {
+  --layer-hover-actions: 1;
   --layer-fill: var(--layer-hover, var(--figma-color-bg-hover));
 }
 
@@ -56,7 +60,7 @@ fig-layer::part(row) {
   display: flex;
   align-items: center;
   gap: var(--spacer-2);
-  padding-inline: calc(var(--layer-caret) + var(--spacer-3)) var(--spacer-1);
+  padding-inline: var(--layer-content-start) var(--spacer-1);
   height: var(--spacer-4);
   border-radius: var(--radius-medium);
   background: var(--layer-fill);
@@ -66,6 +70,12 @@ fig-layer::part(row) {
   font-weight: var(--text-body-medium-font-weight);
   line-height: var(--text-body-medium-line-height);
   letter-spacing: var(--text-body-medium-letter-spacing);
+}
+
+fig-layer > .fig-layer-row:has(> fig-input-text[slot="rename"]),
+fig-layer:has(> fig-input-text[slot="rename"])::part(row) {
+  gap: 0;
+  padding-inline-end: 0;
 }
 
 fig-layer:focus-visible > .fig-layer-row,
@@ -103,7 +113,7 @@ fig-layer > :is(fig-icon, svg)[slot="leading"] {
   flex-shrink: 0;
   width: var(--spacer-3);
   height: var(--spacer-3);
-  color: var(--layer-icon);
+  color: var(--layer-leading-color);
 }
 
 fig-layer > .fig-layer-row > :is(label, .fig-layer-name),
@@ -111,9 +121,8 @@ fig-layer::part(label) {
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
-  color: inherit;
+  color: var(--layer-name-color);
 }
 
 fig-layer > .fig-layer-row .fig-layer-actions,
@@ -136,14 +145,22 @@ fig-layer [data-generated="layer-actions"] {
   margin-inline: auto calc(-1 * var(--spacer-1));
 }
 
-fig-layer [data-generated="layer-actions"] > fig-button[type="toggle"][icon] {
-  opacity: var(--layer-actions);
+:is(fig-layer, fig-layer > .fig-layer-row):has(> fig-input-text[slot="rename"])
+  > [data-generated="layer-actions"] {
+  display: none;
+}
+
+fig-layer [data-generated="layer-actions"] > fig-tooltip > fig-button[type="toggle"][icon] {
+  /* Pointer focus stays on the starting button after dragging across rows. */
+  opacity: var(--layer-hover-actions);
   color: var(--layer-icon);
   background: transparent;
   outline-offset: calc(-1 * var(--figma-focus-outline-width));
 
   &:is(
+    :focus-visible,
     [data-action="locked"][selected],
+    [data-action="locked"]:has(> fig-icon[name="locked-child"]),
     [data-action="visible"]:not([selected])
   ) {
     opacity: 1;
@@ -158,9 +175,9 @@ fig-layer [data-generated="layer-actions"] > fig-button[type="toggle"][icon] {
   }
 }
 
-fig-layer[visible="false"] {
-  --layer-label: var(--figma-color-text-secondary);
-  --layer-icon: var(--figma-color-icon-secondary);
+fig-layer[visible="false"]::part(target) {
+  --layer-name-color: var(--figma-color-text-secondary);
+  --layer-leading-color: var(--figma-color-icon-secondary);
 }
 
 fig-layer[variant="component"],
@@ -172,9 +189,9 @@ fig-layer[variant="component"] fig-layer {
     --layer-chevron: var(--layer-icon);
   }
 
-  &[visible="false"] {
-    --layer-label: var(--figma-color-text-component-tertiary);
-    --layer-icon: var(--figma-color-icon-component-tertiary);
+  &:where([visible="false"])::part(target) {
+    --layer-name-color: var(--figma-color-text-component-tertiary);
+    --layer-leading-color: var(--figma-color-icon-component-tertiary);
   }
 }
 
@@ -212,11 +229,13 @@ fig-layer[disabled]:not([disabled="false"])::part(target) {
   --layer-fill: transparent;
   --layer-label: var(--figma-color-text-disabled);
   --layer-icon: var(--figma-color-icon-disabled);
+  --layer-name-color: var(--layer-label);
+  --layer-leading-color: var(--layer-icon);
 }
 
 @media (hover: none) {
   fig-layer::part(target) {
-    --layer-actions: 1;
+    --layer-hover-actions: 1;
   }
 }
 

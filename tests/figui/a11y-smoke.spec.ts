@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { hasExtended } from "./extended";
 import AxeBuilder from "@axe-core/playwright";
 import { bootFigFixture, collectPageErrors } from "./helpers";
 
@@ -6,13 +7,15 @@ test.describe("axe accessibility smoke", () => {
   test.beforeEach(async ({ page }) => {
     collectPageErrors(page);
     await bootFigFixture(page);
-    await page.addScriptTag({ type: "module", url: "/fig-editor.js" });
+    if (hasExtended) {
+      await page.addScriptTag({ type: "module", url: "/fig-editor.js" });
+      await page.evaluate(() => customElements.whenDefined("fig-fill-picker"));
+    }
     await page.evaluate(async () => {
       await Promise.all([
         customElements.whenDefined("fig-button"),
         customElements.whenDefined("fig-split-input"),
         customElements.whenDefined("fig-field"),
-        customElements.whenDefined("fig-fill-picker"),
         customElements.whenDefined("fig-handle"),
         customElements.whenDefined("fig-input-fill"),
         customElements.whenDefined("fig-input-text"),

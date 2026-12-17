@@ -1,4 +1,5 @@
 import { expect, test, type Locator } from "@playwright/test";
+import { hasExtended, extendedTest, extendedDescribe } from "./extended";
 import { componentContracts } from "../../playground/src/testing/componentManifest";
 import {
   bootFigFixture,
@@ -71,7 +72,7 @@ test("fig-badge filled and outlined variants use the matching theme colors", asy
   expect(mismatches).toEqual([]);
 });
 
-test("attribute-backed public getters accept reflected property writes", async ({
+extendedTest("attribute-backed public getters accept reflected property writes", async ({
   page,
 }) => {
   collectPageErrors(page);
@@ -601,7 +602,7 @@ test.describe("fig.js component contracts", () => {
     });
   });
 
-  test("button combos preserve select and dropdown chrome", async ({
+  extendedTest("button combos preserve select and dropdown chrome", async ({
     page,
   }) => {
     await page.addStyleTag({ url: "/fig-editor.css" });
@@ -855,7 +856,7 @@ test.describe("fig.js component contracts", () => {
     expect(registered).toBe(false);
   });
 
-  test("fig-editor registers and synchronizes the fig-input-point popup", async ({
+  extendedTest("fig-editor registers and synchronizes the fig-input-point popup", async ({
     page,
   }) => {
     await page.addStyleTag({ url: "/fig-editor.css" });
@@ -973,7 +974,7 @@ test.describe("fig.js component contracts", () => {
     });
   });
 
-  test("fig-editor registers fig-interpolation-swatch", async ({ page }) => {
+  extendedTest("fig-editor registers fig-interpolation-swatch", async ({ page }) => {
     const state = await page.evaluate(async () => {
       await import("/fig-editor.js");
       await customElements.whenDefined("fig-interpolation-swatch");
@@ -990,7 +991,7 @@ test.describe("fig.js component contracts", () => {
     expect(state).toEqual({ registered: true, hasFill: true });
   });
 
-  test("fig-editor registers fig-select and easing uses it", async ({ page }) => {
+  extendedTest("fig-editor registers fig-select and easing uses it", async ({ page }) => {
     const result = await page.evaluate(async () => {
       await import("/fig-editor.js");
       await Promise.all([
@@ -1028,7 +1029,7 @@ test.describe("fig.js component contracts", () => {
     });
   });
 
-  test("fig-easing-curve preset icons include a tertiary dot grid", async ({
+  extendedTest("fig-easing-curve preset icons include a tertiary dot grid", async ({
     page,
   }) => {
     const result = await page.evaluate(async () => {
@@ -1450,7 +1451,8 @@ test.describe("fig.js component contracts", () => {
     { name: "fallback dropdown", selector: "fig-dropdown", loadEditor: false },
     { name: "internal fig-select", selector: "fig-select", loadEditor: true },
   ]) {
-    test(`fig-easing-curve normalizes ${selectorCase.name} events at the host`, async ({
+    const selectorTest = selectorCase.loadEditor ? extendedTest : test;
+    selectorTest(`fig-easing-curve normalizes ${selectorCase.name} events at the host`, async ({
       page,
     }) => {
       const events = await page.evaluate(async ({ selector, loadEditor }) => {
@@ -2295,7 +2297,7 @@ test("fig-icon applies color to slotted svg instead of painting a background", a
   expect(result.maskedColored.maskImage).not.toBe("none");
 });
 
-test.describe("AI lab styling components", () => {
+extendedDescribe("AI lab styling components", () => {
   test.beforeEach(async ({ page }) => {
     collectPageErrors(page);
     await bootFigFixture(page);
@@ -2754,7 +2756,7 @@ test.describe("duplicate module registration", () => {
     await bootFigFixture(page);
   });
 
-  test("re-evaluating package modules preserves existing definitions", async ({
+  extendedTest("re-evaluating package modules preserves existing definitions", async ({
     page,
   }) => {
     const result = await page.evaluate(async () => {
@@ -2787,7 +2789,7 @@ test.describe("duplicate module registration", () => {
   });
 });
 
-test.describe("fig-input-wheel", () => {
+extendedDescribe("fig-input-wheel", () => {
   test.beforeEach(async ({ page }) => {
     collectPageErrors(page);
     await bootFigFixture(page);
@@ -3909,7 +3911,7 @@ test.describe("fig-input-wheel", () => {
   });
 });
 
-test.describe("fig-canvas-control value synchronization", () => {
+extendedDescribe("fig-canvas-control value synchronization", () => {
   test.beforeEach(async ({ page }) => {
     collectPageErrors(page);
     await bootFigFixture(page);
@@ -4031,7 +4033,7 @@ test.describe("fig-canvas-control value synchronization", () => {
   });
 });
 
-test("fig-select-options spaces its first option when overflow buttons are adjacent", async ({
+extendedTest("fig-select-options spaces its first option when overflow buttons are adjacent", async ({
   page,
 }) => {
   collectPageErrors(page);
@@ -4061,7 +4063,7 @@ test("fig-select-options spaces its first option when overflow buttons are adjac
   await expect(options.nth(1)).toHaveCSS("margin-top", "0px");
 });
 
-test("fig-select-option and fig-menu-item share canonical row styles", async ({
+extendedTest("fig-select-option and fig-menu-item share canonical row styles", async ({
   page,
 }) => {
   collectPageErrors(page);
@@ -4219,7 +4221,7 @@ test("fig-select-option and fig-menu-item share canonical row styles", async ({
   await expect(checkmark).toHaveCSS("visibility", "visible");
 });
 
-test("fig-select-options keeps overflow controls at the edges after delayed option writes", async ({
+extendedTest("fig-select-options keeps overflow controls at the edges after delayed option writes", async ({
   page,
 }) => {
   collectPageErrors(page);
@@ -4268,7 +4270,7 @@ test("fig-select-options keeps overflow controls at the edges after delayed opti
   );
 });
 
-test("sticky fig-separator sits below overflow-start in select and menu lists", async ({
+extendedTest("sticky fig-separator sits below overflow-start in select and menu lists", async ({
   page,
 }) => {
   collectPageErrors(page);
@@ -4342,7 +4344,7 @@ test("sticky fig-separator sits below overflow-start in select and menu lists", 
   await expect(menuSeparator).toHaveCSS("top", expectedTop);
 });
 
-test.describe("fig-select viewport edge repositioning", () => {
+extendedDescribe("fig-select viewport edge repositioning", () => {
   test.beforeEach(async ({ page }) => {
     collectPageErrors(page);
     await bootFigFixture(page);
@@ -5257,7 +5259,7 @@ test.describe("dropdown keyboard behavior", () => {
   });
 });
 
-test("fig-dropdown and fig-select variants apply primary, ghost, and input styling", async ({
+extendedTest("fig-dropdown and fig-select variants apply primary, ghost, and input styling", async ({
   page,
 }) => {
   collectPageErrors(page);
@@ -5397,7 +5399,7 @@ test("fig-dropdown and fig-select variants apply primary, ghost, and input styli
   );
 });
 
-test('fig-dropdown and fig-select size="large" match large control height', async ({
+extendedTest('fig-dropdown and fig-select size="large" match large control height', async ({
   page,
 }) => {
   collectPageErrors(page);
@@ -5557,7 +5559,7 @@ test('fig-button icon="compact" uses content width without inline padding', asyn
   expect(dimensions.compactLargeIcon.paddingInline).toEqual(["0px", "0px"]);
 });
 
-test("fig-select icon mode renders a square chevron-only trigger", async ({
+extendedTest("fig-select icon mode renders a square chevron-only trigger", async ({
   page,
 }) => {
   collectPageErrors(page);
@@ -5607,7 +5609,7 @@ test("fig-select icon mode renders a square chevron-only trigger", async ({
   });
 });
 
-test("fig-select supports subtle hover fill per option and from the host", async ({
+extendedTest("fig-select supports subtle hover fill per option and from the host", async ({
   page,
 }) => {
   collectPageErrors(page);
@@ -5665,7 +5667,7 @@ test("fig-select supports subtle hover fill per option and from the host", async
   expect(await hoverFill(regular)).toBe(colors.menuHover);
 });
 
-test("fig-select emits optionfocus only for open-menu keyboard navigation", async ({
+extendedTest("fig-select emits optionfocus only for open-menu keyboard navigation", async ({
   page,
 }) => {
   collectPageErrors(page);
@@ -6462,8 +6464,11 @@ test.describe("input focus ring consistency", () => {
   test.beforeEach(async ({ page }) => {
     collectPageErrors(page);
     await bootFigFixture(page);
-    await page.addStyleTag({ url: "/fig-editor.css" });
-    await page.addScriptTag({ type: "module", url: "/fig-editor.js" });
+    if (hasExtended) {
+      await page.addStyleTag({ url: "/fig-editor.css" });
+      await page.addScriptTag({ type: "module", url: "/fig-editor.js" });
+      await page.evaluate(() => customElements.whenDefined("fig-select"));
+    }
     await page.evaluate(async () => {
       await Promise.all([
         customElements.whenDefined("fig-input-text"),
@@ -6476,7 +6481,6 @@ test.describe("input focus ring consistency", () => {
         customElements.whenDefined("fig-input-file"),
         customElements.whenDefined("fig-input-fill"),
         customElements.whenDefined("fig-3d-rotate"),
-        customElements.whenDefined("fig-select"),
       ]);
       const root = document.querySelector("#fixture-root");
       if (!root) throw new Error("Missing #fixture-root");
@@ -6548,6 +6552,7 @@ test.describe("input focus ring consistency", () => {
       page.locator("#focus-rotate .fig-3d-rotate-container"),
     );
 
+    if (!hasExtended) return;
     await page.keyboard.press("Tab");
     await expect(page.locator("#focus-select")).toHaveAttribute(
       "data-focus-visible",
@@ -6568,6 +6573,7 @@ test.describe("input focus ring consistency", () => {
     await page.locator("#focus-switch input").click();
     await expectNoRing(page.locator("#focus-switch input"));
 
+    if (!hasExtended) return;
     await page.locator("#focus-select").locator(".fig-select-trigger").click();
     await expect(page.locator("#focus-select")).not.toHaveAttribute(
       "data-focus-visible",
@@ -7237,7 +7243,7 @@ test.describe("input focus ring consistency", () => {
 
     const fill = page.locator("#focus-fill");
     const targets = [
-      fill.locator("fig-swatch"),
+      fill.locator(hasExtended ? "fig-swatch" : 'fig-swatch input[type="color"]'),
       fill.locator("fig-input-text input"),
       fill.locator("fig-input-number input"),
     ];
@@ -7877,7 +7883,7 @@ test.describe("split input accessibility", () => {
     });
   });
 
-  test("prefers fig-select when the editor component is registered", async ({
+  extendedTest("prefers fig-select when the editor component is registered", async ({
     page,
   }) => {
     await page.addScriptTag({ type: "module", url: "/fig-editor.js" });
@@ -7956,7 +7962,7 @@ test.describe("split input accessibility", () => {
     });
   });
 
-  test("matches manually entered values to editor select options", async ({
+  extendedTest("matches manually entered values to editor select options", async ({
     page,
   }) => {
     await page.addScriptTag({ type: "module", url: "/fig-editor.js" });
@@ -11321,7 +11327,7 @@ test.describe("color input accessibility", () => {
   });
 });
 
-test.describe("gradient popup availability", () => {
+extendedDescribe("gradient popup availability", () => {
   test.beforeEach(async ({ page }) => {
     collectPageErrors(page);
     await bootFigFixture(page);
@@ -11491,7 +11497,7 @@ test.describe("gradient popup availability", () => {
   });
 });
 
-test.describe("fill picker accessibility", () => {
+extendedDescribe("fill picker accessibility", () => {
   test.beforeEach(async ({ page }) => {
     collectPageErrors(page);
     await bootFigFixture(page);
@@ -15467,7 +15473,7 @@ test.describe("remaining accessibility contracts", () => {
     await expect(trigger).toBeFocused();
   });
 
-  test("select option hover does not reopen a wrapping tooltip", async ({
+  extendedTest("select option hover does not reopen a wrapping tooltip", async ({
     page,
   }) => {
     await page.addStyleTag({ url: "/fig-editor.css" });

@@ -508,6 +508,12 @@ export const componentContracts: ComponentContract[] = [
     attributes: [{ name: "duration", attribute: "duration", value: "2" }],
   },
   {
+    tag: "fig-layer-tree",
+    title: "Layer tree",
+    group: "layout",
+    markup: `<fig-layer-tree aria-label="Layers"><fig-layer label="Cover"></fig-layer></fig-layer-tree>`,
+  },
+  {
     tag: "fig-layer",
     title: "Layer",
     group: "layout",

@@ -5,6 +5,8 @@ License: https://github.com/rogie/figui3/blob/main/LICENSE
 */
 import "./fig-button.js";
 import "./fig-icon.js";
+import "./fig-input-text.js";
+import "./fig-tooltip.js";
 import { figBooleanAttribute, figCreateElement } from "../../shared/dom.js";
 import {
   figDefineCustomElement,
@@ -17,6 +19,7 @@ const actionSelector = [
   ".fig-layer-actions",
   "button",
   "fig-button",
+  "fig-input-text",
   "a[href]",
   "input",
   "select",
@@ -30,10 +33,17 @@ const actionSelector = [
   '[role="switch"]',
 ].join(",");
 
+export function isLayerAction(path, layer) {
+  return path
+    .slice(0, path.indexOf(layer))
+    .some((node) => node.matches?.(actionSelector));
+}
+
 class FigLayer extends HTMLElement {
   static get observedAttributes() {
     return [
       "label",
+      "renamable",
       "selected",
       "open",
       "visible",
@@ -46,6 +56,8 @@ class FigLayer extends HTMLElement {
   #target = figCreateElement("div", { part: "target" });
   #rowSlot;
   #defaultRow;
+  #nameElement;
+  #edit;
   #group = figCreateElement("div", { role: "group", part: "children" }, [
     figCreateElement("slot"),
   ]);
@@ -61,6 +73,7 @@ class FigLayer extends HTMLElement {
     super();
     this.attachShadow({ mode: "open" }).append(this.#target, this.#group);
     this.addEventListener("click", this.#onClick);
+    this.addEventListener("dblclick", this.#onDoubleClick);
     this.addEventListener("keydown", this.#onKeyDown);
   }
 
@@ -82,6 +95,7 @@ class FigLayer extends HTMLElement {
   disconnectedCallback() {
     cancelAnimationFrame(this.#connectFrame);
     this.#observer.disconnect();
+    this.#finishRename(false);
   }
 
   #syncRow() {
@@ -111,6 +125,7 @@ class FigLayer extends HTMLElement {
         figCreateElement("span", { part: "chevron" }),
         figCreateElement("slot", { name: "leading" }),
         figCreateElement("label", { part: "label" }),
+        figCreateElement("slot", { name: "rename" }),
         figCreateElement("slot", { name: "trailing", part: "actions" }),
         figCreateElement("slot", { name: "toggles" }),
       ]);
@@ -120,10 +135,19 @@ class FigLayer extends HTMLElement {
       this.#defaultRow.querySelector("label").textContent = this.label;
     }
     this.#observer.observe(this, { childList: true });
-    const name =
-      row?.querySelector("label, .fig-layer-name")?.textContent ??
-      row?.textContent ??
-      this.label;
+    this.#nameElement = row
+      ? row.querySelector("label, .fig-layer-name")
+      : this.#defaultRow.querySelector("label");
+    this.#nameElement?.classList.add("fig-overflow-fade", "fig-overflow-fade-right");
+    const name = this.#nameElement?.textContent ?? row?.textContent ?? this.label;
+    if (
+      this.#edit &&
+      (this.#edit.name !== this.#nameElement ||
+        this.#edit.previousLabel !== name.trim() ||
+        !this.#edit.editor.isConnected)
+    ) {
+      this.#finishRename(false);
+    }
     if (
       !this.hasAttribute("aria-label") ||
       this.getAttribute("aria-label") === this.#generatedName
@@ -144,8 +168,8 @@ class FigLayer extends HTMLElement {
       return;
     }
     if (!this.#toggles) {
-      const toggle = (name, label) =>
-        figCreateElement(
+      const toggle = (name, label) => {
+        const button = figCreateElement(
           "fig-button",
           {
             type: "toggle",
@@ -156,6 +180,8 @@ class FigLayer extends HTMLElement {
           },
           figCreateElement("fig-icon", { size: "small" }),
         );
+        return figCreateElement("fig-tooltip", { text: label }, button);
+      };
       this.#toggles = figCreateElement(
         "span",
         {
@@ -163,8 +189,8 @@ class FigLayer extends HTMLElement {
           "data-generated": "layer-actions",
         },
         [
-          toggle("locked", "Lock layer"),
-          toggle("visible", "Toggle visibility"),
+          toggle("locked", "Toggle layer locking"),
+          toggle("visible", "Toggle layer visibility"),
         ],
       );
       // FigButton handles pointer and keyboard activation before the click bubbles.
@@ -180,18 +206,39 @@ class FigLayer extends HTMLElement {
     if (this.#toggles.parentNode !== parent) parent.append(this.#toggles);
   }
 
+  #syncIndicators() {
+    const inherited =
+      !this.locked && this.parentElement?.closest('fig-layer[locked]:not([locked="false"])');
+    const lock = this.#toggles?.querySelector('[data-action="locked"]');
+    lock?.firstElementChild.setAttribute(
+      "name",
+      inherited ? "locked-child" : this.locked ? "locked" : "unlocked",
+    );
+    if (
+      !this.hasAttribute("aria-description") ||
+      this.getAttribute("aria-description") === this.#generatedDescription
+    ) {
+      this.#generatedDescription = [
+        inherited ? "Locked by parent" : this.locked && "Locked",
+        !this.visible && "Hidden",
+      ]
+        .filter(Boolean)
+        .join(", ");
+      if (this.#generatedDescription)
+        this.setAttribute("aria-description", this.#generatedDescription);
+      else this.removeAttribute("aria-description");
+    }
+  }
+
   #syncState() {
+    if (this.disabled || !this.renamable) this.#finishRename(false);
     const branch = !!this.querySelector(":scope > fig-layer");
     this.#group.hidden = !branch || !this.open;
     this.#target.inert = this.disabled;
     if (this.#toggles) {
-      const [lock, visibility] = this.#toggles.children;
+      const [lock, visibility] = this.#toggles.querySelectorAll("fig-button");
       lock.toggleAttribute("selected", this.locked);
       visibility.toggleAttribute("selected", this.visible);
-      lock.firstElementChild.setAttribute(
-        "name",
-        this.locked ? "locked" : "unlocked",
-      );
       visibility.firstElementChild.setAttribute(
         "name",
         this.visible ? "visible" : "hidden",
@@ -207,20 +254,7 @@ class FigLayer extends HTMLElement {
     }
     this.setAttribute("aria-disabled", String(this.disabled));
     this.setAttribute("aria-selected", String(this.selected));
-    if (
-      !this.hasAttribute("aria-description") ||
-      this.getAttribute("aria-description") === this.#generatedDescription
-    ) {
-      this.#generatedDescription = [
-        this.locked && "Locked",
-        !this.visible && "Hidden",
-      ]
-        .filter(Boolean)
-        .join(", ");
-      if (this.#generatedDescription)
-        this.setAttribute("aria-description", this.#generatedDescription);
-      else this.removeAttribute("aria-description");
-    }
+    this.#syncIndicators();
     const chevron = this.#chevron;
     chevron.tabIndex = -1;
     if (branch) {
@@ -256,15 +290,72 @@ class FigLayer extends HTMLElement {
       return;
     }
     if (path[0] !== this && !path.includes(this.#target)) return;
-    if (
-      path
-        .slice(0, path.indexOf(this))
-        .some((node) => node.matches?.(actionSelector))
-    )
-      return;
+    if (isLayerAction(path, this)) return;
     this.focus({ preventScroll: true });
     this.#activate();
   };
+
+  #onDoubleClick = (event) => {
+    const path = event.composedPath();
+    if (event.defaultPrevented || !path.includes(this.#nameElement) || isLayerAction(path, this)) return;
+    this.#startRename();
+  };
+
+  #startRename() {
+    const name = this.#nameElement;
+    if (this.disabled || !this.renamable || this.#edit || !name) return;
+    // Rich content and interactive labels belong to the author.
+    if (name.hidden || name.matches(actionSelector) || name.childElementCount) return;
+    const previousLabel = name.textContent.trim();
+    const editor = figCreateElement("fig-input-text", {
+      slot: "rename",
+      full: true,
+      value: previousLabel,
+      "aria-label": "Layer name",
+    });
+    this.#edit = { name, editor, previousLabel };
+    // Keep draft events separate from the layer's committed change.
+    editor.addEventListener("input", (event) => event.stopPropagation());
+    editor.addEventListener("change", (event) => event.stopPropagation());
+    editor.addEventListener("keydown", (event) => {
+      if (event.isComposing || !["Enter", "Escape"].includes(event.key)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      this.#finishRename(event.key === "Enter", true);
+    });
+    name.hidden = true;
+    // Keep the editor in light DOM so both row layouts use standard input styles.
+    if (this.contains(name)) name.after(editor);
+    else this.append(editor);
+    const { input } = editor;
+    input.autocomplete = "off";
+    input.addEventListener("blur", () => this.#finishRename(true));
+    input.focus({ preventScroll: true });
+    input.select();
+  }
+
+  #finishRename(commit, restoreFocus = false) {
+    if (!this.#edit) return;
+    const { name, editor, previousLabel } = this.#edit;
+    this.#edit = null;
+    const label = editor.value.trim();
+    const changed =
+      commit && editor.isConnected && name.isConnected &&
+      label && label !== previousLabel && name.textContent.trim() === previousLabel;
+    editor.remove();
+    name.hidden = false;
+    if (restoreFocus) this.focus({ preventScroll: true });
+    if (!changed) return;
+    // Preserve the authored row, including its icon, actions and listeners.
+    if (this.contains(name)) name.textContent = label;
+    this.label = label;
+    this.dispatchEvent(
+      new CustomEvent("change", {
+        bubbles: true,
+        detail: { value: this.value, selected: this.selected, label, previousLabel },
+      }),
+    );
+  }
 
   #onKeyDown = (event) => {
     if (
@@ -283,6 +374,11 @@ class FigLayer extends HTMLElement {
     }
     if (origin !== this) return;
     switch (event.key) {
+      case "F2":
+        if (!this.renamable) return;
+        event.preventDefault();
+        if (!event.repeat) this.#startRename();
+        break;
       case "Enter":
       case " ":
         event.preventDefault();
@@ -352,6 +448,18 @@ class FigLayer extends HTMLElement {
   }
   set label(value) {
     this.setAttribute("label", value ?? "");
+  }
+  get renamable() {
+    return this.getAttribute("renamable") !== "false";
+  }
+  set renamable(value) {
+    this.setAttribute("renamable", String(value));
+  }
+  get acceptChildren() {
+    return this.getAttribute("accept-children") !== "false";
+  }
+  set acceptChildren(value) {
+    this.setAttribute("accept-children", String(value));
   }
   get value() {
     return this.getAttribute("value") ?? "";
@@ -441,6 +549,12 @@ class FigLayer extends HTMLElement {
     const previous =
       oldValue !== "false" && (name === "visible" || oldValue !== null);
     if (previous === this[name]) return;
+    if (name === "locked" && this.isConnected) {
+      // Inheritance changes the indicator, never the descendant's own lock.
+      for (const layer of this.querySelectorAll("fig-layer")) {
+        if (layer instanceof FigLayer) layer.#syncIndicators();
+      }
+    }
     const type = {
       open: "openchange",
       visible: "visibilitychange",

@@ -15,13 +15,16 @@ import "@rogieking/figui3/react";
 
 const layer = document.createElement("fig-layer");
 layer.label = "Cover";
+layer.renamable = true;
+layer.acceptChildren = false;
 layer.value = "cover";
 layer.variant = "component";
 layer.autoSelect = false;
 layer.addEventListener("activate", (event) => { layer.selected = event.detail.value === "cover"; });
 layer.addEventListener("change", (event) => { const selected: boolean = event.detail.selected; void selected; });
-const layerRow = <fig-layer label="Cover" variant="component" auto-select="false" locked visible={false} />;
-void layerRow;
+const layerRow = <fig-layer label="Cover" accept-children={false} renamable={false} variant="component" auto-select="false" locked visible={false} />;
+const layerTree = <fig-layer-tree aria-label="Artwork">{layerRow}</fig-layer-tree>;
+void layerTree;
 
 const slider = document.querySelector("fig-slider");
 if (slider) {

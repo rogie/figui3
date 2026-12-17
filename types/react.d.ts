@@ -55,6 +55,8 @@ export type FigReactProps<TElement extends HTMLElement> = Omit<
   open?: FigBooleanAttribute;
   visible?: FigBooleanAttribute;
   locked?: FigBooleanAttribute;
+  renamable?: TElement extends FigLayerElement ? FigBooleanAttribute : never;
+  "accept-children"?: TElement extends FigLayerElement ? FigBooleanAttribute : never;
   actions?: TElement extends FigLayerElement ? FigBooleanAttribute : never;
   "auto-select"?: FigBooleanAttribute;
   full?: FigBooleanAttribute;

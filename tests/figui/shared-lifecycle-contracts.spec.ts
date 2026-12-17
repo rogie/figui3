@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { extendedTest, hasExtended } from "./extended";
 import { bootFigFixture, collectPageErrors } from "./helpers";
 
 const reconnectContracts = [
@@ -20,12 +21,14 @@ const reconnectContracts = [
   },
   {
     name: "fig-palette-editor",
+    extended: true,
     markup:
       '<fig-palette-editor value=\'["#0D99FF","#14AE5C"]\'></fig-palette-editor>',
     selector: ".fig-palette-editor-add",
   },
   {
     name: "fig-canvas-control",
+    extended: true,
     markup: '<fig-canvas-control type="point"></fig-canvas-control>',
     selector: "fig-handle",
   },
@@ -50,6 +53,7 @@ const delayedChildContracts = [
   },
   {
     name: "fig-select options",
+    extended: true,
     markup: '<fig-select id="host"></fig-select>',
     children:
       '<fig-select-options><fig-select-option value="one">One</fig-select-option></fig-select-options>',
@@ -58,6 +62,7 @@ const delayedChildContracts = [
   },
   {
     name: "fig-reorder items",
+    extended: true,
     markup: '<fig-reorder id="host"></fig-reorder>',
     children: "<div>One</div><div>Two</div>",
     selector: ":scope > [data-reorder-item]",
@@ -69,13 +74,16 @@ test.describe("shared component lifecycle contracts", () => {
   test.beforeEach(async ({ page }) => {
     collectPageErrors(page);
     await bootFigFixture(page);
-    await page.evaluate(() =>
-      Promise.all([import("/fig-editor.js"), import("/fig-lab.js")]),
-    );
+    if (hasExtended) {
+      await page.evaluate(() =>
+        Promise.all([import("/fig-editor.js"), import("/fig-lab.js")]),
+      );
+    }
   });
 
   for (const contract of reconnectContracts) {
-    test(`${contract.name} reconnects without duplicate internals`, async ({
+    const contractTest = contract.extended ? extendedTest : test;
+    contractTest(`${contract.name} reconnects without duplicate internals`, async ({
       page,
     }) => {
       const errors = collectPageErrors(page);
@@ -104,7 +112,8 @@ test.describe("shared component lifecycle contracts", () => {
   }
 
   for (const contract of delayedChildContracts) {
-    test(`${contract.name} accepts children added after connection`, async ({
+    const contractTest = contract.extended ? extendedTest : test;
+    contractTest(`${contract.name} accepts children added after connection`, async ({
       page,
     }) => {
       const count = await page.evaluate(async (fixture) => {

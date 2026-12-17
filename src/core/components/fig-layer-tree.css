@@ -1,0 +1,52 @@
+/*
+MIT License
+Copyright (c) 2026 Rogie King
+License: https://github.com/rogie/figui3/blob/main/LICENSE
+*/
+fig-layer-tree {
+  display: block;
+  min-width: 0;
+}
+
+fig-layer-tree fig-layer[data-layer-dragging] {
+  opacity: 0.5;
+  cursor: grabbing;
+}
+
+fig-layer-tree fig-layer[data-layer-drop="inside"] {
+  & > .fig-layer-row,
+  &::part(row) {
+    background: var(--figma-color-bg-selected);
+    outline: var(--figma-focus-outline);
+    outline-offset: calc(-1 * var(--figma-focus-outline-width));
+  }
+}
+
+/* Keep the ring and line in one pseudo-element. Selected branches use ::before. */
+fig-layer-tree fig-layer:is([data-layer-drop="before"], [data-layer-drop="after"])::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset-inline: calc(var(--layer-inset) + var(--layer-content-start) - var(--spacer-1)) var(--layer-inset);
+  height: var(--spacer-2);
+  color: var(--figma-color-border-selected);
+  background:
+    radial-gradient(closest-side, transparent 40%, currentColor 55% 85%, transparent)
+      left center / var(--spacer-2) var(--spacer-2) no-repeat,
+    linear-gradient(currentColor, currentColor)
+      right center / calc(100% - var(--spacer-2) + 1px) 2px no-repeat;
+  pointer-events: none;
+}
+
+fig-layer-tree fig-layer:is([data-layer-drop="before"], [data-layer-drop="after"]):dir(rtl)::after {
+  scale: -1 1;
+}
+
+fig-layer-tree fig-layer[data-layer-drop="before"]::after {
+  top: calc(-1 * var(--spacer-1));
+}
+
+/* The end of an expanded branch follows its last visible child. */
+fig-layer-tree fig-layer[data-layer-drop="after"]::after {
+  bottom: calc(-1 * var(--spacer-1));
+}

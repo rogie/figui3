@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { extendedTest } from "./extended";
 import { bootFigFixture } from "./helpers";
 
 test("registration conflicts are diagnosed without replacing the existing constructor", async ({
@@ -78,7 +79,7 @@ test("tabs scope panels locally and reconcile programmatic child selection", asy
   });
 });
 
-test("invalid drag selectors fail safely and canvas surface markers are released", async ({
+extendedTest("invalid drag selectors fail safely and canvas surface markers are released", async ({
   page,
 }) => {
   await bootFigFixture(page);

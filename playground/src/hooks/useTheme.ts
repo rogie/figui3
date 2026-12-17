@@ -1,22 +1,11 @@
 import { useState, useEffect, useCallback } from "react";
 
-const INCLUDE_EDITOR_CONTROLS_KEY = "includeEditorControls";
-
-export async function loadEditorControls() {
-  await import("@rogieking/figui3-extended/fig-editor.css");
-  await import("@rogieking/figui3-extended/fig-editor.js");
-}
-
 export function useTheme() {
   const [isDark, setIsDark] = useState(() => {
     const saved = localStorage.getItem("theme");
     if (saved) return saved === "dark";
     return window.matchMedia("(prefers-color-scheme: dark)").matches;
   });
-  const [includeEditorControls, setIncludeEditorControlsState] = useState(
-    () => localStorage.getItem(INCLUDE_EDITOR_CONTROLS_KEY) === "true",
-  );
-  const [editorComponentsVersion, setEditorComponentsVersion] = useState(0);
 
   const applyTheme = useCallback((dark: boolean) => {
     document.documentElement.style.colorScheme = dark ? "dark" : "light";
@@ -28,25 +17,6 @@ export function useTheme() {
     applyTheme(dark);
     localStorage.setItem("theme", dark ? "dark" : "light");
   }, [applyTheme]);
-
-  const setIncludeEditorControls = useCallback((include: boolean) => {
-    setIncludeEditorControlsState(include);
-    localStorage.setItem(INCLUDE_EDITOR_CONTROLS_KEY, include ? "true" : "false");
-    if (!include && customElements.get("fig-fill-picker")) {
-      window.location.reload();
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!includeEditorControls) return;
-    if (customElements.get("fig-fill-picker")) {
-      setEditorComponentsVersion((version) => version + 1);
-      return;
-    }
-    loadEditorControls().then(() => {
-      setEditorComponentsVersion((version) => version + 1);
-    });
-  }, [includeEditorControls]);
 
   useEffect(() => {
     applyTheme(isDark);
@@ -61,11 +31,5 @@ export function useTheme() {
     return () => mq.removeEventListener("change", handler);
   }, [setTheme]);
 
-  return {
-    isDark,
-    setTheme,
-    includeEditorControls,
-    setIncludeEditorControls,
-    editorComponentsVersion,
-  };
+  return { isDark, setTheme };
 }

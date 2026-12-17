@@ -5,4 +5,9 @@ License: https://github.com/rogie/figui3/blob/main/LICENSE
 */
 @import url("../components/fig-button.css");
 @import url("../components/fig-icon.css");
+@import url("../components/fig-input-text.css");
+@import url("../components/fig-popup.css");
+@import url("../components/fig-tooltip.css");
 @import url("../components/fig-layer.css");
+@import url("../components/fig-layer-tree.css");
+@import url("../utilities/overflow-fade.css");

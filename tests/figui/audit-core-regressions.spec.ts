@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+import { hasExtended, extendedTest } from "./extended";
 import { bootFigFixture, collectPageErrors } from "./helpers";
 
 test.describe("fig.js audit core regressions", () => {
@@ -180,12 +181,47 @@ test.describe("fig.js audit core regressions", () => {
     await expect(popup).toHaveCount(1);
   });
 
+  async function registerPicker(page: Page) {
+    if (hasExtended) {
+      await page.evaluate(() => import("/fig-editor.js"));
+    } else {
+      await page.evaluate(() => {
+        customElements.define("fig-fill-picker", class extends HTMLElement {
+          open() { this.toggleAttribute("open", true); }
+        });
+      });
+    }
+  }
+
+  test("a mounted color input discovers a picker registered later", async ({ page }) => {
+    await page.locator("#fixture-root").evaluate((root) => {
+      root.innerHTML = '<fig-input-color value="#33669980"></fig-input-color>';
+    });
+    const color = page.locator("fig-input-color");
+    const swatch = color.locator('fig-swatch input[type="color"]');
+    // Without a picker the native input must retain its default action.
+    expect(await swatch.evaluate(el => el.dispatchEvent(
+      new PointerEvent("pointerdown", { bubbles: true, cancelable: true }),
+    ))).toBe(true);
+    await expect(color.locator("fig-fill-picker")).toHaveCount(0);
+    await page.evaluate(() => {
+      customElements.define("fig-fill-picker", class extends HTMLElement {
+        open() { this.dataset.opened = "true"; }
+      });
+    });
+    await swatch.click();
+    const picker = color.locator("fig-fill-picker");
+    await expect(picker).toHaveAttribute("data-opened", "true");
+    expect(JSON.parse((await picker.getAttribute("value"))!)).toMatchObject({
+      type: "solid", color: "#336699", alpha: 128 / 255,
+    });
+  });
+
   test("lazy color picker listeners stay single across reconnects", async ({
     page,
   }) => {
+    await registerPicker(page);
     const counts = await page.evaluate(async () => {
-      await import("/fig-editor.js");
-      await customElements.whenDefined("fig-fill-picker");
       const color = document.createElement("fig-input-color");
       color.setAttribute("value", "#336699");
       color.setAttribute("text", "false");
@@ -226,9 +262,8 @@ test.describe("fig.js audit core regressions", () => {
   test("fig-input-color preserves its event shape and exact picker alpha", async ({
     page,
   }) => {
+    await registerPicker(page);
     const state = await page.evaluate(async () => {
-      await import("/fig-editor.js");
-      await customElements.whenDefined("fig-fill-picker");
       const color = document.createElement("fig-input-color") as HTMLElement & {
         value: string;
       };
@@ -1111,7 +1146,7 @@ test.describe("fig.js audit core regressions", () => {
     });
   });
 
-  test("public events cross ancestor shadow roots with stable event flags", async ({
+  extendedTest("public events cross ancestor shadow roots with stable event flags", async ({
     page,
   }) => {
     const events = await page.evaluate(async () => {

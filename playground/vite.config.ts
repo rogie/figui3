@@ -24,9 +24,6 @@ export default defineConfig({
       ),
     },
   },
-  optimizeDeps: {
-    exclude: ["@rogieking/figui3-extended"],
-  },
   server: {
     port: 6600,
     fs: {

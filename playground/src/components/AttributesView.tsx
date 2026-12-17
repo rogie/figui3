@@ -355,6 +355,7 @@ function getInputPanelTitle(controlTag: string): string {
     "fig-shimmer": "Shimmer",
     "fig-skeleton": "Skeleton",
     "fig-layer": "Layer",
+    "fig-layer-tree": "Layer tree",
     "fig-header": "Header",
     "fig-footer": "Footer",
     "fig-tabs": "Tabs",

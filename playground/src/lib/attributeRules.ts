@@ -1345,8 +1345,13 @@ export const controlAttributeRules: Record<string, AttributeRuleSet> = {
       defaultChecked: true,
     },
   },
+  "fig-layer-tree": {
+    "aria-label": { label: "ARIA label", type: "string" },
+  },
   "fig-layer": {
+    "accept-children": { label: "Accept children", type: "boolean", boolMode: "custom", defaultChecked: true, falseValue: "false" },
     label: { label: "Label", type: "string" },
+    renamable: { label: "Renamable", type: "boolean", boolMode: "custom", defaultChecked: true, falseValue: "false" },
     value: { label: "Value", type: "string" },
     variant: { label: "Variant", type: "enum", options: ["default", "component"] },
     open: { label: "Open", type: "boolean", boolMode: "presence" },

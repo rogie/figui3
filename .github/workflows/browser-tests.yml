@@ -42,5 +42,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - if: matrix.browser == 'chromium'
+        run: npm ci --prefix playground
       - run: npx playwright install --with-deps ${{ matrix.browser }}
       - run: npx playwright test --project=${{ matrix.browser }}

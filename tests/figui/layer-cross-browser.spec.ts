@@ -91,7 +91,7 @@ test("component colors reach nested layers and respect each row's state", async 
   await cover.evaluate((el) => el.setAttribute("visible", "false"));
   await expect(label).toHaveCSS("color", "rgb(180, 130, 220)");
   await expect(icon).toHaveCSS("color", "rgb(190, 140, 230)");
-  await expect(chevron).toHaveCSS("background-color", "rgb(190, 140, 230)");
+  await expect(chevron).toHaveCSS("background-color", "rgb(120, 40, 200)");
   await cover.evaluate((el) => el.setAttribute("disabled", ""));
   await expect(label).toHaveCSS("color", "rgb(130, 130, 130)");
   await expect(chevron).toHaveCSS("background-color", await icon.evaluate((el) => getComputedStyle(el).color));
@@ -320,8 +320,8 @@ test("layer icon toggles update only their own state by mouse and keyboard", asy
   page,
 }) => {
   const photo = page.locator("#photo");
-  const lock = photo.getByRole("button", { name: "Lock layer" });
-  const eye = photo.getByRole("button", { name: "Toggle visibility" });
+  const lock = photo.getByRole("button", { name: "Toggle layer locking" });
+  const eye = photo.getByRole("button", { name: "Toggle layer visibility" });
   for (const button of [lock, eye]) {
     await expect(button).toHaveAttribute("type", "toggle");
     await expect(button).toHaveAttribute("icon", "");
@@ -352,6 +352,159 @@ test("layer icon toggles update only their own state by mouse and keyboard", asy
     ["lockchange", "photo", { locked: true }, true],
     ["visibilitychange", "photo", { visible: false }, true],
   ]);
+});
+
+test("explicit locks take precedence over inherited lock dots", async ({ page }) => {
+  await page.locator("#other").evaluate(el => {
+    el.innerHTML = `
+      <fig-layer id="branch" locked open>
+        <div class="fig-layer-row"><label>Branch</label></div>
+        <fig-layer id="leaf" label="Leaf" visible="false"></fig-layer>
+      </fig-layer>
+      <fig-layer id="sibling" label="Sibling" locked="false"></fig-layer>`;
+    el.setAttribute("open", "");
+  });
+  const lock = (id: string) => page.locator(
+    `#${id} > [slot="toggles"] [data-action="locked"], #${id} > .fig-layer-row [data-action="locked"]`,
+  );
+  const icon = (id: string) => lock(id).locator("fig-icon");
+  await expect(icon("branch")).toHaveAttribute("name", "locked");
+  await expect(icon("leaf")).toHaveAttribute("name", "locked-child");
+  const before = await events(page);
+  await lock("other").click();
+  await page.mouse.move(1, 1);
+  await expect(icon("other")).toHaveAttribute("name", "locked");
+  for (const id of ["branch", "leaf", "sibling"]) {
+    await expect(icon(id)).toHaveAttribute("name", id === "branch" ? "locked" : "locked-child");
+    await expect(icon(id)).toHaveCSS("mask-image", /url\(/);
+    await expect(lock(id)).toHaveCSS("opacity", "1");
+    await expect(lock(id)).toHaveAttribute("aria-pressed", String(id === "branch"));
+  }
+  await expect(page.locator("#branch")).toHaveAccessibleDescription("Locked");
+  await expect(page.locator("#leaf")).toHaveAccessibleDescription("Locked by parent, Hidden");
+  await lock("branch").click();
+  await expect(icon("branch")).toHaveAttribute("name", "locked-child");
+  await expect(page.locator("#branch")).toHaveAccessibleDescription("Locked by parent");
+  await lock("branch").click();
+  await expect(icon("branch")).toHaveAttribute("name", "locked");
+  await page.locator("#other").evaluate(el => el.setAttribute("locked", "false"));
+  await expect(icon("branch")).toHaveAttribute("name", "locked");
+  await expect(icon("leaf")).toHaveAttribute("name", "locked-child");
+  await expect(icon("sibling")).toHaveAttribute("name", "unlocked");
+  await expect(lock("sibling")).toHaveCSS("opacity", "0");
+  expect(await events(page)).toEqual([
+    ...before,
+    ["lockchange", "other", { locked: true }, true],
+    ["lockchange", "branch", { locked: false }, true],
+    ["lockchange", "branch", { locked: true }, true],
+    ["lockchange", "other", { locked: false }, true],
+  ]);
+  await page.locator("#leaf").evaluate(el => el.closest("#other")!.append(el));
+  await expect(icon("leaf")).toHaveAttribute("name", "unlocked");
+  await expect(page.locator("#leaf")).toHaveAccessibleDescription("Hidden");
+});
+
+for (const action of ["locked", "visible"] as const) {
+  test(`standalone ${action} controls only toggle individually`, async ({ page }) => {
+    const source = page.locator(`#photo fig-button[data-action="${action}"]`);
+    const destination = page.locator(`#other fig-button[data-action="${action}"]`);
+    const start = (await source.boundingBox())!;
+    const end = (await destination.boundingBox())!;
+    await page.mouse.move(start.x + 12, start.y + 12);
+    await page.mouse.down();
+    await page.mouse.move(end.x + 12, end.y + 12, { steps: 6 });
+    await page.mouse.up();
+    expect(await events(page)).toEqual([]);
+    await source.click();
+    await expect(source).toHaveAttribute("aria-pressed", String(action === "visible"));
+    await source.press("Space");
+    await expect(source).toHaveAttribute("aria-pressed", String(action === "locked"));
+  });
+
+  test(`dragging ${action} sweeps nested layers once in either direction`, async ({ page }) => {
+    await page.locator("#fixture-root").evaluate(root => {
+      root.innerHTML = `
+        <fig-layer-tree style="width:240px">
+          <fig-layer id="start" label="Start" open selected>
+            <fig-layer id="middle"><div class="fig-layer-row"><label>Middle</label></div></fig-layer>
+            <fig-layer id="disabled" label="Disabled" disabled></fig-layer>
+            <fig-layer id="custom" label="Custom" actions="false"></fig-layer>
+            <fig-layer id="already" label="Already" locked visible="false"></fig-layer>
+          </fig-layer>
+          <fig-layer id="end" label="End"></fig-layer>
+        </fig-layer-tree>
+        <fig-layer-tree style="width:240px">
+          <fig-layer id="outside" label="Outside"></fig-layer>
+        </fig-layer-tree>`;
+    });
+    const before = await events(page);
+    const target = (id: string) => page.locator(`#${id} > [slot="toggles"] fig-button[data-action="${action}"]`);
+    const point = async (id: string) => {
+      const box = (await target(id).boundingBox())!;
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    };
+    const start = await point("start");
+    const end = await point("end");
+    const outside = await point("outside");
+    const value = action === "locked";
+    const type = value ? "lockchange" : "visibilitychange";
+    const changes = (ids: string[], state: boolean) =>
+      ids.map(id => [type, id, { [action]: state }, true]);
+
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    await page.mouse.move(outside.x, outside.y);
+    const forward = [...before, ...changes(["start", "middle", "end"], value)];
+    expect(await events(page)).toEqual(forward);
+    await page.mouse.move(start.x, start.y, { steps: 12 });
+    await page.mouse.up();
+    expect(await events(page)).toEqual(forward);
+    await expect(target("start")).toHaveAttribute("aria-pressed", String(value));
+
+    await page.mouse.move(end.x, end.y);
+    await page.mouse.down();
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.up();
+    expect(await events(page)).toEqual([
+      ...forward,
+      ...changes(["end", "already", "middle", "start"], !value),
+    ]);
+    await page.mouse.move(1, 1);
+    for (const button of await page.locator('#end > [slot="toggles"] fig-button').all()) {
+      await expect(button).toHaveCSS("opacity", "0");
+    }
+    await expect(page.locator("#start")).toHaveAttribute("aria-selected", "true");
+    await expect(page.locator("#start")).toHaveAttribute("aria-expanded", "true");
+    await target("end").click();
+    await expect(target("end")).toHaveAttribute("aria-pressed", String(value));
+  });
+}
+
+test("the lock follows row hover and lock state without sticking after a click", async ({ page }) => {
+  const layer = page.locator("#other");
+  const lock = layer.getByRole("button", { name: "Toggle layer locking" });
+  await layer.getByText("Other").hover();
+  await expect(lock).toHaveCSS("opacity", "1");
+  await lock.click();
+  await page.mouse.move(1, 1);
+  await expect(layer).toHaveAttribute("locked", "");
+  await expect(lock).toHaveCSS("opacity", "1");
+
+  await lock.click();
+  await expect(layer).not.toHaveAttribute("locked");
+  await expect(lock).toHaveCSS("opacity", "1");
+  await page.mouse.move(1, 1);
+  await expect(lock).toHaveCSS("opacity", "0");
+
+  await layer.focus();
+  await page.keyboard.press("Tab");
+  await expect(lock).toBeFocused();
+  await expect(lock).toHaveCSS("opacity", "1");
+  await page.keyboard.press("Tab");
+  await expect(lock).toHaveCSS("opacity", "0");
+  const eye = layer.getByRole("button", { name: "Toggle layer visibility" });
+  await expect(eye).toBeFocused();
+  await expect(eye).toHaveCSS("opacity", "1");
 });
 
 test("layer toggles reflect external writes, disable, reconnect and yield to custom actions", async ({
@@ -390,4 +543,176 @@ test("layer toggles reflect external writes, disable, reconnect and yield to cus
   await expect(
     page.locator('#cover > [data-generated="layer-actions"]'),
   ).toHaveCount(0);
+});
+
+test("generated and authored names fade only when they overflow", async ({ page }) => {
+  const longName = "Lake Como from the mountains at sunset".repeat(3);
+  const supportsFade = await page.evaluate(() => CSS.supports("animation-timeline: scroll(self inline)"));
+  for (const id of ["photo", "title"]) {
+    const layer = page.locator(`#${id}`);
+    const label = layer.locator("label");
+    const fadeWidth = () => label.evaluate(el =>
+      getComputedStyle(el).getPropertyValue("--fig-overflow-fade-right").trim(),
+    );
+    await layer.evaluate((el, name) => {
+      const authored = el.querySelector("label");
+      if (authored) authored.textContent = name;
+      else el.setAttribute("label", name);
+    }, longName);
+    await expect(label).toHaveClass(/\bfig-overflow-fade-right\b/);
+    await expect(label).toHaveText(longName);
+    await expect(label).toHaveCSS("white-space", "nowrap");
+    await expect(label).toHaveCSS("text-overflow", "clip");
+    if (supportsFade) {
+      await expect(label).toHaveCSS("mask-image", /linear-gradient/);
+      await expect.poll(fadeWidth).toMatch(/^[1-9]/);
+    }
+    await layer.press("F2");
+    const editor = layer.getByRole("textbox");
+    await expect(editor).toHaveValue(longName);
+    await editor.fill("Lake");
+    await editor.press("Enter");
+    await expect(label).toHaveText("Lake");
+    if (supportsFade) await expect.poll(fadeWidth).toBe("0px");
+  }
+});
+
+test("double-click renames a nested authored label and emits one committed change", async ({ page }) => {
+  const title = page.locator("#title");
+  const label = title.locator("label");
+  await label.dblclick();
+  const input = title.getByRole("textbox", { name: "Layer name" });
+  await expect(input).toBeFocused();
+  await expect(input).toHaveValue("Title");
+  await expect(label).toBeHidden();
+  await expect(title.locator(".fig-layer-row")).toHaveCSS("height", "24px");
+  const before = await events(page);
+  await page.keyboard.type("Lake <Como>");
+  await input.press("Enter");
+  await expect(input).toHaveCount(0);
+  await expect(title).toBeFocused();
+  await expect(label).toHaveText("Lake <Como>");
+  await expect(title).toHaveAccessibleName("Lake <Como>");
+  await expect(title).toHaveAttribute("value", "title");
+  await expect(title.getByRole("button", { name: "Edit" })).toBeVisible();
+  await expect(page.locator("#cover")).toHaveAccessibleName("Cover");
+  expect(await events(page)).toEqual([
+    ...before,
+    ["change", "title", { value: "title", selected: true, label: "Lake <Como>", previousLabel: "Title" }, true],
+  ]);
+});
+
+test("renaming uses a standard text field and reclaims both toggle buttons' space", async ({ page }) => {
+  await page.locator("#other").evaluate(el => {
+    el.insertAdjacentHTML("afterbegin", '<div class="fig-layer-row"><fig-icon class="fig-layer-icon" name="globe" size="small"></fig-icon><label>Other</label></div>');
+    el.insertAdjacentHTML("afterend", "<fig-input-text id='standard'></fig-input-text>");
+  });
+  const standard = await page.locator("#standard").evaluate(el => {
+    const { height, borderRadius } = getComputedStyle(el);
+    return { height, borderRadius };
+  });
+  for (const [id, key] of [["photo", "Escape"], ["other", "Enter"]]) {
+    const layer = page.locator(`#${id}`);
+    const label = layer.locator("label");
+    const actions = layer.locator('[data-generated="layer-actions"]');
+    const initial = (await label.boundingBox())!;
+    await label.dblclick();
+    const editor = layer.locator("fig-input-text");
+    await expect(editor).toHaveCSS("height", standard.height);
+    await expect(editor).toHaveCSS("border-radius", standard.borderRadius);
+    await expect(actions).toBeHidden();
+    const field = (await editor.boundingBox())!;
+    const row = (await layer.locator('.fig-layer-row, [part="row"]').boundingBox())!;
+    const icon = (await layer.locator('fig-icon[slot="leading"], .fig-layer-icon').boundingBox())!;
+    expect(field.x).toBeCloseTo(icon.x + icon.width, 1);
+    expect(field.width).toBeGreaterThanOrEqual(initial.width + 48);
+    expect(field.x + field.width).toBeCloseTo(row.x + row.width, 1);
+    await editor.getByRole("textbox").fill("Updated");
+    await page.keyboard.press(key);
+    await expect(actions).toBeVisible();
+    await expect(actions.locator("fig-button")).toHaveCount(2);
+    await expect(label).toHaveText(key === "Escape" ? "Photo" : "Updated");
+    expect((await label.boundingBox())!.x).toBeCloseTo(initial.x, 1);
+  }
+  await expect(page.locator("#photo")).toHaveJSProperty("locked", true);
+  await expect(page.locator("#photo")).toHaveJSProperty("visible", false);
+});
+
+test("generated names save on blur, cancel on Escape and ignore empty or unchanged edits", async ({ page }) => {
+  const layer = page.locator("#other");
+  const input = layer.getByRole("textbox");
+  await layer.getByText("Other").dblclick();
+  await input.fill("  New name  ");
+  await page.locator("#title label").click();
+  await expect(page.locator("#title")).toBeFocused();
+  await expect(layer).toHaveAttribute("label", "New name");
+  await expect(layer).toHaveAccessibleName("New name");
+  for (const [draft, key] of [["Discard", "Escape"], ["  ", "Enter"], ["New name", "Enter"]]) {
+    await layer.press("F2");
+    await expect(input).toBeFocused();
+    await input.fill(draft);
+    await input.press(key);
+    await expect(layer).toBeFocused();
+    await expect(layer).toHaveJSProperty("label", "New name");
+  }
+  expect((await events(page)).filter(([type, id]: string[]) => type === "change" && id === "other")).toEqual([
+    ["change", "other", { value: "", selected: true, label: "New name", previousLabel: "Other" }, true],
+  ]);
+});
+
+test("renaming ignores actions, disabled and read-only rows and discards stale edits", async ({ page }) => {
+  const layer = page.locator("#other");
+  const input = layer.getByRole("textbox");
+  await page.getByText("Edit", { exact: true }).dblclick();
+  await page.locator("#photo > fig-icon").dblclick();
+  await expect(page.getByRole("textbox")).toHaveCount(0);
+  await layer.evaluate(el => el.setAttribute("renamable", "false"));
+  await layer.getByText("Other").dblclick();
+  await layer.press("F2");
+  await expect(input).toHaveCount(0);
+  await layer.evaluate(el => el.removeAttribute("renamable"));
+  await layer.press("F2");
+  await input.fill("Stale");
+  await layer.evaluate(el => el.setAttribute("label", "External"));
+  await expect(input).toHaveCount(0);
+  await layer.press("F2");
+  await input.fill("Stale again");
+  await layer.evaluate(el => el.setAttribute("disabled", ""));
+  await expect(input).toHaveCount(0);
+  await layer.locator("label").dispatchEvent("dblclick");
+  await expect(input).toHaveCount(0);
+  await expect(layer).toHaveAccessibleName("External");
+});
+
+test("hiding a layer only dims its name and leading icon", async ({ page }) => {
+  const layer = page.locator("#photo");
+  const colors = () => layer.evaluate(el => {
+    const color = (node: Element) => getComputedStyle(node).color;
+    return {
+      name: color(el.shadowRoot!.querySelector("label")!),
+      icon: color(el.querySelector('[slot="leading"]')!),
+      actions: Array.from(el.querySelectorAll("fig-button fig-icon"), color),
+    };
+  });
+  for (const variant of ["default", "component"]) {
+    await page.locator("#cover").evaluate((el, v) => el.setAttribute("variant", v), variant);
+    await layer.evaluate(el => el.setAttribute("visible", "true"));
+    const visible = await colors();
+    await layer.evaluate(el => el.setAttribute("visible", "false"));
+    const hidden = await colors();
+    expect(hidden.name).not.toBe(visible.name);
+    expect(hidden.icon).not.toBe(visible.icon);
+    expect(hidden.actions).toHaveLength(2);
+    expect(hidden.actions).toEqual(visible.actions);
+  }
+});
+
+test("layer action tooltips describe the toggle on hover", async ({ page }) => {
+  for (const name of ["Toggle layer locking", "Toggle layer visibility"]) {
+    await page.locator("#photo").getByRole("button", { name }).hover();
+    const tooltip = page.locator('dialog[variant="tooltip"]').filter({ hasText: name });
+    await expect(tooltip).toBeVisible();
+    await page.mouse.move(1, 1);
+    await expect(tooltip).toBeHidden();
+  }
 });

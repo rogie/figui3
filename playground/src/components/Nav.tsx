@@ -18,8 +18,6 @@ interface Props {
   activeExampleId: string;
   isDark: boolean;
   setTheme: (dark: boolean) => void;
-  includeEditorControls: boolean;
-  setIncludeEditorControls: (include: boolean) => void;
   navigateTo: (sectionId: string, exampleId: string) => void;
   sections: Section[];
   appTitle: string;
@@ -46,8 +44,6 @@ export default function Nav({
   activeExampleId,
   isDark,
   setTheme,
-  includeEditorControls,
-  setIncludeEditorControls,
   navigateTo,
   sections,
   appTitle,
@@ -232,12 +228,7 @@ export default function Nav({
     <nav>
       <fig-header borderless>
         <h1>{appTitle}</h1>
-        <ThemeToggle
-          isDark={isDark}
-          setTheme={setTheme}
-          includeEditorControls={includeEditorControls}
-          setIncludeEditorControls={setIncludeEditorControls}
-        />
+        <ThemeToggle isDark={isDark} setTheme={setTheme} />
       </fig-header>
       <fig-header className="nav-search-header">
         <fig-input-text
@@ -304,6 +295,7 @@ export default function Nav({
                 <fig-layer
                   key={section.id}
                   actions="false"
+                  renamable="false"
                   auto-select="false"
                   data-section={section.id}
                   data-example={isSingleExample ? onlyExample.id : undefined}
@@ -316,6 +308,7 @@ export default function Nav({
                       <fig-layer
                         key={example.id}
                         actions="false"
+                        renamable="false"
                         data-section={section.id}
                         data-example={example.id}
                       >
