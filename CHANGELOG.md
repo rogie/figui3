@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file.
 
+## [13.3.0]
+
+### Added
+
+- Add selectable `fig-layer` rows with keyboard activation, focus styles, nested expansion, and lock and visibility controls. Set `auto-select="false"` for app-managed selection or `actions="false"` to hide the built-in controls.
+- Support `label`, leading and trailing slots, and `variant="component"` for component and instance colors throughout a branch. Add TypeScript and React declarations and interactive playground examples.
+- Add 61 small icons, including component, instance, text, vector, auto-layout, locked, and unlocked. The Icon playground lists them under Small.
+
+### Changed
+
+- Include layer styles in `fig.css` and `components.css`. Existing custom rows and standalone `fig-layer.js` and `fig-layer.css` imports remain supported.
+- Keep layers with `visible="false"` accessible and selectable. Only layers with children expose an expansion control.
+
 ## [13.2.2]
 
 ### Fixed
