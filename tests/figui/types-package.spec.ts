@@ -129,6 +129,30 @@ test("component directories contain only paired per-tag modules", async () => {
   }
 });
 
+for (const [script, stylesheet] of [
+  ["fig.js", "fig.css"],
+  ["fig.js", "components.css"],
+  ["fig-layer.js", "fig-layer.css"],
+]) {
+  test(`dist/${script} and dist/${stylesheet} provide collapsible layers`, async ({ page }) => {
+    await page.goto("/tests/figui/registration-fixture.html");
+    await page.addStyleTag({ url: `/dist/${stylesheet}` });
+    await page.addScriptTag({ type: "module", url: `/dist/${script}` });
+    await page.evaluate(() => {
+      document.body.innerHTML = `
+        <fig-layer>
+          <div class="fig-layer-row">Parent</div>
+          <fig-layer><div class="fig-layer-row">Child</div></fig-layer>
+        </fig-layer>`;
+    });
+    const child = page.locator("fig-layer > fig-layer");
+    await expect(child).toHaveCSS("display", "none");
+    await page.getByRole("button", { name: "Expand layer" }).press("Enter");
+    await expect(child).toBeVisible();
+    await expect(child.locator(".fig-layer-row")).toHaveCSS("display", "flex");
+  });
+}
+
 test("npm manifest publishes DOM, React, and module declarations", async () => {
   const manifest = JSON.parse(await readWorkspaceFile("package.json"));
   expect(manifest.types).toBe("types/index.d.ts");

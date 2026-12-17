@@ -5,6 +5,8 @@ import type {
   FigColorDetail,
   FigCustomEvent,
   FigEventDetailMap,
+  FigLayerChangeDetail,
+  FigLayerElement,
   FigSegmentedControlElement,
   FigSliderDetail,
   FigSliderElement,
@@ -51,6 +53,10 @@ export type FigReactProps<TElement extends HTMLElement> = Omit<
   mixed?: TElement extends FigSegmentedControlElement ? FigBooleanAttribute : never;
   disabled?: FigBooleanAttribute;
   open?: FigBooleanAttribute;
+  visible?: FigBooleanAttribute;
+  locked?: FigBooleanAttribute;
+  actions?: TElement extends FigLayerElement ? FigBooleanAttribute : never;
+  "auto-select"?: FigBooleanAttribute;
   full?: FigBooleanAttribute;
   compact?: FigBooleanAttribute;
   icon?: FigBooleanAttribute | "compact";
@@ -61,7 +67,7 @@ export type FigReactProps<TElement extends HTMLElement> = Omit<
   playing?: FigBooleanAttribute;
   duration?: string | number;
   progress?: string | number;
-  variant?: string;
+  variant?: TElement extends FigLayerElement ? FigLayerElement["variant"] : string;
   size?: string;
   name?: string;
   type?: string;
@@ -79,7 +85,7 @@ export type FigReactProps<TElement extends HTMLElement> = Omit<
   onChange?: (
     event: FigReactEvent<
       TElement,
-      CustomEvent<FigInputDetail<TElement>>
+      CustomEvent<TElement extends FigLayerElement ? FigLayerChangeDetail : FigInputDetail<TElement>>
     >,
   ) => void;
   [attribute: string]: unknown;

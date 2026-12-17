@@ -1,0 +1,6 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="icon.16.lock.locked">
+<rect id="Secondary" x="5" y="8" width="6" height="4" rx="0.25" fill="black" fill-opacity="0.3"/>
+<path id="Primary" d="M8 3C9.65685 3 11 4.34315 11 6V7.02441C11.5706 7.14019 12 7.64522 12 8.25V11.75C12 12.4404 11.4404 13 10.75 13H5.25C4.55964 13 4 12.4404 4 11.75V8.25C4 7.64522 4.42938 7.14019 5 7.02441V6C5 4.34315 6.34315 3 8 3ZM5.19922 8.00488C5.0862 8.02781 5 8.12952 5 8.25V11.75C5 11.8881 5.11193 12 5.25 12H10.75C10.8881 12 11 11.8881 11 11.75V8.25C11 8.12952 10.9138 8.02781 10.8008 8.00488L10.7764 8H5.22363L5.19922 8.00488ZM8 4C6.89543 4 6 4.89543 6 6V7H10V6C10 4.89543 9.10457 4 8 4Z" fill="black" fill-opacity="0.9"/>
+</g>
+</svg>

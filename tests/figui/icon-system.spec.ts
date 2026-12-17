@@ -37,7 +37,7 @@ test("manifest, SVG sources, and generated CSS stay in sync", async () => {
 
   expect(cssTokens).toEqual(expectedTokens);
   expect(sourceTokens).toEqual(expectedTokens);
-  expect(new Set(expectedTokens).size).toBe(64);
+  expect(new Set(expectedTokens).size).toBe(125);
 });
 
 test("icons load from both standalone and default CSS entry points", async ({

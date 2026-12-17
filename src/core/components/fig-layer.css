@@ -3,114 +3,227 @@ MIT License
 Copyright (c) 2026 Rogie King
 License: https://github.com/rogie/figui3/blob/main/LICENSE
 */
-/* Layer */
 fig-layer {
-  --indent: var(--spacer-3);
+  --layer-depth: var(--layer-child-depth, 0px);
+  --layer-inset: var(--spacer-2);
+  --layer-gap: var(--spacer-1);
+  --layer-caret: calc(var(--spacer-1) + min(var(--layer-depth), 60%));
+  --layer-label: var(--figma-color-text);
+  --layer-icon: var(--figma-color-icon);
+  --layer-chevron: var(--figma-color-icon-tertiary);
   display: block;
-  color: var(--figma-color-text);
   position: relative;
-  user-select: none;
   width: 100%;
-  padding: 0 var(--spacer-3);
-  border-radius: var(--radius-medium);
+  min-width: 0;
+  user-select: none;
+  outline: none;
 }
 
-fig-layer:has(fig-layer) > .fig-layer-row > .fig-layer-chevron {
+fig-layer[aria-expanded="false"] > fig-layer {
+  display: none;
+}
+
+fig-layer::part(children) {
+  --layer-child-depth: calc(var(--layer-depth) + var(--spacer-4));
+}
+
+/* Each row owns half the gap above and below its 24px fill. */
+fig-layer::part(target) {
+  box-sizing: border-box;
+  padding: calc(var(--layer-gap) / 2) var(--layer-inset);
+  position: relative;
+  --layer-actions: 0;
+  --layer-fill: transparent;
+}
+
+fig-layer::part(target):hover,
+fig-layer::part(target):focus-within,
+fig-layer:focus-visible::part(target) {
+  --layer-actions: 1;
+}
+
+fig-layer::part(target):hover {
+  --layer-fill: var(--layer-hover, var(--figma-color-bg-hover));
+}
+
+fig-layer::part(target):active {
+  --layer-fill: var(--layer-pressed, var(--figma-color-bg-pressed));
+}
+
+fig-layer > .fig-layer-row,
+fig-layer::part(row) {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--spacer-2);
+  padding-inline: calc(var(--layer-caret) + var(--spacer-3)) var(--spacer-1);
+  height: var(--spacer-4);
+  border-radius: var(--radius-medium);
+  background: var(--layer-fill);
+  position: relative;
+  color: var(--layer-label);
+  font-size: var(--text-body-medium-font-size);
+  font-weight: var(--text-body-medium-font-weight);
+  line-height: var(--text-body-medium-line-height);
+  letter-spacing: var(--text-body-medium-letter-spacing);
+}
+
+fig-layer:focus-visible > .fig-layer-row,
+fig-layer:focus-visible::part(row) {
+  outline: var(--figma-focus-outline);
+  outline-offset: calc(-1 * var(--figma-focus-outline-width));
+}
+
+fig-layer > .fig-layer-row .fig-layer-chevron,
+fig-layer::part(chevron) {
+  mask: var(--icon-16-chevron) center / contain no-repeat;
+  visibility: hidden;
+  background: var(--layer-chevron);
+  width: var(--spacer-3);
+  height: var(--spacer-3);
+  position: absolute;
+  inset-inline-start: var(--layer-caret);
+  top: var(--spacer-1);
+  rotate: -90deg;
+  transition: rotate 0.15s;
+}
+
+fig-layer[aria-expanded] > .fig-layer-row .fig-layer-chevron,
+fig-layer[aria-expanded]::part(chevron) {
   visibility: visible;
 }
 
-fig-layer > .fig-layer-row {
-  display: flex;
-  align-items: center;
-  gap: var(--spacer-1);
-  padding: var(--spacer-1) var(--spacer-2);
-  height: var(--spacer-4);
-  border-radius: var(--radius-medium);
-  position: relative;
+fig-layer[aria-expanded="true"] > .fig-layer-row .fig-layer-chevron,
+fig-layer[aria-expanded="true"]::part(chevron) {
+  rotate: 0deg;
 }
 
-fig-layer > .fig-layer-row .fig-layer-chevron {
-  mask-image: var(--icon-16-chevron);
-  mask-size: contain;
-  mask-repeat: no-repeat;
-  mask-position: center;
-  display: flex;
-  visibility: hidden;
-  background: var(--figma-color-text-tertiary);
-  width: var(--spacer-3);
-  height: var(--spacer-3);
-  flex-shrink: 0;
-  transition: transform 0.15s;
-  position: absolute;
-  left: calc(var(--spacer-3) * -1);
-  top: var(--spacer-1);
-  rotate: -90deg;
-}
-
-fig-layer > .fig-layer-row:hover {
-  background: var(--figma-color-bg-secondary);
-}
-
-fig-layer > .fig-layer-row:hover .fig-layer-actions {
-  opacity: 1;
-}
-
-fig-layer > .fig-layer-row .fig-layer-icon {
+fig-layer > .fig-layer-row .fig-layer-icon,
+fig-layer > :is(fig-icon, svg)[slot="leading"] {
   flex-shrink: 0;
   width: var(--spacer-3);
   height: var(--spacer-3);
-  color: var(--figma-color-icon-tertiary);
-  margin-left: calc(var(--spacer-1) * -1);
+  color: var(--layer-icon);
 }
 
-fig-layer > .fig-layer-row > label {
+fig-layer > .fig-layer-row > :is(label, .fig-layer-name),
+fig-layer::part(label) {
   flex: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--figma-color-text);
+  color: inherit;
 }
 
-fig-layer .fig-layer-actions {
+fig-layer > .fig-layer-row .fig-layer-actions,
+fig-layer::part(actions) {
   display: flex;
-  margin-right: calc(-1 * var(--spacer-1));
-  gap: 0;
-  opacity: 0;
+  align-items: center;
+  gap: var(--spacer-1);
+  opacity: var(--layer-actions);
+  flex-shrink: 0;
   transition: opacity 0.15s;
-  flex-shrink: 0;
 }
 
-fig-layer .fig-layer-actions > * {
-  flex-shrink: 0;
-}
-
-fig-layer > fig-layer {
-  padding: 0;
-  margin-top: 1px;
-}
-
-fig-layer > fig-layer .fig-layer-row {
-  padding-left: var(--indent);
-}
-
-fig-layer:not([open]) > fig-layer,
-fig-layer[open="false"] > fig-layer {
+fig-layer:not(:has(> [slot="trailing"]))::part(actions) {
   display: none;
 }
 
-fig-layer[open]:not([open="false"]) > .fig-layer-row > .fig-layer-chevron {
-  rotate: 0deg;
+fig-layer [data-generated="layer-actions"] {
+  display: flex;
+  flex-shrink: 0;
+  margin-inline: auto calc(-1 * var(--spacer-1));
 }
 
-fig-layer[visible="false"] > .fig-layer-row > label {
-  color: var(--figma-color-text-tertiary);
+fig-layer [data-generated="layer-actions"] > fig-button[type="toggle"][icon] {
+  opacity: var(--layer-actions);
+  color: var(--layer-icon);
+  background: transparent;
+  outline-offset: calc(-1 * var(--figma-focus-outline-width));
+
+  &:is(
+    [data-action="locked"][selected],
+    [data-action="visible"]:not([selected])
+  ) {
+    opacity: 1;
+  }
+
+  &:hover {
+    background: var(--figma-color-bg-transparent-hover);
+  }
+
+  &:active {
+    background: var(--figma-color-bg-transparent-pressed);
+  }
 }
 
-fig-layer[selected]:not([selected="false"]) > .fig-layer-row {
-  background: var(--figma-color-bg-selected);
+fig-layer[visible="false"] {
+  --layer-label: var(--figma-color-text-secondary);
+  --layer-icon: var(--figma-color-icon-secondary);
 }
 
-fig-layer[selected]:not([selected="false"]) > .fig-layer-row > .fig-layer-icon {
-  color: var(--figma-color-icon);
+fig-layer[variant="component"],
+fig-layer[variant="component"] fig-layer {
+  --layer-label: var(--figma-color-text-component);
+  --layer-icon: var(--figma-color-icon-component);
+
+  &::part(target) {
+    --layer-chevron: var(--layer-icon);
+  }
+
+  &[visible="false"] {
+    --layer-label: var(--figma-color-text-component-tertiary);
+    --layer-icon: var(--figma-color-icon-component-tertiary);
+  }
+}
+
+fig-layer[selected]:not([selected="false"]) {
+  --layer-hover: var(--figma-color-bg-selected-hover);
+  --layer-pressed: var(--figma-color-bg-selected-pressed);
+}
+
+fig-layer[selected]:not([selected="false"])::part(target) {
+  --layer-fill: var(--figma-color-bg-selected);
+}
+
+fig-layer[aria-selected="true"] {
+  --layer-chevron: var(--figma-color-icon-onselected);
+}
+
+/* One continuous secondary fill behind the selected branch, independent of depth. */
+fig-layer[selected]:not([selected="false"])[aria-expanded="true"]::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--layer-gap) / 2) var(--layer-inset);
+  background: var(--figma-color-bg-selected-secondary);
+  border-radius: var(--radius-medium);
+  pointer-events: none;
+}
+
+fig-layer[selected]:not([selected="false"])[aria-expanded="true"]
+  > .fig-layer-row,
+fig-layer[selected]:not([selected="false"])[aria-expanded="true"]::part(row) {
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+}
+
+fig-layer[disabled]:not([disabled="false"])::part(target) {
+  --layer-fill: transparent;
+  --layer-label: var(--figma-color-text-disabled);
+  --layer-icon: var(--figma-color-icon-disabled);
+}
+
+@media (hover: none) {
+  fig-layer::part(target) {
+    --layer-actions: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  fig-layer > .fig-layer-row :is(.fig-layer-actions, .fig-layer-chevron),
+  fig-layer::part(chevron),
+  fig-layer::part(actions) {
+    transition: none;
+  }
 }

@@ -62,6 +62,8 @@ export interface FigEventDetailMap {
   webcamstream: { stream: MediaStream };
   openchange: { open: boolean };
   visibilitychange: { visible: boolean };
+  lockchange: { locked: boolean };
+  activate: { value: string };
   play: FigPlaybackDetail;
   pause: FigPlaybackDetail;
   complete: FigPlaybackDetail;
@@ -202,7 +204,29 @@ export interface FigMenuElement extends FigValueElement<
   showAt(x: number, y: number): void;
 }
 
+export interface FigLayerChangeDetail {
+  value: string;
+  selected: boolean;
+}
+
 export interface FigLayerElement extends FigHTMLElement {
+  label: string;
+  value: string;
+  variant: "default" | "component";
+  selected: boolean;
+  autoSelect: boolean;
+  locked: boolean;
+  actions: boolean;
+  addEventListener: ((
+    type: "change",
+    listener: (this: FigLayerElement, event: CustomEvent<FigLayerChangeDetail>) => unknown,
+    options?: boolean | AddEventListenerOptions,
+  ) => void) & FigHTMLElement["addEventListener"];
+  removeEventListener: ((
+    type: "change",
+    listener: (this: FigLayerElement, event: CustomEvent<FigLayerChangeDetail>) => unknown,
+    options?: boolean | EventListenerOptions,
+  ) => void) & FigHTMLElement["removeEventListener"];
   open: boolean;
   visible: boolean;
   disabled: boolean;

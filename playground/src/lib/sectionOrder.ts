@@ -30,7 +30,6 @@ const INPUT_SECTION_ORDER = [
 const EDITOR_SECTION_ORDER = [
   "fill-picker",
   "input-point",
-  "layer",
   "palette-editor",
   "gradient-editor",
   "property",

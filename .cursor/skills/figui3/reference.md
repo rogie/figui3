@@ -156,16 +156,13 @@ Without `fig-fill-picker`, fill/color render a preview. With the picker register
 - Carousel controls render at the bottom-right in previous, next, play/pause order
 - Slotted image overlays stay in light DOM
 
-## `fig-layer` (core registration, standalone styles)
+## `fig-layer`
 
-```js
-import "@rogieking/figui3/fig-layer.css";
-```
-
-`fig.js` registers the element. The standalone `fig-layer.js` entry can be
-used when Core is not otherwise loaded. Attrs: `open`, `visible`, `disabled`.
-Markup: child `.fig-layer-row` plus nested `fig-layer`. Events: `openchange`,
-`visibilitychange`.
+Core includes registration and styling in `fig.js` and `fig.css`.
+Standalone imports remain available as `fig-layer.js` and `fig-layer.css`.
+Attributes include `label`, `value`, `variant`, `open`, `visible`, `locked`, `actions`, `disabled`, `selected`, and `auto-select`.
+Use `leading` and `trailing` slots or a direct `.fig-layer-row`. Nest `fig-layer` children directly.
+Listen for `activate`, `change`, `openchange`, `visibilitychange`, and `lockchange`.
 
 ## Native elements
 

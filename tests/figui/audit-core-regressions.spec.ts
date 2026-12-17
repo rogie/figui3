@@ -1231,6 +1231,7 @@ test.describe("fig.js audit core regressions", () => {
       root.innerHTML = `
         <fig-layer id="layer" open="false">
           <div class="fig-layer-row">Layer</div>
+          <fig-layer label="Child"></fig-layer>
         </fig-layer>
       `;
       const frame = () => new Promise(requestAnimationFrame);

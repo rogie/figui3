@@ -23,6 +23,10 @@ function buildFigIconExampleMarkup(
 </div>`;
 }
 
+function layerIcon(type: string): string {
+  return `<fig-icon class="fig-layer-icon" name="${type.toLowerCase()}" size="small" role="img" aria-hidden="false" aria-label="${type}"></fig-icon>`;
+}
+
 function fillPickerShaderSlotMarkup(): string {
   return `<div slot="mode-shader" label="Shader" data-playground-ignore-controls="true" data-playground-show-source="true">
       <fig-content>
@@ -2667,22 +2671,102 @@ ${toolbeltSplitTool("settings", "settings", "Settings", [
     name: "Layer",
     group: "Core components",
     description:
-      "Layer row examples with treeitem semantics, expanded state, visibility state, and keyboard-toggleable chevrons.",
+      "Select a layer or expand a branch. Use Left and Right to collapse and expand, and Enter or Space to select.",
     examples: [
+      {
+        id: "default",
+        name: "Default",
+        title: "Layer",
+        description: "Use the lock and eye buttons to toggle a layer’s lock and visibility without changing selection.",
+        markup: `<div class="prop-panel" style="width: 240px; max-width: 100%" role="tree" aria-label="Artwork">
+  <fig-layer label="Cover" value="cover" open selected>
+    <fig-icon name="globe" size="small" slot="leading"></fig-icon>
+    <fig-layer label="Photo" value="photo"></fig-layer>
+    <fig-layer label="Caption" value="caption"></fig-layer>
+  </fig-layer>
+</div>`,
+      },
       {
         id: "with-icon",
         name: "With icon",
-        markup: `<div class="prop-panel">
-  <fig-layer open selected>
+        title: "Layers with icons",
+        description: "Explore long layer names at different depths. Hidden and locked layers are still selectable.",
+        markup: `<div class="prop-panel" style="width: 240px; max-width: 100%" role="tree" aria-label="Travel card layers">
+  <fig-layer value="card" variant="component" open>
     <div class="fig-layer-row">
-      <svg class="fig-layer-icon" width="16" height="16" viewBox="0 0 16 16" fill="none">
-        <rect x="4" y="4" width="8" height="8" rx="1" stroke="currentColor" stroke-width="1.25"></rect>
-      </svg>
-      <label>Rectangle</label>
+      ${layerIcon("Component")}
+      <label>Travel card</label>
     </div>
-    <fig-layer selected>
+    <fig-layer value="cover" open>
       <div class="fig-layer-row">
-        <label>Nested rectangle</label>
+        ${layerIcon("Group")}
+        <label>Cover</label>
+      </div>
+      <fig-layer value="photo" locked>
+        <div class="fig-layer-row">
+          ${layerIcon("Image")}
+          <label>Lake Como at sunset from the gardens of Villa Melzi</label>
+        </div>
+      </fig-layer>
+      <fig-layer value="gradient" visible="false">
+        <div class="fig-layer-row">
+          ${layerIcon("Rectangle")}
+          <label>Gradient overlay</label>
+        </div>
+      </fig-layer>
+    </fig-layer>
+    <fig-layer value="details" open>
+      <div class="fig-layer-row">
+        ${layerIcon("Frame")}
+        <label>Details</label>
+      </div>
+      <fig-layer value="title" selected>
+        <div class="fig-layer-row">
+          ${layerIcon("Text")}
+          <label>Lake Como</label>
+        </div>
+      </fig-layer>
+      <fig-layer value="location" open>
+        <div class="fig-layer-row">
+          ${layerIcon("Group")}
+          <label>Location</label>
+        </div>
+        <fig-layer value="pin">
+          <div class="fig-layer-row">
+            ${layerIcon("Vector")}
+            <label>Map pin</label>
+          </div>
+        </fig-layer>
+        <fig-layer value="region">
+          <div class="fig-layer-row">
+            ${layerIcon("Text")}
+            <label>Bellagio, Province of Como, Lombardy, Italy</label>
+          </div>
+        </fig-layer>
+      </fig-layer>
+    </fig-layer>
+    <fig-layer value="save" variant="component">
+      <div class="fig-layer-row">
+        ${layerIcon("Instance")}
+        <label>Save button</label>
+      </div>
+      <fig-layer value="heart">
+        <div class="fig-layer-row">
+          ${layerIcon("Vector")}
+          <label>Heart</label>
+        </div>
+      </fig-layer>
+      <fig-layer value="background">
+        <div class="fig-layer-row">
+          ${layerIcon("Ellipse")}
+          <label>Button background</label>
+        </div>
+      </fig-layer>
+    </fig-layer>
+    <fig-layer value="base" visible="false" locked>
+      <div class="fig-layer-row">
+        ${layerIcon("Rectangle")}
+        <label>Card background with a subtle paper texture</label>
       </div>
     </fig-layer>
   </fig-layer>
@@ -2691,12 +2775,12 @@ ${toolbeltSplitTool("settings", "settings", "Settings", [
       {
         id: "without-icon",
         name: "Without icon",
-        markup: `<div class="prop-panel">
-  <fig-layer>
+        markup: `<div class="prop-panel" style="width: 240px; max-width: 100%" role="tree" aria-label="Layers">
+  <fig-layer value="parent">
     <div class="fig-layer-row">
       <label>Layer with no icon</label>
     </div>
-    <fig-layer selected>
+    <fig-layer value="child" selected>
       <div class="fig-layer-row">
         <label>Nested layer with no icon</label>
       </div>

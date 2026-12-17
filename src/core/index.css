@@ -39,6 +39,7 @@ License: https://github.com/rogie/figui3/blob/main/LICENSE
 @import url("components/fig-switch.css");
 @import url("components/fig-header.css");
 @import url("components/fig-group.css");
+@import url("components/fig-layer.css");
 @import url("components/fig-footer.css");
 @import url("components/fig-content.css");
 @import url("utilities/native-layout.css");

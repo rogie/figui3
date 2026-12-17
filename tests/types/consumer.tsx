@@ -13,6 +13,16 @@ import {
 } from "@rogieking/figui3/propskit.js";
 import "@rogieking/figui3/react";
 
+const layer = document.createElement("fig-layer");
+layer.label = "Cover";
+layer.value = "cover";
+layer.variant = "component";
+layer.autoSelect = false;
+layer.addEventListener("activate", (event) => { layer.selected = event.detail.value === "cover"; });
+layer.addEventListener("change", (event) => { const selected: boolean = event.detail.selected; void selected; });
+const layerRow = <fig-layer label="Cover" variant="component" auto-select="false" locked visible={false} />;
+void layerRow;
+
 const slider = document.querySelector("fig-slider");
 if (slider) {
   slider.value = "50";

@@ -118,16 +118,10 @@ export default function Nav({
     showCopyTooltip("Prompt copied", promptCopyTooltipRef.current);
   }, [showCopyTooltip]);
 
-  const handleLayerClick = useCallback(
+  const handleLayerActivate = useCallback(
     (e: Event) => {
-      const target = e.target as HTMLElement;
-      if (target.closest(".fig-layer-chevron")) return;
-
-      const row = target.closest(".fig-layer-row");
-      if (!row) return;
-
-      const layer = row.parentElement as HTMLElement;
-      if (!layer?.tagName?.toLowerCase().includes("fig-layer")) return;
+      const layer = e.target;
+      if (!(layer instanceof HTMLElement) || !layer.matches("fig-layer[data-section]")) return;
 
       const sectionId = layer.dataset.section;
       const exampleId = layer.dataset.example;
@@ -150,9 +144,9 @@ export default function Nav({
   useEffect(() => {
     const el = navRef.current;
     if (!el) return;
-    el.addEventListener("click", handleLayerClick);
-    return () => el.removeEventListener("click", handleLayerClick);
-  }, [handleLayerClick]);
+    el.addEventListener("activate", handleLayerActivate);
+    return () => el.removeEventListener("activate", handleLayerActivate);
+  }, [handleLayerActivate]);
 
   useEffect(() => {
     const el = navRef.current;
@@ -309,6 +303,8 @@ export default function Nav({
               return (
                 <fig-layer
                   key={section.id}
+                  actions="false"
+                  auto-select="false"
                   data-section={section.id}
                   data-example={isSingleExample ? onlyExample.id : undefined}
                 >
@@ -319,6 +315,7 @@ export default function Nav({
                     section.examples.map((example) => (
                       <fig-layer
                         key={example.id}
+                        actions="false"
                         data-section={section.id}
                         data-example={example.id}
                       >

@@ -76,7 +76,10 @@ export default function EventView() {
       "remove",
       "add",
       "bind",
+      "activate",
       "openchange",
+      "visibilitychange",
+      "lockchange",
       "reset",
     ];
     for (const type of types) container.addEventListener(type, handler);

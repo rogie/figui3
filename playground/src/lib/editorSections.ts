@@ -6,7 +6,6 @@ export const EDITOR_SECTION_IDS = new Set([
   "reorder",
   "select",
   "fill-picker",
-  "layer",
   "toast",
 ]);
 

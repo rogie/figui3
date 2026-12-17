@@ -1,0 +1,6 @@
+<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="icon.16.boolean.union">
+<path id="Secondary" d="M9 7H12V12H7V9H4V4H9V7Z" fill="black" fill-opacity="0.3"/>
+<path id="Primary" d="M9 3C9.55228 3 10 3.44772 10 4V6H12C12.5523 6 13 6.44772 13 7V12C13 12.5523 12.5523 13 12 13H7C6.44772 13 6 12.5523 6 12V10H4C3.44772 10 3 9.55228 3 9V4C3 3.44772 3.44772 3 4 3H9ZM4 9H7V12H12V7H9V4H4V9Z" fill="black" fill-opacity="0.9"/>
+</g>
+</svg>

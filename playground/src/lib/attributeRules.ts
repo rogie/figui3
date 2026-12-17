@@ -1346,8 +1346,15 @@ export const controlAttributeRules: Record<string, AttributeRuleSet> = {
     },
   },
   "fig-layer": {
+    label: { label: "Label", type: "string" },
+    value: { label: "Value", type: "string" },
+    variant: { label: "Variant", type: "enum", options: ["default", "component"] },
     open: { label: "Open", type: "boolean", boolMode: "presence" },
-    visible: { label: "Visible", type: "boolean", boolMode: "string" },
+    selected: { label: "Selected", type: "boolean", boolMode: "presence" },
+    visible: { label: "Visible", type: "boolean", boolMode: "custom", defaultChecked: true, falseValue: "false" },
+    locked: { label: "Locked", type: "boolean", boolMode: "presence" },
+    actions: { label: "Actions", type: "boolean", boolMode: "custom", defaultChecked: true, falseValue: "false" },
+    "auto-select": { label: "Auto select", type: "boolean", boolMode: "custom", defaultChecked: true, falseValue: "false" },
     disabled: { label: "Disabled", type: "boolean", boolMode: "presence" },
   },
   "fig-tabs": {

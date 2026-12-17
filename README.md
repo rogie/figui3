@@ -44,13 +44,6 @@ import "@rogieking/figui3/fig.css";
 import "@rogieking/figui3/fig.js";
 ```
 
-`fig.js` registers `<fig-layer>` with the other core elements. Add its standalone
-stylesheet when you need the layer-list presentation:
-
-```js
-import "@rogieking/figui3/fig-layer.css";
-```
-
 Editor and experimental Lab components are distributed separately under
 PolyForm Shield by
 [`@rogieking/figui3-extended`](https://github.com/rogie/figui3-extended):
@@ -243,7 +236,7 @@ Editor and Lab entries below are cross-package references and require
 | [Separator](#separator) | `<fig-separator>` / `<fig-menu-separator>` | Visual divider with an optional label |
 | [Menu](#menu) | `<fig-menu>` | Triggered menu with keyboard navigation |
 | [Header](#header) | `<fig-header>` | Section header |
-| [Layer](#layer) | `<fig-layer>` | Core-registered collapsible layer list item; styled by `fig-layer.css` |
+| [Layer](#layer) | `<fig-layer>` | Selectable layer row with nested children |
 | [Preview](#preview) | `<fig-preview>` | Thin visual preview layer |
 | [Media](#media) | `<fig-media>` | Shared media host for image/video |
 | [Image](#image) | `<fig-image>` | Image display/upload |
@@ -1986,34 +1979,56 @@ A section header component.
 
 #### Layer
 
-`<fig-layer>` — [demo](https://rog.ie/propskit/#layer)
+`<fig-layer>` — [Default](https://rog.ie/propskit/#layer/default) · [With icon](https://rog.ie/propskit/#layer/with-icon) · [Without icon](https://rog.ie/propskit/#layer/without-icon)
 
-A collapsible layer list item with expand/collapse and visibility toggling. Supports nesting and exposes `role="treeitem"`, `aria-expanded`, `aria-hidden`, `aria-disabled`, and a keyboard-toggleable chevron button.
-`fig.js` already registers `fig-layer`. Import `fig-layer.css` to style it.
-The standalone `fig-layer.js` entry remains available when layer registration
-is needed without the rest of Core.
-
-| Attribute | Type | Default | Description |
-|---|---|---|---|
-| `open` | boolean | `false` | Whether children are expanded |
-| `visible` | boolean | `true` | Whether the layer is visible |
-
-**Events:** `openchange` (detail: `{ open }`), `visibilitychange` (detail: `{ visible }`).
+Nest layers directly. Put `role="tree"` and an accessible name on the containing panel.
+Core includes layer registration in `fig.js` and styles in `fig.css` and
+`components.css`. The standalone `fig-layer.js` and `fig-layer.css` imports remain available.
 
 ```html
-<fig-layer open="true">
-  <div class="fig-layer-row">
-    <span class="fig-layer-icon"></span>
-    <span class="fig-layer-name">Group 1</span>
-  </div>
-  <fig-layer>
-    <div class="fig-layer-row">
-      <span class="fig-layer-icon"></span>
-      <span class="fig-layer-name">Child 1</span>
-    </div>
+<div role="tree" aria-label="Layers">
+  <fig-layer label="Cover" value="cover" open>
+    <fig-icon slot="leading" name="globe" size="small"></fig-icon>
+    <fig-layer label="Photo" value="photo" selected></fig-layer>
+    <fig-layer label="Caption" value="caption"></fig-layer>
   </fig-layer>
-</fig-layer>
+</div>
 ```
+
+| Attribute | Property | Default | Behavior |
+|---|---|---|---|
+| `label` | `label` | `""` | Row text. A direct `.fig-layer-row` replaces the generated row and its slots. |
+| `value` | `value` | `""` | String identifier included in activation and selection events |
+| `variant` | `variant` | `"default"` | Set `"component"` on a main component or instance to color its label, icons, and chevron throughout the nested layer tree. |
+| `selected` | `selected` | `false` | Selects this row. An expanded selection shades descendants without changing their selection. |
+| `auto-select` | `autoSelect` | `true` | Set to `false` on a branch to let the app manage selection. Descendants inherit this setting unless overridden. |
+| `open` | `open` | `false` | Expands children |
+| `visible` | `visible` | `true` | Canvas visibility. Hidden objects stay selectable in the list. |
+| `locked` | `locked` | `false` | Reports lock state. Apps enforce editing restrictions. |
+| `actions` | `actions` | `true` | Show the built-in lock and visibility toggles on this row. Set `actions="false"` for navigation rows. |
+| `disabled` | `disabled` | `false` | Disables the row and its actions |
+
+Click, Enter and Space activate the focused layer. Automatic selection clears the previous
+automatic selection within the same outermost layer. Separate roots are independent.
+Use `auto-select="false"` and listen for `activate` to coordinate multiple roots.
+The chevron toggles expansion. Right expands or focuses the first enabled child.
+Left collapses or focuses the parent.
+
+Hover or focus a row to reveal its two `fig-button` icon toggles. The lock remains visible
+when locked and the closed eye remains visible when hidden. Click, Enter and Space toggle
+the corresponding state without changing selection or expansion. Supply a `trailing` slot
+or a custom row with `.fig-layer-actions` to replace both buttons.
+
+| Event | Detail | When |
+|---|---|---|
+| `activate` | `{ value }` | Every activation, including repeat clicks. Cancel with `preventDefault()` to skip selection. |
+| `change` | `{ value, selected: true }` | Once when activation selects a new layer. Programmatic selection is silent. |
+| `openchange` | `{ open }` | Expansion changes |
+| `visibilitychange` | `{ visible }` | Visibility changes |
+| `lockchange` | `{ locked }` | Lock state changes |
+
+Events bubble and cross shadow boundaries. Use `event.target` to identify the originating layer.
+Expansion, visibility and lock events also fire on programmatic state changes.
 
 ---
 

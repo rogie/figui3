@@ -799,24 +799,24 @@ dropdown fallback.
 
 - Attrs: `duration`, `direction`, `playing`
 
-## `fig-layer` (core registration, standalone styles)
+## `fig-layer`
 
-Registered by `fig.js`. Import `fig-layer.css` for layer-list styling.
-`fig-layer.js` remains available as a standalone registration entry.
+Core includes `fig-layer` in `fig.js` and `fig.css`. The standalone imports
+`fig-layer.js` and `fig-layer.css` remain available.
 
 ```tsx
-<fig-layer data-section="button" open>
-  <div className="fig-layer-row">
-    <label>Button</label>
-  </div>
-  <fig-layer data-section="button" data-example="primary">
-    <div className="fig-layer-row">
-      <label>Primary</label>
-    </div>
+<div role="tree" aria-label="Layers">
+  <fig-layer label="Cover" value="cover" open>
+    <fig-icon slot="leading" name="globe" size="small" />
+    <fig-layer label="Photo" value="photo" selected />
+    <fig-layer label="Caption" value="caption" />
   </fig-layer>
-</fig-layer>
+</div>
 ```
 
-- Attrs: `open`, `visible`, `disabled`, `selected`
-- Events: `openchange`, `visibilitychange`. Nested layers are React children; sync `selected` / `open` via attrs or `setAttribute` after render.
-- Clicks on `.fig-layer-chevron` toggle; row clicks are yours (delegate on a parent).
+- Use `label` with `leading` and `trailing` slots, or author a direct `.fig-layer-row` for custom content. Nest child layers directly.
+- Set `variant="component"` on a main component or instance. All nested layers inherit its component colors. Use a small `fig-icon` named `component` or `instance` in the leading slot.
+- Click, Enter and Space emit cancelable `activate` with `{ value }`. A new selection emits one `change` with `{ selected: true, value }`. Programmatic `selected` updates are silent.
+- Selection is scoped to one outermost layer. Set `auto-select="false"` on a root to control selection from your app. Chevron and trailing controls work independently.
+- Lock and visibility icon toggles work independently of selection. Set `actions="false"` to omit them, or provide custom trailing content to replace them.
+- `open`, `visible`, and `locked` emit `openchange`, `visibilitychange`, and `lockchange` when changed. Hidden and locked layers remain selectable. Use `disabled` to disable interaction.

@@ -100,8 +100,6 @@ const bootstrap = async () => {
   if (mode !== "sandbox") {
     await import("@rogieking/figui3/fig.css");
     await import("@rogieking/figui3/fig.js");
-    await import("@rogieking/figui3/fig-layer.css");
-    await import("@rogieking/figui3/fig-layer.js");
     if (
       localStorage.getItem("includeEditorControls") === "true" ||
       hashNeedsEditorControls
