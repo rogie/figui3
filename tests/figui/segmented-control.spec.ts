@@ -151,6 +151,22 @@ test("keyboard selection resolves mixed and moves focus to the chosen segment", 
   }
 });
 
+test("keyboard navigation leaves subsequent focus changes intact", async ({ page }) => {
+  const control = await mount(page, "mixed");
+  const focused = await control.evaluate(async (group) => {
+    const left = group.querySelector<HTMLElement>('fig-segment[value="left"]')!;
+    const outside = document.createElement("button");
+    group.after(outside);
+    left.focus();
+    left.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    const selected = document.activeElement?.getAttribute("value");
+    outside.focus();
+    await new Promise(requestAnimationFrame);
+    return [selected, document.activeElement === outside];
+  });
+  expect(focused).toEqual(["center", true]);
+});
+
 test("mixed state survives child mutations and reconnection", async ({ page }) => {
   const control = await mount(page, "mixed animated");
   await control.evaluate((element) => {

@@ -220,6 +220,7 @@ class FigOriginGrid extends HTMLElement {
           "fig-input-number",
           {
             name,
+            "aria-label": `${name.toUpperCase()} position`,
             value,
             step: "1",
             steppers: "false",

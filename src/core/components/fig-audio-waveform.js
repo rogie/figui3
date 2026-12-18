@@ -240,8 +240,9 @@ class FigAudioWaveform extends HTMLElement {
     if (!this.#svg || !this.#progressClipRect) return;
     const viewBox = this.#svg.viewBox.baseVal;
     const bounds = this.#svg.getBoundingClientRect();
-    const width = viewBox.width || Math.max(1, Math.round(bounds.width));
-    const height = viewBox.height || Math.max(1, Math.round(bounds.height));
+    // Firefox returns null until the first layout sets the viewBox.
+    const width = viewBox?.width || Math.max(1, Math.round(bounds.width));
+    const height = viewBox?.height || Math.max(1, Math.round(bounds.height));
     this.#progressClipRect.setAttribute("x", "0");
     this.#progressClipRect.setAttribute("y", "0");
     this.#progressClipRect.setAttribute("width", String(width * this.#progress()));

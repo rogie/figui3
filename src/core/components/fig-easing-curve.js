@@ -951,6 +951,7 @@ class FigEasingCurve extends HTMLElement {
           })
         : figCreateElement("fig-input-text", {
             className: "fig-easing-curve-value-input",
+            "aria-label": "Bézier coordinates",
             value: this.value,
             full: true,
           })

@@ -308,6 +308,7 @@ class Fig3DRotate extends HTMLElement {
         "fig-input-number",
         {
           name: axis,
+          "aria-label": `${axisLabels[axis]} rotation`,
           step: "1",
           precision: "1",
           value: axisValues[axis],

@@ -30,6 +30,25 @@ test("supports the published platform baseline", async ({ page }) => {
   });
 });
 
+test("audio waveform accepts progress before its first layout", async ({ page }) => {
+  const errors = collectPageErrors(page);
+  const widths = await page.locator("#fixture-root").evaluate(async (root) => {
+    root.innerHTML = `
+      <fig-audio controls></fig-audio>
+      <fig-audio-waveform style="width:200px"></fig-audio-waveform>
+    `;
+    const waveform = root.querySelector(":scope > fig-audio-waveform")!;
+    const clip = waveform.querySelector("clipPath rect")!;
+    waveform.setAttribute("progress", "0.25");
+    const initial = clip.getAttribute("width");
+    await new Promise(requestAnimationFrame);
+    waveform.setAttribute("progress", "0.75");
+    return [initial, clip.getAttribute("width")];
+  });
+  expect(errors.pageErrors).toEqual([]);
+  expect(widths).toEqual(["50", "150"]);
+});
+
 test("core controls register and emit rich input details", async ({ page }) => {
   const state = await page.evaluate(async () => {
     await Promise.all([

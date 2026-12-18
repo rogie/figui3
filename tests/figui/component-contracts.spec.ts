@@ -11434,7 +11434,9 @@ extendedDescribe("gradient popup availability", () => {
     const gradient = page.locator("#gradient");
     await gradient.locator("fig-swatch").click();
     const gradientPopup = page.getByRole("dialog", { name: "Edit gradient" });
-    await gradientPopup.getByRole("button", { name: "Open Color stop" }).nth(1).click();
+    const stop = gradientPopup.getByRole("button", { name: "Gradient stop 2" });
+    await expect(stop.locator("fig-color-tip fig-swatch")).toHaveAttribute("tabindex", "-1");
+    await stop.locator("fig-color-tip fig-swatch").click();
     const picker = page.getByRole("dialog", { name: "Color stop", exact: true });
     await expect(picker).toBeVisible();
     expect(
@@ -13686,6 +13688,98 @@ test.describe("remaining accessibility contracts", () => {
       outlineWidth: "1px",
       outlineOffset: "1px",
     });
+  });
+
+  test("gradient stop labels and keyboard navigation follow a crossover", async ({ page }) => {
+    await page.locator("#fixture-root").evaluate(root => {
+      const gradient = {
+        type: "linear", angle: 90,
+        stops: [0, 50, 100].map((position, i) => ({
+          color: ["#CC0000", "#00CC00", "#0000CC"][i], position, opacity: 100,
+        })),
+      };
+      root.innerHTML = `<fig-input-gradient edit="true" style="width:240px" value='${JSON.stringify({ type: "gradient", gradient })}'></fig-input-gradient>`;
+    });
+    const track = page.locator(".fig-input-gradient-track");
+    const stops = track.locator("fig-handle[data-stop-index]");
+    await expect(stops).toHaveCount(3);
+    const start = (await stops.first().boundingBox())!;
+    const bounds = (await track.boundingBox())!;
+    const y = start.y + start.height / 2;
+    await page.mouse.move(start.x + start.width / 2, y);
+    await page.mouse.down();
+    await page.mouse.move(bounds.x + bounds.width * 0.75, y, { steps: 6 });
+    await page.mouse.up();
+    await expect(stops.first()).toHaveAttribute("data-stop-index", "1");
+    await expect(stops.first()).toHaveAccessibleName("Gradient stop 2");
+    await stops.first().press("ArrowUp");
+    await expect(stops.nth(1)).toBeFocused();
+    await expect(stops.nth(1)).toHaveAccessibleName("Gradient stop 1");
+  });
+
+  for (const mode of ["handle", "tip"]) {
+    test(`fig-input-gradient lets Tab leave and Up/Down switch stops in ${mode} mode`, async ({ page }) => {
+      await page.locator("#fixture-root").evaluate((root, mode) => {
+        root.innerHTML = `<button id="before">Before</button><fig-input-gradient mode="${mode}" edit="true"></fig-input-gradient><button id="after">After</button>`;
+      }, mode);
+      const bar = page.locator("fig-input-gradient");
+      const stops = bar.locator("fig-handle[data-stop-index]");
+      await page.locator("#before").focus();
+      await page.keyboard.press("Tab");
+      await expect(stops.first()).toBeFocused();
+      await page.keyboard.press("ArrowDown");
+      await expect(stops.nth(1)).toBeFocused();
+      await page.keyboard.press("Tab");
+      await expect(page.locator("#after")).toBeFocused();
+      await page.keyboard.press("Shift+Tab");
+      await expect(stops.nth(1)).toBeFocused();
+      await page.keyboard.press("ArrowUp");
+      await expect(stops.first()).toBeFocused();
+      await page.keyboard.press("Shift+Tab");
+      await expect(page.locator("#before")).toBeFocused();
+      await bar.evaluate((el) => {
+        el.setAttribute("disabled", "");
+        el.removeAttribute("disabled");
+      });
+      await expect(bar.locator('fig-handle[tabindex="0"]')).toHaveCount(1);
+    });
+  }
+
+  test("axis and easing fields expose their purpose on the native inputs", async ({ page }) => {
+    await page.locator("#fixture-root").evaluate((root) => {
+      root.innerHTML = `
+        <fig-origin-grid fields></fig-origin-grid>
+        <fig-3d-rotate fields="rotateX,rotateY,rotateZ"></fig-3d-rotate>
+        <fig-easing-curve mode="bezier" edit text></fig-easing-curve>
+      `;
+    });
+    for (const axis of ["x", "y"]) {
+      await expect(page.locator(`fig-origin-grid fig-input-number[name="${axis}"] input`))
+        .toHaveAccessibleName(`${axis.toUpperCase()} position`);
+    }
+    for (const axis of ["X", "Y", "Z"]) {
+      await expect(page.locator(`fig-3d-rotate fig-input-number[name="rotate${axis}"] input`))
+        .toHaveAccessibleName(`${axis} rotation`);
+    }
+    await expect(page.locator("fig-easing-curve .fig-easing-curve-value-input input"))
+      .toHaveAccessibleName("Bézier coordinates");
+  });
+
+  test("fig-handle only measures its surface for pixel positions", async ({ page }) => {
+    const result = await page.locator("#fixture-root").evaluate((root) => {
+      root.innerHTML = '<div id="surface" style="width:100px;height:50px;position:relative"></div>';
+      const surface = root.querySelector("#surface")!;
+      const rect = surface.getBoundingClientRect.bind(surface);
+      let reads = 0;
+      surface.getBoundingClientRect = () => { reads++; return rect(); };
+      surface.innerHTML = '<fig-handle drag drag-surface="#surface" value="20% 50%"></fig-handle>';
+      const handle = surface.querySelector("fig-handle") as HTMLElement;
+      const percent = [handle.style.left, handle.style.top, reads];
+      handle.setAttribute("value", "150px 80px");
+      return { percent, pixel: [handle.style.left, handle.style.top, reads] };
+    });
+    expect(result.percent).toEqual(["20%", "50%", 0]);
+    expect(result.pixel).toEqual(["100px", "50px", 1]);
   });
 
   test("fig-input-gradient hides focus rings on tip handles", async ({

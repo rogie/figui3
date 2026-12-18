@@ -79,7 +79,10 @@ class FigColorTip extends HTMLElement {
       this.#swatchSelectedObserver = null;
     }
     if (!this.#swatch) return;
+    const gradientStop = this.closest("fig-handle[data-stop-index]");
     this.#swatchSelectedObserver = new MutationObserver(() => {
+      // Older fill pickers reset the inner trigger on each open and close.
+      if (gradientStop && this.#swatch.tabIndex >= 0) this.#swatch.tabIndex = -1;
       const swatchSelected =
         this.#swatch?.hasAttribute("selected") &&
         this.#swatch.getAttribute("selected") !== "false";
@@ -91,7 +94,7 @@ class FigColorTip extends HTMLElement {
     });
     this.#swatchSelectedObserver.observe(this.#swatch, {
       attributes: true,
-      attributeFilter: ["selected"],
+      attributeFilter: gradientStop ? ["selected", "tabindex"] : ["selected"],
     });
   }
 
@@ -156,6 +159,11 @@ class FigColorTip extends HTMLElement {
       this.replaceChildren(swatch);
     }
 
+    // A gradient stop owns keyboard activation for its tip.
+    if (this.closest("fig-handle[data-stop-index]")) {
+      this.setAttribute("aria-hidden", "true");
+      if (swatch.input) swatch.input.tabIndex = -1;
+    }
     this.#fillPicker = picker;
     this.#swatch = swatch;
     this.#fillPicker?.addEventListener("input", this.#boundHandleInput);

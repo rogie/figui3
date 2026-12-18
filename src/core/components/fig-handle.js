@@ -174,11 +174,13 @@ class FigHandle extends HTMLElement {
     if (!container) return;
 
     const { xToken, yToken } = this.#parseValue(str);
-    const rect = container.getBoundingClientRect();
-
-    const resolvePx = (token, containerDim) => {
+    // Percentage positions resolve in CSS. Only pixel values need clamping
+    // against the surface, so mounting a gradient need not measure each stop.
+    let rect;
+    const resolvePx = (token, dimension) => {
       if (token && typeof token === "object" && "px" in token) {
-        return Math.max(0, Math.min(containerDim, token.px));
+        rect ??= container.getBoundingClientRect();
+        return Math.max(0, Math.min(rect[dimension], token.px));
       }
       return null;
     };
@@ -191,14 +193,14 @@ class FigHandle extends HTMLElement {
     const axes = this.#axes;
     this.#syncPositionTranslate(axes);
     if (axes.x) {
-      const xPx = resolvePx(xToken, rect.width);
+      const xPx = resolvePx(xToken, "width");
       this.style.left =
         xPx === null
           ? resolveResponsive(xToken)
           : `${this.#roundCoordinate(xPx)}px`;
     }
     if (axes.y) {
-      const yPx = resolvePx(yToken, rect.height);
+      const yPx = resolvePx(yToken, "height");
       this.style.top =
         yPx === null
           ? resolveResponsive(yToken)

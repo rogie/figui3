@@ -262,9 +262,6 @@ class FigSegmentedControl extends HTMLElement {
     const next = segments[nextIndex];
     this.#selectSegment(next);
     next.focus();
-    requestAnimationFrame(() => {
-      if (this.contains(next)) next.focus();
-    });
   }
 
   #findSegmentByValue(value) {
