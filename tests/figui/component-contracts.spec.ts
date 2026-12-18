@@ -13765,6 +13765,33 @@ test.describe("remaining accessibility contracts", () => {
       .toHaveAccessibleName("Bézier coordinates");
   });
 
+  test("fig-handle initializes its tip and hit area once per connection", async ({ page }) => {
+    const root = page.locator("#fixture-root");
+    const handle = root.locator("fig-handle");
+    await root.evaluate((surface) => {
+      const stop = document.createElement("fig-handle");
+      stop.setAttribute("tip", "color");
+      stop.setAttribute("color", "#123456");
+      stop.setAttribute("hit-area", "4");
+      stop.setAttribute("value", "25% 50%");
+      stop.setAttribute("aria-label", "Stop");
+      if (stop.childElementCount) throw new Error("Built controls before mount");
+      surface.append(stop);
+    });
+    await expect(handle).toHaveAccessibleName("Stop");
+    await expect(handle.locator("fig-color-tip")).toHaveAttribute("value", "#123456");
+    await expect(handle.locator(".fig-handle-hit-area")).toHaveCount(1);
+    await handle.evaluate((stop) => {
+      const surface = stop.parentElement!;
+      stop.remove();
+      stop.setAttribute("color", "#ABCDEF");
+      stop.removeAttribute("hit-area");
+      surface.append(stop);
+    });
+    await expect(handle.locator("fig-color-tip")).toHaveAttribute("value", "#ABCDEF");
+    await expect(handle.locator(".fig-handle-hit-area")).toHaveCount(0);
+  });
+
   test("fig-handle only measures its surface for pixel positions", async ({ page }) => {
     const result = await page.locator("#fixture-root").evaluate((root) => {
       root.innerHTML = '<div id="surface" style="width:100px;height:50px;position:relative"></div>';

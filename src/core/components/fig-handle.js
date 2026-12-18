@@ -458,6 +458,9 @@ class FigHandle extends HTMLElement {
   }
 
   attributeChangedCallback(name, oldValue, value) {
+    // connectedCallback initializes drag, hit area, position, tip and ARIA once
+    // from the final attributes. Only the fill needs updating before mounting.
+    if (!this.isConnected && name !== "color") return;
     if (name === "color") {
       if (!value || value === "false" || value === "true") {
         this.style.removeProperty("--fill");
