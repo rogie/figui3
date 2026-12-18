@@ -3765,6 +3765,9 @@ extendedDescribe("fig-input-wheel", () => {
       await new Promise(requestAnimationFrame);
     });
 
+    // Scrub velocity and blur expiry depend on elapsed time between frames.
+    await page.clock.install({ time: 0 });
+    await page.clock.pauseAt(10_000);
     const wheel = page.locator("fig-input-wheel");
     await wheel.evaluate((element) => {
       (
@@ -3773,7 +3776,7 @@ extendedDescribe("fig-input-wheel", () => {
         }
       ).beginScrub({ clientX: 0 });
     });
-    await page.waitForTimeout(100);
+    await page.clock.runFor(100);
     await wheel.evaluate((element) => {
       (
         element as HTMLElement & {
@@ -3781,6 +3784,7 @@ extendedDescribe("fig-input-wheel", () => {
         }
       ).updateScrub(1);
     });
+    await page.clock.runFor(16);
     const slow = await wheel.evaluate((element) => ({
       active: element.hasAttribute("data-fig-input-wheel-fast"),
       filter: getComputedStyle(
@@ -3788,7 +3792,6 @@ extendedDescribe("fig-input-wheel", () => {
       ).filter,
     }));
 
-    await page.waitForTimeout(16);
     await wheel.evaluate((element) => {
       (
         element as HTMLElement & {
@@ -3796,6 +3799,7 @@ extendedDescribe("fig-input-wheel", () => {
         }
       ).updateScrub(121);
     });
+    await page.clock.runFor(16);
     const fast = await wheel.evaluate((element) => ({
       active: element.hasAttribute("data-fig-input-wheel-fast"),
       filter: getComputedStyle(
@@ -3803,13 +3807,10 @@ extendedDescribe("fig-input-wheel", () => {
       ).filter,
     }));
 
-    await page.waitForTimeout(220);
-    const settled = await wheel.evaluate((element) => ({
-      active: element.hasAttribute("data-fig-input-wheel-fast"),
-      filter: getComputedStyle(
-        element.querySelector(".fig-input-wheel-viewport")!,
-      ).filter,
-    }));
+    await page.clock.runFor(220);
+    await expect(wheel).not.toHaveAttribute("data-fig-input-wheel-fast");
+    // CSS transitions still run on the browser's real clock.
+    await expect(wheel.locator(".fig-input-wheel-viewport")).toHaveCSS("filter", "none");
     await wheel.evaluate((element) => {
       (
         element as HTMLElement & {
@@ -3822,8 +3823,6 @@ extendedDescribe("fig-input-wheel", () => {
     expect(slow.filter).toBe("none");
     expect(fast.active).toBe(true);
     expect(fast.filter).toBe("blur(2px)");
-    expect(settled.active).toBe(false);
-    expect(settled.filter).toBe("none");
   });
 
   test("wheel input honors shift and disabled blocks interaction", async ({
