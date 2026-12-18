@@ -15,7 +15,7 @@ import "@rogieking/figui3"
 - **Content** covers named slots and expected children. For a slot named `prepend`, add `slot="prepend"` to the child. Use `<dialog is="…">` for `fig-dialog`, `fig-popup` and `fig-toast`.
 - **Optional editors** such as the fill picker come from FigUI3 Extended. The entries here cover the elements registered by this repository, including compatibility names. PropsKit is a separate [configuration API](propskit.md).
 
-**Version note** — This reference follows the working tree. Number steppers now default to off. With 13.4.0, use `steppers="false"` to hide them. PropsKit's exact number control keeps its own `stepper` setting.
+**Upgrading to 13.5.0** — Add `steppers` to `fig-input-number` to keep the spin buttons visible. PropsKit's exact number control still shows them by default and accepts `stepper: false` to hide them.
 
 ## Index
 
@@ -789,6 +789,8 @@ Pass a JSON fill in the attribute or an object via `value`. `mode` restricts ava
 Edits a gradient and its ordered stops.
 
 `value` accepts a gradient fill. Stop `position` and `opacity` are percentages. `edit` defaults to inline editing. Use `false` for a preview or `picker` for an optional popup. `mode="tip"` keeps color tips above the track and `handle` uses handles. `size="large"` enlarges the track.
+
+Tab enters or leaves the gradient. Up and Down select adjacent stops in gradient order. Left and Right move the active stop. In tip mode, Enter or Space opens the color picker.
 
 - **Attributes**  `value`, `default`, `disabled`, `edit`, `mode`, `size`, `full`
 - **Properties**  `value`, `default`, `defaultValue`

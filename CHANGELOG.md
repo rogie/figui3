@@ -2,6 +2,25 @@
 
 All notable changes to this project will be documented in this file.
 
+## [13.5.0]
+
+### Added
+
+- Browse all 72 core components at `/components` in the playground. Search by tag, filter by category and open individual PropsKit examples.
+- Include the [component API reference](COMPONENTS.md) with descriptions, examples, attributes, properties and events.
+
+### Changed
+
+- `fig-input-number` hides spin buttons by default. Add `steppers` or `steppers="true"` to keep them visible. PropsKit's exact number control still shows them by default.
+- Use Tab to enter or leave a gradient and Up or Down to switch stops. Stop names and keyboard navigation follow the new order after a drag.
+
+### Fixed
+
+- Prevent `fig-segmented-control` from taking focus back after keyboard navigation.
+- Add accessible names to position, 3D rotation and Bézier inputs.
+- Build handle controls once per connection and skip drag surface measurements for percentage-based positions.
+- Use the waveform's rendered size when Firefox reports no SVG viewBox during initial playback setup.
+
 ## [13.4.0]
 
 ### Added
