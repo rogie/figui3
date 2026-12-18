@@ -2,6 +2,22 @@
 
 All notable changes to this project will be documented in this file.
 
+## [14.0.0]
+
+### Changed
+
+- **Breaking** — Core no longer registers the angle control or the legacy swatch alias. Use the separate angle component and replace legacy swatch markup with `<fig-swatch>`.
+- Keep Core examples in the playground and move editor integrations to FigUI3 Extended. Use `/components` to browse the gallery. The standalone `/tests` page has been retired.
+- Update the component reference and playground links to match the 70 Core registrations.
+
+### Fixed
+
+- Center dialogs by default, restore compact toast spacing and stack toasts above existing overlays.
+- Keep the 3D rotation cube at least 64 pixels wide and tall.
+- Preserve keyboard focus across segmented control updates and gradient stop edits. Keep stop labels and navigation in sync when stops cross.
+- Preserve initial origin grid values and avoid redundant layout measurements when positioning handles.
+- Run browser CI on Ubuntu 24.04 so Playwright can install all three browsers.
+
 ## [13.5.1]
 
 ### Added

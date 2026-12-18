@@ -39,7 +39,8 @@ jobs:
 
   components:
     name: ${{ matrix.browser }}
-    runs-on: ubuntu-latest
+    # The pinned Playwright version has no browser builds for Ubuntu 26.04.
+    runs-on: ubuntu-24.04
     needs: quality
     strategy:
       fail-fast: false
