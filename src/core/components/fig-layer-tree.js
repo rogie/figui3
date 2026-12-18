@@ -9,6 +9,12 @@ import { isLayerAction } from "./fig-layer.js";
 const actions = '[data-generated="layer-actions"]';
 const childLayers = (parent) => Array.from(parent.querySelectorAll(":scope > fig-layer"));
 
+function rowAtPoint(layer, x, y) {
+  const row = layer?.shadowRoot?.querySelector('[part="target"]')?.getBoundingClientRect();
+  if (!row || x < row.left || x >= row.right || y < row.top || y >= row.bottom) return null;
+  return row;
+}
+
 /** Coordinates row reordering and lock/visibility gestures within one tree. */
 class FigLayerTree extends HTMLElement {
   #drag;
@@ -124,7 +130,7 @@ class FigLayerTree extends HTMLElement {
     }
   }
 
-  #dropAt({ layer, y }, hit) {
+  #dropAt({ layer, x, y }, hit) {
     if (hit?.closest("fig-layer-tree") !== this) return null;
     if (hit === this) {
       // Empty space above or below the rows provides a way back to the root.
@@ -140,10 +146,23 @@ class FigLayerTree extends HTMLElement {
       }
       return null;
     }
+    // A layer's hit area can include descendants and overflowing content.
+    // Only its own row can supply a before/inside/after position.
     let target = hit.closest("fig-layer");
-    if (!target || target.disabled || layer.contains(target) || target.closest("fig-layer-tree") !== this)
+    let row = rowAtPoint(target, x, y);
+    if (!row) {
+      for (const element of this.getRootNode().elementsFromPoint(x, y)) {
+        if (element === this) break;
+        if (element.localName !== "fig-layer" || element === target) continue;
+        row = rowAtPoint(element, x, y);
+        if (row) {
+          target = element;
+          break;
+        }
+      }
+    }
+    if (!row || target.disabled || layer.contains(target) || target.closest("fig-layer-tree") !== this)
       return null;
-    const row = target.shadowRoot.querySelector('[part="target"]').getBoundingClientRect();
     const fraction = (y - row.top) / row.height;
     const inside = target.acceptChildren && fraction >= 0.25 && fraction <= 0.75;
     let position = inside ? "inside" : fraction < 0.5 ? "before" : "after";

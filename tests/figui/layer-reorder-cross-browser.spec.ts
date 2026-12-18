@@ -47,8 +47,12 @@ async function drag(page: Page, source: string, target: string, fraction = 0.5) 
 }
 
 async function moveToRow(page: Page, target: string, fraction = 0.5) {
-  const box = (await page.locator(`#${target} [part="target"]`).first().boundingBox())!;
-  await page.mouse.move(box.x + 100, box.y + box.height * fraction, { steps: 5 });
+  const box = await page.locator(`#${target}`).evaluate(layer => {
+    const row = layer.shadowRoot!.querySelector('[part="target"]')!;
+    const { x, y, height } = row.getBoundingClientRect();
+    return { x, y, height };
+  });
+  await page.mouse.move(box.x + 100, Math.round(box.y + box.height * fraction), { steps: 5 });
 }
 
 test("both sides of the gap under an open row insert before its first child", async ({ page }) => {
@@ -136,9 +140,11 @@ test("the insertion ring lines up with root and nested layer icons", async ({ pa
   await page.locator("#text").evaluate(el => {
     el.innerHTML = '<div class="fig-layer-row"><fig-icon class="fig-layer-icon" size="small" name="text"></fig-icon><label>Text</label></div>';
   });
-  for (const [id, fraction] of [["empty", 0.9], ["text", 0.1]] as const) {
+  for (const [id, fraction, position] of [["empty", 0.9, "after"], ["text", 0.1, "before"]] as const) {
     await drag(page, "item", id, fraction);
-    const { center, left } = await page.locator(`#${id}`).evaluate(el => {
+    const target = page.locator(`#${id}`);
+    await expect(target).toHaveAttribute("data-layer-drop", position);
+    const { center, left } = await target.evaluate(el => {
       const ring = getComputedStyle(el, "::after");
       const icon = el.querySelector('fig-icon[slot="leading"], .fig-layer-icon')!;
       return {
@@ -149,6 +155,7 @@ test("the insertion ring lines up with root and nested layer icons", async ({ pa
     expect(center).toBeCloseTo(left, 1);
     await page.keyboard.press("Escape");
     await page.mouse.up();
+    await expect(page.locator("[data-layer-dragging], [data-layer-drop]")).toHaveCount(0);
   }
 });
 
@@ -223,12 +230,18 @@ test("a leaf accepts sibling drops and can be made a parent dynamically", async 
 });
 
 test("cycles, disabled targets, other trees, no-ops and Escape leave the tree alone", async ({ page }) => {
-  for (const target of ["text", "disabled", "outside"]) {
-    await drag(page, "frame", target);
+  for (const [source, target, fraction] of [
+    ["frame", "text", 0.5],
+    ["frame", "disabled", 0.5],
+    ["frame", "outside", 0.5],
+    ["item", "empty", 0.1],
+  ] as const) {
+    await drag(page, source, target, fraction);
+    await expect(page.locator("[data-layer-drop]")).toHaveCount(0);
     await page.mouse.up();
+    expect(await order(page), `drop ${source} on ${target}`).toEqual(["frame", "item", "empty", "disabled"]);
+    expect(await moves(page)).toEqual([]);
   }
-  await drag(page, "item", "empty", 0.1);
-  await page.mouse.up();
   await drag(page, "item", "frame");
   await expect(page.locator("#frame")).toHaveAttribute("data-layer-drop", "inside");
   await page.keyboard.press("Escape");
@@ -236,6 +249,29 @@ test("cycles, disabled targets, other trees, no-ops and Escape leave the tree al
   await expect(page.locator("[data-layer-dragging], [data-layer-drop]")).toHaveCount(0);
   expect(await order(page)).toEqual(["frame", "item", "empty", "disabled"]);
   expect(await moves(page)).toEqual([]);
+});
+
+test("overflow from a sibling cannot mask a nested drop or redirect a disabled drop", async ({ page }) => {
+  await page.addStyleTag({ content: `
+    #item::before {
+      content: "";
+      position: absolute;
+      inset: 200% 0 auto;
+      height: 100%;
+      z-index: 2;
+      pointer-events: auto;
+    }
+  ` });
+  await drag(page, "frame", "disabled");
+  await page.mouse.up();
+  expect(await order(page)).toEqual(["frame", "item", "empty", "disabled"]);
+  expect(await moves(page)).toEqual([]);
+
+  await page.addStyleTag({ content: "#item::before { top: -100% }" });
+  await drag(page, "item", "text", 0.1);
+  await expect(page.locator("#text")).toHaveAttribute("data-layer-drop", "before");
+  await page.mouse.up();
+  expect(await order(page, "frame")).toEqual(["item", "text"]);
 });
 
 test("dropping below the rows moves a child to the end of the tree", async ({ page }) => {
