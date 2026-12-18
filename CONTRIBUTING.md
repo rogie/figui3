@@ -28,9 +28,16 @@ Feature requests are welcome! Please provide:
    cd figui3
    ```
 
-2. **Install dependencies**
+2. **Install the development tools and dependencies**
+
+   Use Bun 1.3.0 or newer and the Node.js version in `.tool-versions`.
+   With mise, run `mise install` in the repository root. CI also checks
+   the supported Node 22 and 24 releases.
+
    ```bash
-   bun install
+   npm ci
+   npm ci --prefix playground
+   npx playwright install
    ```
 
 3. **Start the development server**
@@ -41,14 +48,14 @@ Feature requests are welcome! Please provide:
 
 4. **Build for production**
    ```bash
-   bun build
+   npm run build
+   npm run build:playground
    ```
 
 5. **Run tests**
    ```bash
-   npm run test:components
+   npm test
    npm run test:perf
-   npm run test:all
    ```
    Component tests include accessibility, keyboard, focus, and axe smoke coverage. Performance tests use the dedicated Playwright performance config and budgets in `tests/figui/perf-budgets.ts`.
 

@@ -8,18 +8,33 @@ on:
 
 jobs:
   quality:
-    name: build and package
+    name: build and package (Node ${{ matrix.node || 'pinned' }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - node: 22.x
+          - node: 24.x
+          - pin: .tool-versions
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
-          node-version: 22
+          node-version: ${{ matrix.node }}
+          node-version-file: ${{ matrix.pin }}
+          check-latest: true
           cache: npm
-      - run: npm ci
+          cache-dependency-path: |
+            package-lock.json
+            playground/package-lock.json
+      - run: npm ci --engine-strict
+      - run: npm ci --prefix playground --engine-strict
       - run: npm run test:checks
+      - run: npm run test:unit
       - run: npm run build
+      - run: npm run build:playground
       - run: npm pack --dry-run --ignore-scripts
 
   components:
@@ -37,12 +52,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
-          node-version: 22
+          node-version-file: .tool-versions
           cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            playground/package-lock.json
       - run: npm ci
       - if: matrix.browser == 'chromium'
         run: npm ci --prefix playground
+      - run: npm run build
       - run: npx playwright install --with-deps ${{ matrix.browser }}
       - run: npx playwright test --project=${{ matrix.browser }}

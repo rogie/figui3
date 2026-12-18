@@ -2584,6 +2584,10 @@ const onChange = (e) => { console.log('Final:', e.detail); };
 
 ## Development
 
+The repository pins Node.js 26.15.1 in `.tool-versions`. With mise, run
+`mise install` from the repository root. Node 22.24.0+ and 24.24.0+ are also
+supported on their respective LTS lines. Builds require Bun 1.3.0 or newer.
+
 ```bash
 git clone https://github.com/rogie/figui3.git
 cd figui3
