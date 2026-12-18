@@ -95,24 +95,8 @@ class FigInputGradient extends HTMLElement {
     return this.getAttribute("mode") === "tip" ? "tip" : "handle";
   }
 
-  #firstStopHandle() {
-    if (!this.#track) return null;
-    return this.#track.querySelector(
-      "fig-handle:not(.fig-input-gradient-ghost):not([disabled])",
-    );
-  }
-
-  #activeStopHandle() {
-    if (!this.#track) return null;
-    const selected = this.#track.querySelector(
-      "fig-handle[selected]:not(.fig-input-gradient-ghost)",
-    );
-    if (selected) return selected;
-    const active = document.activeElement;
-    if (!(active instanceof Element) || !this.#track.contains(active)) {
-      return null;
-    }
-    return active.closest("fig-handle:not(.fig-input-gradient-ghost)");
+  #stopHandle(index) {
+    return this.#track?.querySelector(`fig-handle[data-stop-index="${index}"]`);
   }
 
   #activateStopHandle(handle) {
@@ -179,7 +163,6 @@ class FigInputGradient extends HTMLElement {
     this.addEventListener("click", this.#onPickerClick);
     this.removeEventListener("keydown", this.#onPickerKeyDown);
     this.addEventListener("keydown", this.#onPickerKeyDown);
-    if (this.#isEditable) document.addEventListener("keydown", this.#onKeyDown);
   }
 
   #renderPickerWhenAvailable() {
@@ -198,7 +181,6 @@ class FigInputGradient extends HTMLElement {
   }
 
   disconnectedCallback() {
-    document.removeEventListener("keydown", this.#onKeyDown);
     this.removeEventListener("click", this.#onPickerClick);
     this.removeEventListener("keydown", this.#onPickerKeyDown);
     this.#destroyPickerPopup();
@@ -219,49 +201,45 @@ class FigInputGradient extends HTMLElement {
   }
 
   #onKeyDown = (e) => {
-    const active = document.activeElement;
-    const activeIsInside = active instanceof Node && this.contains(active);
-    const selectedHandle = this.#track?.querySelector(
-      "fig-handle[selected]:not(.fig-input-gradient-ghost)",
-    );
-    const focusLostToBody =
-      !active ||
-      active === document.body ||
-      active === document.documentElement;
-    if (!activeIsInside && !(selectedHandle && focusLostToBody)) return;
-    const isTyping =
-      active &&
-      (active.tagName === "INPUT" ||
-        active.tagName === "TEXTAREA" ||
-        active.isContentEditable);
-    if (!this.#track) return;
+    const selected = e.target;
+    if (
+      e.defaultPrevented ||
+      selected !== document.activeElement ||
+      !selected.matches("fig-handle[data-stop-index]:not([disabled])") ||
+      figBooleanAttribute(this, "disabled")
+    ) return;
 
-    if (e.defaultPrevented) return;
-    if ((e.key === "ArrowUp" || e.key === "ArrowDown") && !isTyping) {
-      // Dragging can change stop order without moving the focused DOM node.
-      const handles = [
-        ...this.#track.querySelectorAll("fig-handle[data-stop-index]:not([disabled])"),
-      ].sort((a, b) => Number(a.dataset.stopIndex) - Number(b.dataset.stopIndex));
-      const index = handles.indexOf(active);
-      if (index < 0) return;
+    const idx = Number(selected.dataset.stopIndex);
+    const stop = this.#gradient.stops[idx];
+    if (!stop) return;
+
+    if (e.key === "Enter" || e.key === " ") {
+      const tip = selected.querySelector("fig-color-tip");
+      if (!tip) return;
       e.preventDefault();
-      const next = handles[index + (e.key === "ArrowDown" ? 1 : -1)];
-      if (next) this.#activateStopHandle(next);
+      if (e.repeat) return;
+      this.#activateStopHandle(selected);
+      const picker = tip.querySelector("fig-fill-picker");
+      if (picker) picker.open();
+      else tip.querySelector('input[type="color"]')?.click();
       return;
     }
 
-    if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && !isTyping) {
-      const selected = this.#activeStopHandle();
-      if (!selected) return;
-      const idx = parseInt(selected.dataset.stopIndex, 10);
-      if (isNaN(idx) || !this.#gradient.stops[idx]) return;
+    if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+      e.preventDefault();
+      const next = this.#stopHandle(idx + (e.key === "ArrowDown" ? 1 : -1));
+      if (next && !figBooleanAttribute(next, "disabled")) this.#activateStopHandle(next);
+      return;
+    }
+
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
       e.preventDefault();
       const delta =
         (e.key === "ArrowRight" ? 1 : -1) *
         (e.shiftKey ? FigInputGradient.SHIFT_SNAP : 1);
-      const stop = this.#gradient.stops[idx];
       stop.position = Math.max(0, Math.min(100, stop.position + delta));
       selected.setAttribute("value", `${stop.position}% 50%`);
+      this.#syncStopIndices();
       const tip = selected.closest("fig-tooltip");
       if (tip) {
         tip.text = `${Math.round(stop.position)}%`;
@@ -281,12 +259,7 @@ class FigInputGradient extends HTMLElement {
     }
 
     if (e.key !== "Delete" && e.key !== "Backspace") return;
-    if (isTyping) return;
     if (this.#gradient.stops.length <= 2) return;
-    const selected = this.#activeStopHandle();
-    if (!selected) return;
-    const idx = parseInt(selected.dataset.stopIndex, 10);
-    if (isNaN(idx) || !this.#gradient.stops[idx]) return;
     e.preventDefault();
     this.#gradient.stops.splice(idx, 1);
     this.#syncHandles();
@@ -294,10 +267,7 @@ class FigInputGradient extends HTMLElement {
     this.#emitInput();
     this.#emitChange();
     const nextIdx = Math.min(idx, this.#gradient.stops.length - 1);
-    const next = this.#track.querySelectorAll(
-      "fig-handle:not(.fig-input-gradient-ghost)",
-    )[nextIdx];
-    this.#activateStopHandle(next);
+    this.#activateStopHandle(this.#stopHandle(nextIdx));
   };
 
   #onPickerKeyDown = (e) => {
@@ -404,35 +374,27 @@ class FigInputGradient extends HTMLElement {
     else this.#swatch.removeAttribute("size");
   }
 
-  #createStopHandles() {
-    const disabled =
-      this.hasAttribute("disabled") && this.getAttribute("disabled") !== "false";
-    return this.#gradient.stops
-      .map(
-        (stop, i) =>
-          figCreateElement(
-            "fig-tooltip",
-            {
-              action: "manual",
-              text: `${Math.round(stop.position)}%`,
-            },
-            figCreateElement("fig-handle", {
-              drag: true,
-              "drag-axes": "x",
-              "drag-surface": ".fig-input-gradient-track",
-              type: "color",
-              tip: this.#stopHandleMode === "tip" ? "color" : null,
-              color: this.#stopColorCSS(stop),
-              value: `${stop.position}% 50%`,
-              "hit-area": "4",
-              "data-stop-index": i,
-              tabindex: !disabled && i === 0 ? "0" : "-1",
-              "aria-label": `Gradient stop ${i + 1}`,
-              "aria-keyshortcuts": "ArrowUp ArrowDown",
-              disabled,
-            }),
-          ),
-      );
+  #createStopHandle(stop, index) {
+    const disabled = figBooleanAttribute(this, "disabled");
+    const handle = figCreateElement("fig-handle", {
+      drag: true,
+      "drag-axes": "x",
+      "drag-surface": ".fig-input-gradient-track",
+      type: "color",
+      tip: this.#stopHandleMode === "tip" ? "color" : null,
+      color: this.#stopColorCSS(stop),
+      value: `${stop.position}% 50%`,
+      "hit-area": "4",
+      tabindex: !disabled && index === 0 ? "0" : "-1",
+      "aria-keyshortcuts": "ArrowUp ArrowDown",
+      disabled,
+    });
+    this.#setStopIndex(handle, index);
+    return figCreateElement(
+      "fig-tooltip",
+      { action: "manual", text: `${Math.round(stop.position)}%` },
+      handle,
+    );
   }
 
   #ghostHandle = null;
@@ -465,7 +427,7 @@ class FigInputGradient extends HTMLElement {
       ? figCreateElement(
           "div",
           { className: "fig-input-gradient-track" },
-          this.#createStopHandles(),
+          this.#gradient.stops.map((stop, i) => this.#createStopHandle(stop, i)),
         )
       : null;
     this.replaceChildren(...(track ? [swatch, track] : [swatch]));
@@ -476,7 +438,7 @@ class FigInputGradient extends HTMLElement {
       this.#setupGhostHandle();
       this.#setupEventListeners();
     }
-    this.#syncFocusTarget();
+    this.#syncDisabled();
   }
 
   #ensurePickerPopup() {
@@ -616,11 +578,7 @@ class FigInputGradient extends HTMLElement {
   }
 
   #setupGhostHandle() {
-    if (
-      !this.#track ||
-      (this.hasAttribute("disabled") && this.getAttribute("disabled") !== "false")
-    )
-      return;
+    if (!this.#track) return;
 
     const ghost = document.createElement("fig-handle");
     ghost.inert = true;
@@ -656,7 +614,7 @@ class FigInputGradient extends HTMLElement {
   }
 
   #onTrackEnter = () => {
-    if (this.#handleDragging) return;
+    if (this.#handleDragging || figBooleanAttribute(this, "disabled")) return;
     this.#showGhost();
   };
 
@@ -665,7 +623,7 @@ class FigInputGradient extends HTMLElement {
   };
 
   #onTrackMove = (e) => {
-    if (this.#handleDragging) {
+    if (this.#handleDragging || figBooleanAttribute(this, "disabled")) {
       this.#hideGhost();
       return;
     }
@@ -698,7 +656,7 @@ class FigInputGradient extends HTMLElement {
   }
 
   #onTrackDblClick = (e) => {
-    if (!this.#track) return;
+    if (!this.#track || figBooleanAttribute(this, "disabled")) return;
     if (!e.target.closest("fig-handle:not(.fig-input-gradient-ghost)")) return;
     this.#distributeStops();
     this.#track.querySelectorAll("fig-handle[selected]").forEach((h) => {
@@ -707,7 +665,7 @@ class FigInputGradient extends HTMLElement {
   };
 
   #onTrackClick = (e) => {
-    if (!this.#track) return;
+    if (!this.#track || figBooleanAttribute(this, "disabled")) return;
     if (this.#handleDragging) return;
     if (this.#addedOnPointerDown) {
       this.#addedOnPointerDown = false;
@@ -748,10 +706,7 @@ class FigInputGradient extends HTMLElement {
     this.#emitChange();
 
     requestAnimationFrame(() => {
-      const handles = this.#track.querySelectorAll(
-        "fig-handle:not(.fig-input-gradient-ghost)",
-      );
-      const newHandle = handles[newIndex];
+      const newHandle = this.#stopHandle(newIndex);
       if (newHandle) this.#activateStopHandle(newHandle);
     });
   };
@@ -763,8 +718,9 @@ class FigInputGradient extends HTMLElement {
     const stops = this.#gradient.stops;
     this.#track
       .querySelectorAll("fig-handle:not(.fig-input-gradient-ghost)")
-      .forEach((h, i) => {
-        if (i >= stops.length) return;
+      .forEach((h) => {
+        const i = Number(h.dataset.stopIndex);
+        if (!stops[i]) return;
         h.removeAttribute("value");
         h.setAttribute("value", `${stops[i].position}% 50%`);
       });
@@ -786,36 +742,33 @@ class FigInputGradient extends HTMLElement {
 
   #syncHandles() {
     if (!this.#track) return;
-    const handles = this.#track.querySelectorAll(
-      "fig-handle:not(.fig-input-gradient-ghost)",
-    );
+    const handles = [...this.#track.querySelectorAll("fig-handle[data-stop-index]")]
+      .sort((a, b) => Number(a.dataset.stopIndex) - Number(b.dataset.stopIndex));
     const stops = this.#gradient.stops;
+    const resized = handles.length !== stops.length;
 
-    if (handles.length !== stops.length) {
-      const ghost = this.#ghostHandle;
-      this.#track.replaceChildren(...this.#createStopHandles());
-      if (ghost) this.#track.appendChild(ghost);
-      this.#syncHandleMode();
+    // Keep the focused node connected when an external value adds or removes stops.
+    while (handles.length > stops.length) {
+      const last = handles.length - 1;
+      const index = last && handles[last] === document.activeElement ? last - 1 : last;
+      const [removed] = handles.splice(index, 1);
+      removed.closest("fig-tooltip").remove();
+    }
+    handles.forEach((handle, i) => {
+      const stop = stops[i];
+      this.#setStopIndex(handle, i);
+      handle.setAttribute("value", `${stop.position}% 50%`);
+      handle.setAttribute("color", this.#stopColorCSS(stop));
+      handle.closest("fig-tooltip").setAttribute("text", `${Math.round(stop.position)}%`);
+    });
+    if (resized) {
+      for (let i = handles.length; i < stops.length; i++) {
+        this.#track.insertBefore(this.#createStopHandle(stops[i], i), this.#ghostHandle);
+      }
+      this.#syncDisabled();
       this.#reobserveHandleColors();
       this.#scheduleRepositionHandles();
-      return;
     }
-
-    for (let i = 0; i < stops.length; i++) {
-      const h = handles[i];
-      const stop = stops[i];
-      this.#setStopIndex(h, i);
-      h.setAttribute("value", `${stop.position}% 50%`);
-      h.setAttribute("color", this.#stopColorCSS(stop));
-      if (this.#stopHandleMode === "tip") {
-        h.setAttribute("tip", "color");
-      } else {
-        h.removeAttribute("tip");
-      }
-      const tip = h.closest("fig-tooltip");
-      if (tip) tip.setAttribute("text", `${Math.round(stop.position)}%`);
-    }
-    this.#syncHandleMode();
   }
 
   #syncHandleMode() {
@@ -847,42 +800,16 @@ class FigInputGradient extends HTMLElement {
   }
 
   #syncStopIndices() {
-    if (!this.#track) return;
-    const handles = this.#track.querySelectorAll(
-      "fig-handle:not(.fig-input-gradient-ghost)",
-    );
+    // Keep each node attached to its stop, even for equal positions or colors.
     const stops = this.#gradient.stops;
-    const used = new Set();
-    handles.forEach((h) => {
-      const pos = Math.round(parseFloat(h.getAttribute("value")) || 0);
-      const color = (h.getAttribute("color") || "").toUpperCase();
-      let best = -1;
-      for (let i = 0; i < stops.length; i++) {
-        if (used.has(i)) continue;
-        if (
-          stops[i].position === pos &&
-          stops[i].color.toUpperCase() === color
-        ) {
-          best = i;
-          break;
-        }
-      }
-      if (best === -1) {
-        let minDist = Infinity;
-        for (let i = 0; i < stops.length; i++) {
-          if (used.has(i)) continue;
-          const d = Math.abs(stops[i].position - pos);
-          if (d < minDist) {
-            minDist = d;
-            best = i;
-          }
-        }
-      }
-      if (best !== -1) {
-        used.add(best);
-        this.#setStopIndex(h, best);
-      }
-    });
+    if (!stops.some((stop, i) => i > 0 && stop.position < stops[i - 1].position)) return;
+    const previous = [...stops];
+    stops.sort((a, b) => a.position - b.position);
+    const indices = new Map(stops.map((stop, index) => [stop, index]));
+    for (const handle of this.#track.querySelectorAll("fig-handle[data-stop-index]")) {
+      const stop = previous[Number(handle.dataset.stopIndex)];
+      this.#setStopIndex(handle, indices.get(stop));
+    }
   }
 
   #syncSwatch() {
@@ -896,18 +823,9 @@ class FigInputGradient extends HTMLElement {
 
     this.#track.setAttribute("role", "group");
     this.#track.setAttribute("aria-label", "Gradient stops");
-    this.#track.addEventListener("keydown", (event) => {
-      if (event.key !== "Enter" && event.key !== " ") return;
-      if (!event.target.matches("fig-handle[data-stop-index]:not([disabled])")) return;
-      const tip = event.target.querySelector("fig-color-tip");
-      if (!tip || event.defaultPrevented || event.repeat) return;
-      event.preventDefault();
-      const picker = tip.querySelector("fig-fill-picker");
-      if (picker) picker.open();
-      else tip.querySelector('input[type="color"]')?.click();
-    });
+    this.#track.addEventListener("keydown", this.#onKeyDown);
     this.#track.addEventListener("focusin", (event) => {
-      if (!event.target.matches("fig-handle[data-stop-index]")) return;
+      if (!event.target.matches("fig-handle[data-stop-index]:not([disabled])")) return;
       for (const handle of this.#track.querySelectorAll("fig-handle[data-stop-index]")) {
         handle.tabIndex = handle === event.target ? 0 : -1;
       }
@@ -943,10 +861,7 @@ class FigInputGradient extends HTMLElement {
       this.#emitInput();
       this.#hideGhost();
 
-      const handles = this.#track.querySelectorAll(
-        "fig-handle:not(.fig-input-gradient-ghost)",
-      );
-      const newHandle = handles[newIndex];
+      const newHandle = this.#stopHandle(newIndex);
       if (newHandle) {
         this.#activateStopHandle(newHandle);
         newHandle.dispatchEvent(
@@ -1066,7 +981,6 @@ class FigInputGradient extends HTMLElement {
       }
       this.#gradient.stops[idx].position = position;
       handle.style.left = `${(position / 100) * trackW}px`;
-      this.#gradient.stops.sort((a, b) => a.position - b.position);
       this.#syncStopIndices();
       this.#syncSwatch();
       this.#emitChange();
@@ -1183,7 +1097,7 @@ class FigInputGradient extends HTMLElement {
     )
       return;
     if (this.#isEditable) {
-      const firstHandle = this.#firstStopHandle();
+      const firstHandle = this.#stopHandle(0);
       if (firstHandle) {
         firstHandle.focus(options);
         return;
@@ -1215,14 +1129,10 @@ class FigInputGradient extends HTMLElement {
         if (this.#editMode !== "picker") this.#destroyPickerPopup();
         this.#render();
         this.#renderPickerWhenAvailable();
-        if (this.#isEditable) {
-          document.addEventListener("keydown", this.#onKeyDown);
-        } else {
-          document.removeEventListener("keydown", this.#onKeyDown);
-        }
         break;
       case "mode":
         this.#syncHandleMode();
+        if (figBooleanAttribute(this, "disabled")) this.#syncDisabled();
         break;
       case "size":
         this.#syncSwatchSize();
@@ -1239,11 +1149,14 @@ class FigInputGradient extends HTMLElement {
       else this.#swatch.removeAttribute("disabled");
     }
     if (this.#track) {
-      const current = this.#activeStopHandle() ?? this.#track.querySelector("[data-stop-index]");
+      if (disabled) this.#hideGhost();
+      const current = this.#track.querySelector("fig-handle[data-stop-index]:focus") ??
+        this.#track.querySelector("fig-handle[data-stop-index][selected]") ??
+        this.#stopHandle(0);
       for (const handle of this.#track.querySelectorAll("fig-handle")) {
         handle.tabIndex = !disabled && handle === current ? 0 : -1;
-        if (disabled) handle.setAttribute("disabled", "");
-        else handle.removeAttribute("disabled");
+        handle.toggleAttribute("disabled", disabled);
+        handle.querySelector("fig-color-tip")?.toggleAttribute("disabled", disabled);
       }
     }
   }

@@ -356,13 +356,6 @@ export const componentContracts: ComponentContract[] = [
     ],
   },
   {
-    tag: "fig-chit",
-    title: "Chit (legacy alias)",
-    group: "display",
-    markup: `<fig-chit background="#14AE5C"></fig-chit>`,
-    attributes: [{ name: "selected", attribute: "selected", value: "" }],
-  },
-  {
     tag: "fig-media",
     title: "Media",
     group: "media",
@@ -468,16 +461,6 @@ export const componentContracts: ComponentContract[] = [
     group: "data",
     markup: `<fig-3d-rotate value='{"x":0,"y":0}'></fig-3d-rotate>`,
     attributes: [{ name: "fields", attribute: "fields", value: "x,y" }],
-  },
-  {
-    tag: "fig-angle",
-    title: "Angle",
-    group: "data",
-    markup: `<fig-angle value="15"></fig-angle>`,
-    attributes: [
-      { name: "default", attribute: "default", value: "30" },
-      { name: "units", attribute: "units", value: "rad" },
-    ],
   },
   {
     tag: "fig-origin-grid",
@@ -649,147 +632,3 @@ export const componentContracts: ComponentContract[] = [
     attributes: [{ name: "ratio", attribute: "ratio", value: "1:1" }],
   },
 ];
-
-export const editorComponentContracts: ComponentContract[] = [
-  {
-    tag: "fig-select-option",
-    title: "Select Option",
-    group: "input",
-    markup: `<fig-select-option value="one">One</fig-select-option>`,
-    attributes: [{ name: "selected", attribute: "selected", value: "" }],
-  },
-  {
-    tag: "fig-select-options",
-    title: "Select Options",
-    group: "input",
-    markup: `<fig-select-options><fig-select-option value="one">One</fig-select-option></fig-select-options>`,
-  },
-  {
-    tag: "fig-select",
-    title: "Select",
-    group: "input",
-    markup: `<fig-select value="one"><fig-select-options><fig-select-option value="one">One</fig-select-option><fig-select-option value="two">Two</fig-select-option></fig-select-options></fig-select>`,
-    properties: [
-      {
-        name: "value property",
-        property: "value",
-        value: "two",
-        expected: "two",
-      },
-    ],
-  },
-  {
-    tag: "fig-fill-picker",
-    title: "Fill Picker",
-    group: "input",
-    markup: `<fig-fill-picker value="#0D99FF"></fig-fill-picker>`,
-    attributes: [{ name: "disabled", attribute: "disabled", value: "" }],
-  },
-  {
-    tag: "fig-palette-editor",
-    title: "Palette Editor",
-    group: "input",
-    markup: `<fig-palette-editor value='["#0D99FF","#14AE5C"]'></fig-palette-editor>`,
-    attributes: [{ name: "disabled", attribute: "disabled", value: "" }],
-  },
-  {
-    tag: "fig-interpolation-swatch",
-    title: "Interpolation Swatch",
-    group: "display",
-    markup: `<fig-interpolation-swatch></fig-interpolation-swatch>`,
-  },
-  {
-    tag: "fig-reorder",
-    title: "Reorder",
-    group: "layout",
-    markup: `<fig-reorder><div>One</div><div>Two</div></fig-reorder>`,
-    attributes: [{ name: "disabled", attribute: "disabled", value: "" }],
-  },
-  {
-    tag: "fig-popup-gradient",
-    title: "Gradient Popup",
-    group: "overlay",
-    kind: "customized-built-in",
-    selector: `dialog[is="fig-popup-gradient"]`,
-    markup: `<dialog is="fig-popup-gradient" value='{"type":"linear","angle":90,"stops":[{"position":0,"color":"#0D99FF","opacity":100},{"position":100,"color":"#9747FF","opacity":100}]}'></dialog>`,
-    attributes: [
-      {
-        name: "color space",
-        attribute: "color-space",
-        value: "display-p3",
-      },
-    ],
-  },
-  {
-    tag: "fig-gradient-editor",
-    title: "Gradient Editor",
-    group: "input",
-    markup: `<fig-gradient-editor value='{"type":"linear","angle":90,"stops":[{"position":0,"color":"#0D99FF","opacity":100},{"position":100,"color":"#9747FF","opacity":100}]}'></fig-gradient-editor>`,
-    attributes: [
-      {
-        name: "color space",
-        attribute: "color-space",
-        value: "display-p3",
-      },
-      { name: "disabled", attribute: "disabled", value: "" },
-    ],
-  },
-  {
-    tag: "fig-popup-easing",
-    title: "Easing Popup",
-    group: "overlay",
-    kind: "customized-built-in",
-    selector: `dialog[is="fig-popup-easing"]`,
-    markup: `<dialog is="fig-popup-easing" value="0.42, 0, 0.58, 1"></dialog>`,
-    attributes: [
-      { name: "value", attribute: "value", value: "0, 0, 1, 1" },
-      { name: "mode", attribute: "mode", value: "bezier" },
-    ],
-  },
-  {
-    tag: "fig-popup-palette",
-    title: "Palette Popup",
-    group: "overlay",
-    kind: "customized-built-in",
-    selector: `dialog[is="fig-popup-palette"]`,
-    markup: `<dialog is="fig-popup-palette" value='["#0D99FF","#14AE5C"]'></dialog>`,
-    attributes: [
-      { name: "value", attribute: "value", value: '["#FF7262","#9747FF"]' },
-      { name: "min", attribute: "min", value: "1" },
-      { name: "max", attribute: "max", value: "6" },
-    ],
-  },
-  {
-    tag: "fig-input-rotate",
-    title: "Input Rotate",
-    group: "input",
-    markup: `<fig-input-rotate x="10" y="20" z="30"></fig-input-rotate>`,
-    attributes: [
-      { name: "x", attribute: "x", value: "45" },
-      { name: "y", attribute: "y", value: "90" },
-      { name: "z", attribute: "z", value: "180" },
-      { name: "units", attribute: "units", value: "rad" },
-      { name: "open", attribute: "open", value: "" },
-    ],
-  },
-  {
-    tag: "fig-input-point",
-    title: "Input Point",
-    group: "input",
-    markup: `<fig-input-point x="12" y="24" units="%"></fig-input-point>`,
-    attributes: [
-      { name: "x", attribute: "x", value: "32" },
-      { name: "y", attribute: "y", value: "48" },
-      { name: "units", attribute: "units", value: "rem" },
-    ],
-  },
-];
-
-export const allComponentContracts = [
-  ...componentContracts,
-  ...editorComponentContracts,
-];
-
-export const componentGroups = Array.from(
-  new Set(allComponentContracts.map((contract) => contract.group)),
-);

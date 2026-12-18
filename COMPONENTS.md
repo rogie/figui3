@@ -1,6 +1,6 @@
 # FigUI3 component reference
 
-The [core bundle](BUNDLES.md) registers 72 components. Open `/components` on the playground server for a live grid or use the [index](#index) below. The examples use plain HTML. Replace sample media URLs with your own files.
+The [core bundle](BUNDLES.md) registers 70 components. Open `/components` on the playground server for a live grid or use the [index](#index) below. The examples use plain HTML. Replace sample media URLs with your own files.
 
 ```js
 import "@rogieking/figui3/fig.css"
@@ -13,7 +13,7 @@ import "@rogieking/figui3"
 - **Properties** are JavaScript accessors on the element. Read-only accessors are listed separately. The [DOM types](types/index.d.ts) and [React types](types/react.d.ts) cover typed usage.
 - **Events** describe the component's own notifications. Payloads are in `event.detail` unless a direct event field is named. Listen for `input` during editing and `change` on commit where both are supported. For controls with `resetToDefault()`, `isDefault` compares the current value to the reset target.
 - **Content** covers named slots and expected children. For a slot named `prepend`, add `slot="prepend"` to the child. Use `<dialog is="…">` for `fig-dialog`, `fig-popup` and `fig-toast`.
-- **Optional editors** such as the fill picker come from FigUI3 Extended. The entries here cover the elements registered by this repository, including compatibility names. PropsKit is a separate [configuration API](propskit.md).
+- **Optional editors** such as the fill picker come from FigUI3 Extended. The entries here cover the elements registered by this repository. PropsKit is a separate [configuration API](propskit.md).
 
 **Upgrading to 13.5.0** — Add `steppers` to `fig-input-number` to keep the spin buttons visible. PropsKit's exact number control still shows them by default and accepts `stepper: false` to hide them.
 
@@ -22,8 +22,8 @@ import "@rogieking/figui3"
 - **Buttons and inputs**  [`fig-button`](#fig-button) · [`fig-button-combo`](#fig-button-combo) · [`fig-button-play`](#fig-button-play) · [`fig-checkbox`](#fig-checkbox) · [`fig-combo-input`](#fig-combo-input) · [`fig-dropdown`](#fig-dropdown) · [`fig-input-combo`](#fig-input-combo) · [`fig-input-file`](#fig-input-file) · [`fig-input-number`](#fig-input-number) · [`fig-input-text`](#fig-input-text) · [`fig-radio`](#fig-radio) · [`fig-slider`](#fig-slider) · [`fig-split-input`](#fig-split-input) · [`fig-switch`](#fig-switch)
 - **Selection and navigation**  [`fig-choice`](#fig-choice) · [`fig-chooser`](#fig-chooser) · [`fig-options`](#fig-options) · [`fig-segment`](#fig-segment) · [`fig-segmented-control`](#fig-segmented-control) · [`fig-tab`](#fig-tab) · [`fig-tab-content`](#fig-tab-content) · [`fig-tabs`](#fig-tabs) · [`fig-toolbelt`](#fig-toolbelt) · [`fig-toolbelt-group`](#fig-toolbelt-group) · [`fig-toolbelt-item`](#fig-toolbelt-item)
 - **Layers and layout**  [`fig-content`](#fig-content) · [`fig-field`](#fig-field) · [`fig-footer`](#fig-footer) · [`fig-group`](#fig-group) · [`fig-header`](#fig-header) · [`fig-layer`](#fig-layer) · [`fig-layer-tree`](#fig-layer-tree) · [`fig-property`](#fig-property) · [`fig-separator`](#fig-separator) · [`fig-stack`](#fig-stack)
-- **Color and fills**  [`fig-chit`](#fig-chit) · [`fig-color-tip`](#fig-color-tip) · [`fig-input-color`](#fig-input-color) · [`fig-input-fill`](#fig-input-fill) · [`fig-input-gradient`](#fig-input-gradient) · [`fig-input-palette`](#fig-input-palette) · [`fig-swatch`](#fig-swatch)
-- **Geometry and motion**  [`fig-3d-rotate`](#fig-3d-rotate) · [`fig-angle`](#fig-angle) · [`fig-easing-curve`](#fig-easing-curve) · [`fig-handle`](#fig-handle) · [`fig-joystick`](#fig-joystick) · [`fig-origin-grid`](#fig-origin-grid)
+- **Color and fills**  [`fig-color-tip`](#fig-color-tip) · [`fig-input-color`](#fig-input-color) · [`fig-input-fill`](#fig-input-fill) · [`fig-input-gradient`](#fig-input-gradient) · [`fig-input-palette`](#fig-input-palette) · [`fig-swatch`](#fig-swatch)
+- **Geometry and motion**  [`fig-3d-rotate`](#fig-3d-rotate) · [`fig-easing-curve`](#fig-easing-curve) · [`fig-handle`](#fig-handle) · [`fig-joystick`](#fig-joystick) · [`fig-origin-grid`](#fig-origin-grid)
 - **Menus, dialogs and feedback**  [`fig-dialog`](#fig-dialog) · [`fig-menu`](#fig-menu) · [`fig-menu-item`](#fig-menu-item) · [`fig-menu-separator`](#fig-menu-separator) · [`fig-popup`](#fig-popup) · [`fig-shimmer`](#fig-shimmer) · [`fig-skeleton`](#fig-skeleton) · [`fig-spinner`](#fig-spinner) · [`fig-toast`](#fig-toast) · [`fig-tooltip`](#fig-tooltip)
 - **Inline text and icons**  [`fig-avatar`](#fig-avatar) · [`fig-badge`](#fig-badge) · [`fig-chip`](#fig-chip) · [`fig-icon`](#fig-icon) · [`fig-truncate`](#fig-truncate)
 - **Media and previews**  [`fig-audio`](#fig-audio) · [`fig-audio-waveform`](#fig-audio-waveform) · [`fig-card`](#fig-card) · [`fig-carousel`](#fig-carousel) · [`fig-image`](#fig-image) · [`fig-media`](#fig-media) · [`fig-media-controls`](#fig-media-controls) · [`fig-preview`](#fig-preview) · [`fig-video`](#fig-video)
@@ -715,23 +715,6 @@ Set `background` to a CSS paint and `alpha` to 0–1. Paint widths for `extra-sm
 
 [Source](src/core/components/fig-swatch.js) · [Styles](src/core/components/fig-swatch.css) · [Index](#index)
 
-### `fig-chit`
-
-Compatibility alias for [fig-swatch](#fig-swatch).
-
-Pass a CSS `background`, `alpha` from 0–1 and the same size and padding options as a swatch. Prefer `fig-swatch` for new code.
-
-- **Attributes**  `background`, `size`, `selected`, `disabled`, `alpha`, `aria-label`, `aria-labelledby`, `aria-describedby`, `padding`, `full`
-- **Properties**  `background`, `alpha`
-- **Methods**  `focus()`
-- **Events**  Solid paints forward the native color input’s events.
-
-```html
-<fig-chit background="#14AE5C" aria-label="Success"></fig-chit>
-```
-
-[Source](src/core/components/fig-chit.js) · [Styles](src/core/components/fig-swatch.css) · [Index](#index)
-
 ### `fig-color-tip`
 
 Shows a small color stop or an add/remove action above a track.
@@ -825,24 +808,6 @@ Use a JSON array of hex strings or `{ color, alpha }` objects. `min` and `max` d
 [Source](src/core/components/fig-input-palette.js) · [Styles](src/core/components/fig-input-palette.css) · [Index](#index)
 
 ## Geometry and motion
-
-### `fig-angle`
-
-Edits an angle using a dial, numeric field or both.
-
-`units` accepts `deg` (default), `°`, `rad`, `turn` or `grad`. Changing units converts the angle and bounds. `min` and `max` limit winding. `rotations` shows full turns. `dial="false"` hides the dial. Shift snaps to 15°. The class also offers `rotationIcon(angle, size)`.
-
-- **Attributes**  `value`, `default`, `precision`, `dial`, `min`, `max`, `step`, `units`, `rotations`, `disabled`, `aria-label`, `name`, `full`
-- **Properties**  `value`, `default`, `defaultValue`
-- **Read-only properties**  `isDefault`, `adjacent`, `opposite`
-- **Methods**  `focus()`, `resetToDefault()`
-- **Events**  `input` and `change` carry `{ value, angle, units }`.
-
-```html
-<fig-angle value="45" default="0" units="deg"></fig-angle>
-```
-
-[Source](src/core/components/fig-angle.js) · [Styles](src/core/components/fig-angle.css) · [Index](#index)
 
 ### `fig-3d-rotate`
 
@@ -1003,7 +968,7 @@ Use `label` for a section title and `sticky` to keep it visible. `direction` def
 
 Presents a native dialog with optional drag, resizing and a generated header.
 
-Use `title` for a generated heading, `modal` for modal behavior and `position` for placement. `drag` enables movement and `handle` scopes it to a CSS selector. `closedby` controls dismissal. Create it as a customized `dialog` element.
+Dialogs open in the center of the viewport by default. Use `position` to change placement, `title` for a generated heading and `modal` for modal behavior. `drag` enables movement and `handle` scopes it to a CSS selector. `closedby` controls dismissal. Create it as a customized `dialog` element.
 
 - **Attributes**  `modal`, `drag`, `position`, `handle`, `title`, `resizable`, `closedby`, `autoresize`, `aria-label`, `aria-labelledby`, `open`
 - **Properties**  `autoresize`
@@ -1060,7 +1025,7 @@ Add `open` to show. `duration` defaults to 5000 ms and zero disables automatic d
 <dialog is="fig-toast" duration="3000" dismiss open>Changes saved</dialog>
 ```
 
-[Source](src/core/components/fig-toast.js) · [Index](#index)
+[Source](src/core/components/fig-toast.js) · [Styles](src/core/components/fig-toast.css) · [Index](#index)
 
 ### `fig-tooltip`
 

@@ -1024,48 +1024,6 @@ export const controlAttributeRules: Record<string, AttributeRuleSet> = {
     drag: { label: "Drag", type: "boolean", boolMode: "string" },
     fields: { label: "Fields", type: "boolean", boolMode: "string" },
   },
-  "fig-angle": {
-    default: {
-      label: "Default",
-      type: "number",
-      min: -1080,
-      max: 1080,
-      step: 1,
-    },
-    min: { label: "Min", type: "number", min: -1080, max: 1080, step: 1 },
-    max: { label: "Max", type: "number", min: -1080, max: 1080, step: 1 },
-    precision: {
-      label: "Precision",
-      type: "number",
-      min: 0,
-      max: 6,
-      step: 1,
-    },
-    dial: {
-      label: "Dial",
-      type: "boolean",
-      boolMode: "string",
-      defaultChecked: true,
-    },
-    rotations: {
-      label: "Rotations",
-      type: "boolean",
-      boolMode: "presence",
-    },
-    units: {
-      label: "Units",
-      type: "enum",
-      options: ["deg", "rad", "turn", "grad"],
-    },
-    step: {
-      label: "Step",
-      type: "number",
-      min: 0.001,
-      max: 45,
-      step: 0.001,
-    },
-    disabled: { label: "Disabled", type: "boolean", boolMode: "presence" },
-  },
   "fig-joystick": {
     "aspect-ratio": aspectRatioRule,
     "axis-labels": { label: "Axis labels", type: "string" },

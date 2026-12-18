@@ -1801,7 +1801,7 @@ test.describe("fig-property", () => {
     const result = await page.evaluate(() => {
       const visibleContent = {
         color: "#row-color > .input-combo",
-        gradient: "#row-gradient :is(fig-swatch, fig-chit)",
+        gradient: "#row-gradient fig-swatch",
         palette: "#row-palette > .palette-colors-inline",
         point: "#row-point > fig-button .fig-input-point-value",
       };

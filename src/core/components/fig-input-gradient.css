@@ -78,8 +78,8 @@ fig-input-gradient {
     }
   }
 
-  & > :is(fig-swatch, fig-chit),
-  & > fig-fill-picker > :is(fig-swatch, fig-chit) {
+  & > fig-swatch,
+  & > fig-fill-picker > fig-swatch {
     --width: 100%;
     width: var(--width);
     --border-radius: var(--fig-input-gradient-swatch-border-radius);
@@ -96,7 +96,7 @@ fig-input-gradient {
       inset: 0;
     }
 
-    > :is(fig-swatch, fig-chit) {
+    > fig-swatch {
       --size: var(--fig-input-gradient-height);
     }
   }

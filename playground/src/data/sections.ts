@@ -529,25 +529,6 @@ export const legacyPropsKitSections: Section[] = [
     ],
   },
   {
-    id: "angle",
-    name: "Angle",
-    group: "Field controls",
-    description:
-      "An instrument-style angle dial with multi-unit values, continuous winding, and precise snapping.",
-    examples: [
-      {
-        id: "default",
-        name: "Default",
-        markup: `<div class="prop-panel">
-  <fig-field>
-    <label>Rotation</label>
-    <fig-angle value="15"></fig-angle>
-  </fig-field>
-</div>`,
-      },
-    ],
-  },
-  {
     id: "chooser",
     name: "Chooser",
     group: "Field controls",
@@ -837,17 +818,6 @@ export const legacyPropsKitSections: Section[] = [
     <fig-easing-curve value="0.42, 0, 0.58, 1" presets="false" text="false"></fig-easing-curve>
   </fig-field>
 </div>`,
-      },
-      {
-        id: "popup",
-        name: "Popup",
-        markup: `<fig-button id="easing-popup-anchor">Easing</fig-button>
-<dialog
-  is="fig-popup-easing"
-  anchor="#easing-popup-anchor"
-  value="0.42, 0, 0.58, 1"
-  open
-></dialog>`,
       },
     ],
   },
@@ -1201,16 +1171,6 @@ export const legacyPropsKitSections: Section[] = [
   <fig-field>
     <label>Palette</label>
     <fig-input-palette edit="false" value='["#94BD00","#83AD00","#1A632A","#003905"]' full></fig-input-palette>
-  </fig-field>
-</div>`,
-      },
-      {
-        id: "picker",
-        name: "Picker",
-        markup: `<div class="prop-panel">
-  <fig-field>
-    <label>Palette</label>
-    <fig-input-palette edit="picker" value='["#94BD00","#83AD00","#1A632A","#003905"]' full></fig-input-palette>
   </fig-field>
 </div>`,
       },
@@ -1661,11 +1621,11 @@ export const legacyPropsKitSections: Section[] = [
         </fig-field>
         <fig-field>
           <label>Gradient</label>
-          <fig-input-gradient edit="picker" value='{"type":"gradient","gradient":{"type":"linear","angle":90,"stops":[{"position":0,"color":"#7AEA66","opacity":100},{"position":67,"color":"#4700FF","opacity":53},{"position":100,"color":"#FF00BF","opacity":100}]}}'></fig-input-gradient>
+          <fig-input-gradient value='{"type":"gradient","gradient":{"type":"linear","angle":90,"stops":[{"position":0,"color":"#7AEA66","opacity":100},{"position":67,"color":"#4700FF","opacity":53},{"position":100,"color":"#FF00BF","opacity":100}]}}'></fig-input-gradient>
         </fig-field>
         <fig-field>
           <label>Palette</label>
-          <fig-input-palette edit="picker" value='["#0D99FF","#14AE5C","#FFCD29","#FF7262","#9747FF"]' full></fig-input-palette>
+          <fig-input-palette value='["#0D99FF","#14AE5C","#FFCD29","#FF7262","#9747FF"]' full></fig-input-palette>
         </fig-field>
       </fig-group>
       <fig-group name="Choices" collapsible open>

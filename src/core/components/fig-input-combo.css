@@ -14,7 +14,7 @@ License: https://github.com/rogie/figui3/blob/main/LICENSE
     color: var(--figma-color-text);
   }
 
-  & > *:not(fig-swatch):not(fig-chit) {
+  & > *:not(fig-swatch) {
     &:first-child:not(:last-child),
     &:first-child:not(:last-child) > * {
       border-top-right-radius: 0;

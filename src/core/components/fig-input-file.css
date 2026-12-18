@@ -109,7 +109,7 @@ fig-input-file {
     }
   }
 
-  :is(fig-swatch, fig-chit) {
+  fig-swatch {
     background-color: transparent;
   }
 

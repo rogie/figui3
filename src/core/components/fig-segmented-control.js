@@ -176,9 +176,9 @@ class FigSegmentedControl extends HTMLElement {
     const selected = this.mixed
       ? null
       : segments.find((segment) => figBooleanAttribute(segment, "selected"));
-    const tabStop = this.mixed
-      ? segments.find((segment) => !figBooleanAttribute(segment, "disabled"))
-      : selected;
+    const tabStop = selected && !figBooleanAttribute(selected, "disabled")
+      ? selected
+      : segments.find((segment) => !figBooleanAttribute(segment, "disabled"));
     segments.forEach((segment) => {
       const disabled = figBooleanAttribute(segment, "disabled");
       const isSelected = segment === selected;
@@ -223,9 +223,10 @@ class FigSegmentedControl extends HTMLElement {
     const segments = this.#availableSegments();
     if (!segments.length) return;
     const active = event.target.closest("fig-segment");
-    const currentIndex = this.mixed
+    if (active && !segments.includes(active)) return;
+    const currentIndex = active
       ? segments.indexOf(active)
-      : segments.findIndex((segment) => figBooleanAttribute(segment, "selected"));
+      : segments.indexOf(this.selectedSegment);
     let nextIndex = currentIndex >= 0 ? currentIndex : 0;
 
     switch (event.key) {
@@ -417,7 +418,7 @@ class FigSegmentedControl extends HTMLElement {
           mutation.target.tagName.toLowerCase() === "fig-segment" &&
           (mutation.attributeName === "value" ||
             mutation.attributeName === "selected" ||
-            (mutation.attributeName === "disabled" && this.mixed))
+            mutation.attributeName === "disabled")
         ) {
           shouldResync = true;
           break;

@@ -177,35 +177,20 @@ class FigHandle extends HTMLElement {
     // Percentage positions resolve in CSS. Only pixel values need clamping
     // against the surface, so mounting a gradient need not measure each stop.
     let rect;
-    const resolvePx = (token, dimension) => {
-      if (token && typeof token === "object" && "px" in token) {
-        rect ??= container.getBoundingClientRect();
-        return Math.max(0, Math.min(rect[dimension], token.px));
-      }
-      return null;
+    const position = (token, dimension) => {
+      if (token?.px === undefined) return `${this.#roundCoordinate(token ?? 0)}%`;
+      rect ??= container.getBoundingClientRect();
+      const px = Math.max(0, Math.min(rect[dimension], token.px));
+      return `${this.#roundCoordinate(px)}px`;
     };
 
-    const resolveResponsive = (token) => {
-      const pct = typeof token === "number" ? token : 0;
-      return `${this.#roundCoordinate(pct)}%`;
-    };
-
+    // Resolve both active axes before writing styles, including mixed units.
     const axes = this.#axes;
+    const left = axes.x && position(xToken, "width");
+    const top = axes.y && position(yToken, "height");
     this.#syncPositionTranslate(axes);
-    if (axes.x) {
-      const xPx = resolvePx(xToken, "width");
-      this.style.left =
-        xPx === null
-          ? resolveResponsive(xToken)
-          : `${this.#roundCoordinate(xPx)}px`;
-    }
-    if (axes.y) {
-      const yPx = resolvePx(yToken, "height");
-      this.style.top =
-        yPx === null
-          ? resolveResponsive(yToken)
-          : `${this.#roundCoordinate(yPx)}px`;
-    }
+    if (axes.x) this.style.left = left;
+    if (axes.y) this.style.top = top;
   }
 
   #syncPositionTranslate(axes = this.#axes) {
@@ -360,7 +345,8 @@ class FigHandle extends HTMLElement {
 
   #handleKeyDown = (e) => {
     this.removeAttribute("data-fig-pointer-focus");
-    if (e.defaultPrevented) return;
+    if (e.defaultPrevented || figBooleanAttribute(this, "disabled")) return;
+    if (this.hasAttribute("data-stop-index") && e.target !== this) return;
     if (
       e.target === this &&
       this.#dragEnabled &&

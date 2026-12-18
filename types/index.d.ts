@@ -338,7 +338,6 @@ export interface FigChipElement extends FigHTMLElement {
 
 export interface FigTagNameMap {
   "fig-3d-rotate": FigValueElement;
-  "fig-angle": FigValueElement;
   "fig-audio": FigMediaElement;
   "fig-audio-waveform": FigAudioWaveformElement;
   "fig-avatar": FigHTMLElement;
@@ -350,7 +349,6 @@ export interface FigTagNameMap {
   "fig-card": FigHTMLElement;
   "fig-carousel": FigCarouselElement;
   "fig-checkbox": FigCheckedElement;
-  "fig-chit": FigHTMLElement;
   "fig-choice": FigValueElement;
   "fig-chooser": FigValueElement;
   "fig-color-tip": FigValueElement<unknown, FigColorDetail>;

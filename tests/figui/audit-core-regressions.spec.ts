@@ -138,6 +138,97 @@ test.describe("fig.js audit core regressions", () => {
     });
   });
 
+  for (const method of ["showModal", "show"] as const) {
+    test(`fig-dialog ${method} centers by default and respects explicit placement`, async ({ page }) => {
+      const dialog = page.locator("#fixture-root dialog");
+      await page.evaluate(async (method) => {
+        const root = document.querySelector("#fixture-root")!;
+        root.innerHTML = '<dialog is="fig-dialog" title="Rename layer">Cover</dialog>';
+        await new Promise(requestAnimationFrame);
+        root.querySelector("dialog")![method]();
+      }, method);
+
+      const isCentered = () => dialog.evaluate((el) => {
+        const rect = el.getBoundingClientRect();
+        return Math.abs(rect.left + rect.width / 2 - innerWidth / 2) < 1 &&
+          Math.abs(rect.top + rect.height / 2 - innerHeight / 2) < 1;
+      });
+      await expect.poll(isCentered).toBe(true);
+      await dialog.evaluate((el) => el.setAttribute("position", "top left"));
+      expect(await dialog.boundingBox()).toMatchObject({ x: 16, y: 16 });
+      await dialog.evaluate((el) => el.removeAttribute("position"));
+      await expect.poll(isCentered).toBe(true);
+    });
+  }
+
+  test("fig-toast fits short messages and keeps controls in one row", async ({ page }) => {
+    await page.locator("#fixture-root").evaluate((root) => {
+      root.innerHTML = '<dialog is="fig-toast" duration="0" open>Saved</dialog>';
+    });
+    const toast = page.locator('dialog[is="fig-toast"]');
+    await expect(toast).toHaveCSS("height", "40px");
+    expect((await toast.boundingBox())!.width).toBeLessThan(100);
+
+    await toast.evaluate((el) => {
+      el.setAttribute("icon", "check");
+      el.setAttribute("dismiss", "");
+    });
+    await expect(toast).toHaveCSS("flex-direction", "row");
+    await expect(toast).toHaveCSS("height", "40px");
+    await expect(toast.locator("fig-button")).toBeVisible();
+
+    await page.setViewportSize({ width: 320, height: 480 });
+    await toast.evaluate((el) => {
+      el.querySelector("fig-icon")!.after("A long notification that wraps across several lines. ".repeat(3));
+    });
+    const wrapped = await toast.boundingBox();
+    expect(wrapped!.height).toBeGreaterThan(40);
+    expect(wrapped!.width).toBeLessThan(320);
+    expect(await toast.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  });
+
+  test("fig-toast keeps compact spacing around leading and trailing controls", async ({ page }) => {
+    const gaps = await page.locator("#fixture-root").evaluate((root) => {
+      root.innerHTML = `
+        <dialog is="fig-toast" duration="0" open><fig-spinner></fig-spinner><span>Processing…</span></dialog>
+        <dialog is="fig-toast" duration="0" open icon="warning" dismiss><strong>Failed</strong><fig-button>Retry</fig-button></dialog>
+      `;
+      return Array.from(root.querySelectorAll("dialog"), (toast) => {
+        const children = Array.from(toast.children) as HTMLElement[];
+        // Use layout positions so the spinner's rotation doesn't affect the gap.
+        return children.slice(1).map((child, i) =>
+          child.offsetLeft - children[i].offsetLeft - children[i].offsetWidth
+        );
+      });
+    });
+    expect(gaps).toEqual([[4], [4, 12, 12, 8]]);
+  });
+
+  test("fig-toast stacks above existing overlays on every open", async ({ page }) => {
+    await page.evaluate(() => {
+      document.querySelector("#fixture-root")!.innerHTML = `
+        <dialog is="fig-toast" duration="0">Saved</dialog>
+        <dialog is="fig-dialog" position="bottom center" style="width: 320px; height: 150px">Panel</dialog>
+      `;
+    });
+    const panel = page.locator('dialog[is="fig-dialog"]');
+    const toast = page.locator('dialog[is="fig-toast"]');
+    for (let i = 0; i < 2; i++) {
+      await panel.evaluate((el: HTMLDialogElement) => el.show());
+      await toast.evaluate((el) => el.setAttribute("open", ""));
+      const panelZ = await panel.evaluate((el) => Number(getComputedStyle(el).zIndex));
+      const toastZ = await toast.evaluate((el) => Number(getComputedStyle(el).zIndex));
+      expect(toastZ).toBeGreaterThan(panelZ);
+      expect(await toast.evaluate((el) => {
+        const { x, y, width, height } = el.getBoundingClientRect();
+        return el.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+      })).toBe(true);
+      await toast.evaluate((el) => el.removeAttribute("open"));
+      expect(await toast.evaluate((el) => el.style.zIndex)).toBe("");
+      await panel.evaluate((el: HTMLDialogElement) => el.close());
+    }
+  });
+
   test("hover tooltip opens on focus and preserves authored descriptions", async ({
     page,
   }) => {

@@ -1,0 +1,31 @@
+/*
+MIT License
+Copyright (c) 2026 Rogie King
+License: https://github.com/rogie/figui3/blob/main/LICENSE
+*/
+dialog[is="fig-toast"] {
+  width: fit-content;
+  min-width: 0;
+  min-height: var(--spacer-6);
+  padding: var(--spacer-2) var(--spacer-3);
+  gap: var(--spacer-2-5);
+  align-items: center;
+  overflow-wrap: anywhere;
+
+  &[open]:not([open="false"]) {
+    flex-direction: row;
+  }
+
+  > p {
+    margin: 0;
+  }
+
+  > :is(fig-icon, fig-spinner):first-child {
+    margin-inline: calc(-1 * var(--spacer-2));
+  }
+
+  > fig-button:last-child {
+    margin-inline-start: calc(-1 * var(--spacer-1));
+    margin-inline-end: calc(-1 * var(--spacer-2));
+  }
+}

@@ -20,22 +20,10 @@ const INPUT_SECTION_ORDER = [
   "chooser",
   "palette",
   "gradient",
-  "angle",
   "origin-grid",
   "joystick",
   "3d-rotate",
   "easing",
-] as const;
-
-const EDITOR_SECTION_ORDER = [
-  "fill-picker",
-  "input-point",
-  "palette-editor",
-  "gradient-editor",
-  "property",
-  "reorder",
-  "select",
-  "toast",
 ] as const;
 
 const GETTING_STARTED_SECTION_ORDER = [
@@ -80,9 +68,6 @@ const colorExampleRank = new Map([
 const inputSectionRank = new Map<string, number>(
   INPUT_SECTION_ORDER.map((id, index) => [id, index]),
 );
-const editorSectionRank = new Map<string, number>(
-  EDITOR_SECTION_ORDER.map((id, index) => [id, index]),
-);
 
 function compareNames(a: string, b: string): number {
   return a.localeCompare(b, undefined, { sensitivity: "base" });
@@ -103,11 +88,6 @@ function compareSections(
   if (group === "Inputs") {
     const aRank = inputSectionRank.get(a.id) ?? Number.MAX_SAFE_INTEGER;
     const bRank = inputSectionRank.get(b.id) ?? Number.MAX_SAFE_INTEGER;
-    if (aRank !== bRank) return aRank - bRank;
-  }
-  if (group === "Editor components") {
-    const aRank = editorSectionRank.get(a.id) ?? Number.MAX_SAFE_INTEGER;
-    const bRank = editorSectionRank.get(b.id) ?? Number.MAX_SAFE_INTEGER;
     if (aRank !== bRank) return aRank - bRank;
   }
   if (group === "Core components" && (a.id === "badge" || b.id === "badge")) {
@@ -165,12 +145,6 @@ function sortExamples(section: Section): Section {
         if (aIsCustomAccepts !== bIsCustomAccepts) {
           return aIsCustomAccepts ? 1 : -1;
         }
-      }
-      if (section.id === "toolbelt") {
-        const rank = (id: string) =>
-          id === "default" ? 0 : id === "large" ? 1 : 2;
-        const rankDifference = rank(a.id) - rank(b.id);
-        if (rankDifference !== 0) return rankDifference;
       }
       return compareExampleNames(a.name, b.name);
     }),

@@ -147,24 +147,72 @@ test("keyboard selection resolves mixed and moves focus to the chosen segment", 
     expectedEvents.push(["input", value, false], ["change", value, false]);
     expect(await readState(control)).toMatchObject({
       mixed: false, value, selected: value, tabStops: [value], events: expectedEvents,
+      checked: ["left", "center", "right"].map(name => String(name === value)),
     });
   }
 });
 
-test("keyboard navigation leaves subsequent focus changes intact", async ({ page }) => {
-  const control = await mount(page, "mixed");
-  const focused = await control.evaluate(async (group) => {
-    const left = group.querySelector<HTMLElement>('fig-segment[value="left"]')!;
-    const outside = document.createElement("button");
-    group.after(outside);
-    left.focus();
-    left.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
-    const selected = document.activeElement?.getAttribute("value");
-    outside.focus();
-    await new Promise(requestAnimationFrame);
-    return [selected, document.activeElement === outside];
+for (const initial of ["mixed", 'value="left"']) {
+  test(`keyboard navigation preserves subsequent focus in the same frame (${initial})`, async ({ page }) => {
+    const control = await mount(page, initial);
+    const focused = await control.evaluate(async group => {
+      const left = group.querySelector<HTMLElement>('fig-segment[value="left"]')!;
+      const outside = document.createElement("button");
+      group.after(outside);
+      left.focus();
+      const move = (key: string) => {
+        document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", {
+          key, bubbles: true, cancelable: true,
+        }));
+        return document.activeElement?.getAttribute("value");
+      };
+      const first = move("ArrowRight");
+      const second = move("End");
+      outside.focus();
+      await new Promise(requestAnimationFrame);
+      return [first, second, document.activeElement === outside];
+    });
+    expect(focused).toEqual(["center", "right", true]);
+    expect(await readState(control)).toMatchObject({
+      mixed: false, value: "right", selected: "right", tabStops: ["right"],
+      checked: ["false", "false", "true"],
+      events: [
+        ["input", "center", false], ["change", "center", false],
+        ["input", "right", false], ["change", "right", false],
+      ],
+    });
   });
-  expect(focused).toEqual(["center", true]);
+}
+
+test("ordinary keyboard selection skips disabled segments and commits once", async ({ page }) => {
+  const control = await mount(page, 'value="left"', segments.replace('value="center"', 'value="center" disabled'));
+  const left = control.getByRole("radio", { name: "Left" });
+  const right = control.getByRole("radio", { name: "Right" });
+  await left.focus();
+  const events: unknown[][] = [];
+  for (const [key, value] of [
+    ["ArrowRight", "right"], ["ArrowDown", "left"], ["ArrowLeft", "right"],
+    ["ArrowUp", "left"], ["End", "right"], ["Home", "left"],
+    ["Enter", "right"], ["Space", "left"],
+  ]) {
+    const target = value === "left" ? left : right;
+    if (key === "Enter" || key === "Space") await target.focus();
+    await page.keyboard.press(key);
+    await expect(target).toBeFocused();
+    events.push(["input", value, false], ["change", value, false]);
+    expect(await readState(control)).toMatchObject({
+      value, selected: value, tabStops: [value], events,
+      checked: ["left", "center", "right"].map(name => String(name === value)),
+    });
+  }
+  await page.keyboard.press("Space");
+  await left.evaluate(segment => segment.setAttribute("disabled", ""));
+  await expect.poll(() => readState(control)).toMatchObject({ tabStops: ["right"], events });
+  await left.focus();
+  await page.keyboard.press("ArrowRight");
+  expect(await readState(control)).toMatchObject({ selected: "left", tabStops: ["right"], events });
+  await left.evaluate(segment => segment.removeAttribute("disabled"));
+  await expect.poll(() => readState(control)).toMatchObject({ tabStops: ["left"], events });
 });
 
 test("mixed state survives child mutations and reconnection", async ({ page }) => {
@@ -196,7 +244,9 @@ test("disabled segments and controls ignore activation and keep valid tab stops"
   await expectMixed(control, []);
   const center = control.getByRole("radio", { name: "Center" });
   await center.focus();
-  await page.keyboard.press("Enter");
+  for (const key of ["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp", "Home", "End", "Space", "Enter"]) {
+    await page.keyboard.press(key);
+  }
   await center.click({ force: true });
   await expectMixed(control, []);
 

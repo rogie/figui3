@@ -27,7 +27,6 @@ interface Props {
 const COLLAPSED_GROUPS = new Set([
   "Utilities",
   "Native elements",
-  "Editor components",
   "Dialog examples",
 ]);
 

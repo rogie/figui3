@@ -30,36 +30,52 @@ test("supports the published platform baseline", async ({ page }) => {
   });
 });
 
-for (const tag of ["fig-swatch", "fig-chit"]) {
-  test(`${tag} tiles its paint and restores no-repeat when cleared`, async ({ page }) => {
-    const states = await page.locator("#fixture-root").evaluate((root, tag) => {
-      const swatch = document.createElement(tag);
-      swatch.setAttribute("background", "linear-gradient(red, blue)");
-      root.append(swatch);
-      const paint = () => {
-        const style = getComputedStyle(swatch, "::before");
-        return {
-          repeat: style.backgroundRepeat,
-          size: style.backgroundSize,
-          position: style.backgroundPosition,
-        };
-      };
-
-      const initial = paint();
-      swatch.style.setProperty("--swatch-bg-size", "50% 50%");
-      swatch.style.setProperty("--swatch-bg-position", "left top");
-      swatch.style.setProperty("--swatch-bg-repeat", "repeat");
-      const tiled = paint();
-      swatch.style.removeProperty("--swatch-bg-repeat");
-      return { initial, tiled, cleared: paint() };
-    }, tag);
-
-    expect(states.initial).toEqual({ repeat: "no-repeat", size: "cover", position: "50% 50%" });
-    const tile = { size: "50% 50%", position: "0% 0%" };
-    expect(states.tiled).toEqual({ ...tile, repeat: "repeat" });
-    expect(states.cleared).toEqual({ ...tile, repeat: "no-repeat" });
+test("fig-3d-rotate keeps a centered 64px minimum cube and scales up", async ({ page }) => {
+  await page.locator("#fixture-root").evaluate((root) => {
+    root.innerHTML = '<fig-3d-rotate style="width: 104px"></fig-3d-rotate>';
   });
-}
+  const rotate = page.locator("fig-3d-rotate");
+  const cube = rotate.locator(".fig-3d-rotate-cube");
+  const preview = await rotate.locator(".fig-3d-rotate-container").boundingBox();
+  const small = await cube.boundingBox();
+  expect(small).toMatchObject({ width: 64, height: 64 });
+  expect(small!.x + 32).toBeCloseTo(preview!.x + preview!.width / 2);
+  expect(small!.y + 32).toBeCloseTo(preview!.y + preview!.height / 2);
+
+  await rotate.evaluate((el) => { el.style.width = "320px"; });
+  const large = await cube.boundingBox();
+  expect(large!.width).toBeGreaterThan(64);
+  expect(large!.height).toBeCloseTo(large!.width);
+});
+
+test("fig-swatch tiles its paint and restores no-repeat when cleared", async ({ page }) => {
+  const states = await page.locator("#fixture-root").evaluate((root) => {
+    const swatch = document.createElement("fig-swatch");
+    swatch.setAttribute("background", "linear-gradient(red, blue)");
+    root.append(swatch);
+    const paint = () => {
+      const style = getComputedStyle(swatch, "::before");
+      return {
+        repeat: style.backgroundRepeat,
+        size: style.backgroundSize,
+        position: style.backgroundPosition,
+      };
+    };
+
+    const initial = paint();
+    swatch.style.setProperty("--swatch-bg-size", "50% 50%");
+    swatch.style.setProperty("--swatch-bg-position", "left top");
+    swatch.style.setProperty("--swatch-bg-repeat", "repeat");
+    const tiled = paint();
+    swatch.style.removeProperty("--swatch-bg-repeat");
+    return { initial, tiled, cleared: paint() };
+  });
+
+  expect(states.initial).toEqual({ repeat: "no-repeat", size: "cover", position: "50% 50%" });
+  const tile = { size: "50% 50%", position: "0% 0%" };
+  expect(states.tiled).toEqual({ ...tile, repeat: "repeat" });
+  expect(states.cleared).toEqual({ ...tile, repeat: "no-repeat" });
+});
 
 test("audio waveform accepts progress before its first layout", async ({ page }) => {
   const errors = collectPageErrors(page);

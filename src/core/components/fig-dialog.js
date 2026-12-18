@@ -43,7 +43,7 @@ export function figEnsureAutoDialogHeader(host) {
  * @attr {boolean} modal - Whether the dialog should be modal
  * @attr {boolean} drag - Whether the dialog is draggable
  * @attr {string} handle - CSS selector for the drag handle element (e.g., "fig-header"). If not specified, the entire dialog is draggable when drag is enabled.
- * @attr {string} position - Position of the dialog (e.g., "bottom right", "top left", "center center")
+ * @attr {string} position - Viewport position (default "center center", e.g., "bottom right" or "top left")
  * @attr {string} title - Title text for the auto-generated header. If no fig-header[dialog-header] exists, one is prepended with this title and a close button.
  * @attr {boolean} resizable - Whether the dialog can be manually resized by the user (default: false)
  * @attr {string} closedby - Controls how the dialog can be dismissed: "any" (default, Escape + light dismiss), "closerequest" (Escape only), "none" (programmatic only)
@@ -390,7 +390,7 @@ class FigDialog extends HTMLDialogElement {
   }
 
   _applyPosition() {
-    const position = this.getAttribute("position") || "";
+    const position = this.getAttribute("position")?.trim() || "center center";
 
     // Apply common styles
     this.style.position = "fixed";

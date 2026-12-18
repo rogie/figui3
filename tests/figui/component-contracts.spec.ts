@@ -1717,7 +1717,6 @@ test("core scalar controls share the authored default contract", async ({
         <fig-checkbox id="checkbox" checked default-checked="false"></fig-checkbox>
         <fig-switch id="switch" checked default-checked="false"></fig-switch>
         <fig-input-color id="color" value="#0D99FF" default="#D9D9D9"></fig-input-color>
-        <fig-angle id="angle" value="90" default="15"></fig-angle>
       `;
       const results: Record<string, unknown> = {};
       for (const id of [
@@ -1727,7 +1726,6 @@ test("core scalar controls share the authored default contract", async ({
         "checkbox",
         "switch",
         "color",
-        "angle",
       ]) {
         const control = root.querySelector(`#${id}`) as HTMLElement & {
           value: unknown;
@@ -1833,10 +1831,6 @@ test("core scalar controls share the authored default contract", async ({
       },
       after: { value: "#D9D9D9", isDefault: true },
     });
-    expect(state.angle).toMatchObject({
-      before: { value: 90, default: 15, defaultValue: 15 },
-      after: { value: 15, isDefault: true },
-    });
     for (const id of [
       "slider",
       "number",
@@ -1844,7 +1838,6 @@ test("core scalar controls share the authored default contract", async ({
       "checkbox",
       "switch",
       "color",
-      "angle",
     ]) {
       expect(
         (state[id] as { events: Array<{ type: string }> }).events.map(
@@ -9849,43 +9842,6 @@ test.describe("reconnect resilience", () => {
     });
   });
 
-  test("fig-chit remains a backwards-compatible fig-swatch alias", async ({
-    page,
-  }) => {
-    const state = await page.evaluate(() => {
-      const root = document.querySelector("#fixture-root");
-      if (!root) throw new Error("Missing #fixture-root");
-      root.innerHTML = `
-        <fig-swatch background="#14AE5C" alpha="0.5" size="large" selected></fig-swatch>
-        <fig-chit background="#14AE5C" alpha="0.5" size="large" selected></fig-chit>
-      `;
-      const swatch = root.querySelector("fig-swatch");
-      const chit = root.querySelector("fig-chit");
-      const Swatch = customElements.get("fig-swatch");
-      if (!swatch || !chit || !Swatch) throw new Error("Missing swatch aliases");
-      const signature = (element: Element) => {
-        const style = getComputedStyle(element);
-        return {
-          display: style.display,
-          width: style.width,
-          height: style.height,
-          background: style.getPropertyValue("--swatch-background").trim(),
-          alpha: style.getPropertyValue("--alpha").trim(),
-          dataType: element.getAttribute("data-type"),
-          childTags: Array.from(element.children).map((child) => child.tagName),
-        };
-      };
-      return {
-        chitIsSwatch: chit instanceof Swatch,
-        swatch: signature(swatch),
-        chit: signature(chit),
-      };
-    });
-
-    expect(state.chitIsSwatch).toBe(true);
-    expect(state.chit).toEqual(state.swatch);
-  });
-
   test("fig-swatch applies the alpha split only to solid colors", async ({
     page,
   }) => {
@@ -11521,6 +11477,27 @@ extendedDescribe("fill picker accessibility", () => {
     });
   });
 
+  test("gradient tip picker returns focus to its stop on Escape", async ({ page }) => {
+    await page.locator("#fixture-root").evaluate(root => {
+      root.innerHTML = '<fig-input-gradient mode="tip" style="margin-top:40px"></fig-input-gradient><button>After</button>';
+    });
+    const stop = page.locator("fig-handle[data-stop-index]").first();
+    const swatch = stop.locator("fig-color-tip fig-swatch");
+    const dialog = page.locator("dialog.fig-fill-picker-dialog:visible");
+    await stop.focus();
+    for (const key of ["Enter", "Space", "click"]) {
+      if (key === "click") await swatch.click();
+      else await page.keyboard.press(key);
+      await expect(dialog).toHaveCount(1);
+      await page.keyboard.press("Escape");
+      await expect(dialog).toHaveCount(0);
+      await expect(stop).toBeFocused();
+      await expect(swatch).toHaveJSProperty("tabIndex", -1);
+    }
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("button", { name: "After" })).toBeFocused();
+  });
+
   test("names trigger swatches and generated dialog controls", async ({ page }) => {
     await page.evaluate(() => {
       const root = document.querySelector("#fixture-root");
@@ -11532,17 +11509,17 @@ extendedDescribe("fill picker accessibility", () => {
           aria-label="Layer fill"
           value='{"type":"solid","color":"#0D99FF"}'
         >
-          <fig-chit background="#0D99FF"></fig-chit>
+          <fig-swatch background="#0D99FF"></fig-swatch>
         </fig-fill-picker>
       `;
     });
     await page.waitForTimeout(100);
 
-    await expect(page.locator("#picker fig-chit")).toHaveAttribute(
+    await expect(page.locator("#picker fig-swatch")).toHaveAttribute(
       "aria-label",
       "Open Layer fill",
     );
-    await page.locator("#picker fig-chit").focus();
+    await page.locator("#picker fig-swatch").focus();
     await page.keyboard.press("Enter");
     await expect(page.locator("dialog.fig-fill-picker-dialog")).toHaveAttribute(
       "open",
@@ -13689,79 +13666,219 @@ test.describe("remaining accessibility contracts", () => {
     });
   });
 
-  test("gradient stop labels and keyboard navigation follow a crossover", async ({ page }) => {
-    await page.locator("#fixture-root").evaluate(root => {
-      const gradient = {
-        type: "linear", angle: 90,
-        stops: [0, 50, 100].map((position, i) => ({
-          color: ["#CC0000", "#00CC00", "#0000CC"][i], position, opacity: 100,
-        })),
-      };
-      root.innerHTML = `<fig-input-gradient edit="true" style="width:240px" value='${JSON.stringify({ type: "gradient", gradient })}'></fig-input-gradient>`;
-    });
-    const track = page.locator(".fig-input-gradient-track");
-    const stops = track.locator("fig-handle[data-stop-index]");
-    await expect(stops).toHaveCount(3);
-    const start = (await stops.first().boundingBox())!;
-    const bounds = (await track.boundingBox())!;
-    const y = start.y + start.height / 2;
-    await page.mouse.move(start.x + start.width / 2, y);
-    await page.mouse.down();
-    await page.mouse.move(bounds.x + bounds.width * 0.75, y, { steps: 6 });
-    await page.mouse.up();
-    await expect(stops.first()).toHaveAttribute("data-stop-index", "1");
-    await expect(stops.first()).toHaveAccessibleName("Gradient stop 2");
-    await stops.first().press("ArrowUp");
-    await expect(stops.nth(1)).toBeFocused();
-    await expect(stops.nth(1)).toHaveAccessibleName("Gradient stop 1");
-  });
-
   for (const mode of ["handle", "tip"]) {
+    test(`gradient stop labels and keyboard navigation follow a crossover in ${mode} mode`, async ({ page }) => {
+      const stops = [
+        { color: "#CC0000", position: 0, opacity: 35 },
+        { color: "#00CC00", position: 50, opacity: 65 },
+        { color: "#0000CC", position: 100, opacity: 100 },
+      ];
+      await page.locator("#fixture-root").evaluate((root, { mode, stops }) => {
+        root.innerHTML = `<fig-input-gradient mode="${mode}" style="width:240px" value='${JSON.stringify({ stops })}'></fig-input-gradient>`;
+        for (const type of ["input", "change"]) {
+          root.addEventListener(type, () => { root.dataset.events = (root.dataset.events ?? "") + type; });
+        }
+      }, { mode, stops });
+      const bar = page.locator("fig-input-gradient");
+      const track = bar.locator(".fig-input-gradient-track");
+      const handles = track.locator("fig-handle[data-stop-index]");
+      const grabbed = handles.first();
+      const middle = handles.nth(1);
+      await grabbed.evaluate(node => node.id = "grabbed");
+      await middle.evaluate(node => node.id = "middle");
+      const start = (await grabbed.boundingBox())!;
+      const bounds = (await track.boundingBox())!;
+      const y = start.y + start.height / 2;
+      await page.mouse.move(start.x + start.width / 2, y);
+      await page.mouse.down();
+      await page.mouse.move(bounds.x + bounds.width * 0.75, y, { steps: 6 });
+      await page.mouse.up();
+      await expect(grabbed).toHaveId("grabbed");
+      await expect(grabbed).toBeFocused();
+      await expect(grabbed).toHaveAttribute("data-stop-index", "1");
+      await expect(grabbed).toHaveAccessibleName("Gradient stop 2");
+      await expect(page.locator("#fixture-root")).toHaveAttribute("data-events", /^(input)+change$/);
+      const events = await page.locator("#fixture-root").getAttribute("data-events");
+      const ordered = [stops[1], { ...stops[0], position: 75 }, stops[2]];
+      expect(await bar.evaluate((el: any) => el.value.gradient.stops)).toEqual(ordered);
+      await page.keyboard.press("ArrowUp");
+      await expect(middle).toHaveId("middle");
+      await expect(middle).toBeFocused();
+      await expect(middle).toHaveAccessibleName("Gradient stop 1");
+      await expect(middle).toHaveAttribute("value", "50% 50%");
+      await page.keyboard.press("ArrowDown");
+      await expect(grabbed).toBeFocused();
+      await bar.evaluate((el: any) => el.refreshLayout());
+      await expect(grabbed).toHaveAttribute("value", "75% 50%");
+      await bar.evaluate((el, stops) => el.setAttribute("value", JSON.stringify({ stops })), [
+        ordered[0], { ...ordered[1], position: 51 }, ordered[2],
+      ]);
+      await expect(grabbed).toHaveId("grabbed");
+      await expect(grabbed).toBeFocused();
+      await expect(grabbed).toHaveAccessibleName("Gradient stop 2");
+      await expect(grabbed).toHaveAttribute("value", "51% 50%");
+      await bar.evaluate((el: any) => {
+        const { stops } = el.value.gradient;
+        el.value = { stops: stops.slice(0, 2) };
+        el.value = { stops };
+      });
+      await expect(grabbed).toHaveId("grabbed");
+      await expect(grabbed).toBeFocused();
+      await expect(grabbed).toHaveAccessibleName("Gradient stop 2");
+      await expect(handles.nth(2)).toHaveAccessibleName("Gradient stop 3");
+      await expect(page.locator("#fixture-root")).toHaveAttribute("data-events", events!);
+      await page.keyboard.press("Shift+ArrowLeft");
+      await expect(grabbed).toHaveAccessibleName("Gradient stop 1");
+      await page.keyboard.press("ArrowRight");
+      expect(await bar.evaluate((el: any) => el.value.gradient.stops)).toEqual([
+        { ...stops[0], position: 47 }, stops[1], stops[2],
+      ]);
+      await expect(page.locator("#fixture-root")).toHaveAttribute("data-events", events + "inputchangeinputchange");
+    });
+
     test(`fig-input-gradient lets Tab leave and Up/Down switch stops in ${mode} mode`, async ({ page }) => {
       await page.locator("#fixture-root").evaluate((root, mode) => {
-        root.innerHTML = `<button id="before">Before</button><fig-input-gradient mode="${mode}" edit="true"></fig-input-gradient><button id="after">After</button>`;
+        root.innerHTML = `<button id="before">Before</button><fig-input-gradient mode="${mode}" disabled></fig-input-gradient><input id="after">`;
       }, mode);
       const bar = page.locator("fig-input-gradient");
       const stops = bar.locator("fig-handle[data-stop-index]");
-      await page.locator("#before").focus();
+      const before = page.locator("#before");
+      const after = page.locator("#after");
+      await before.focus();
+      await page.keyboard.press("Tab");
+      await expect(after).toBeFocused();
+      await bar.evaluate(el => el.removeAttribute("disabled"));
+      await before.focus();
       await page.keyboard.press("Tab");
       await expect(stops.first()).toBeFocused();
       await page.keyboard.press("ArrowDown");
       await expect(stops.nth(1)).toBeFocused();
       await page.keyboard.press("Tab");
-      await expect(page.locator("#after")).toBeFocused();
+      await expect(after).toBeFocused();
+      await page.keyboard.type("a b");
+      await expect(after).toHaveValue("a b");
       await page.keyboard.press("Shift+Tab");
       await expect(stops.nth(1)).toBeFocused();
       await page.keyboard.press("ArrowUp");
       await expect(stops.first()).toBeFocused();
       await page.keyboard.press("Shift+Tab");
-      await expect(page.locator("#before")).toBeFocused();
-      await bar.evaluate((el) => {
-        el.setAttribute("disabled", "");
+      await expect(before).toBeFocused();
+      await bar.evaluate(el => el.setAttribute("disabled", ""));
+      await expect(bar.locator('[tabindex="0"]:not([inert] *)')).toHaveCount(0);
+      await bar.evaluate(el => {
         el.removeAttribute("disabled");
+        const parent = el.parentElement!;
+        el.remove();
+        parent.insertBefore(el, parent.querySelector("#after"));
       });
       await expect(bar.locator('fig-handle[tabindex="0"]')).toHaveCount(1);
+      await expect(bar.locator(".fig-input-gradient-ghost")).toHaveAttribute("inert", "");
+      await before.focus();
+      await page.keyboard.press("Tab");
+      await expect(stops.first()).toBeFocused();
+      await page.keyboard.press("ArrowDown");
+      await expect(stops.nth(1)).toBeFocused();
+      await page.keyboard.press("Tab");
+      await expect(after).toBeFocused();
     });
   }
 
-  test("axis and easing fields expose their purpose on the native inputs", async ({ page }) => {
-    await page.locator("#fixture-root").evaluate((root) => {
-      root.innerHTML = `
-        <fig-origin-grid fields></fig-origin-grid>
-        <fig-3d-rotate fields="rotateX,rotateY,rotateZ"></fig-3d-rotate>
-        <fig-easing-curve mode="bezier" edit text></fig-easing-curve>
-      `;
+  test("gradient tip opens its native picker once and restores focus", async ({ page }) => {
+    await page.locator("#fixture-root").evaluate(root => {
+      root.innerHTML = '<fig-input-gradient mode="tip" style="margin-top:40px"></fig-input-gradient>';
+      const input = root.querySelector<HTMLInputElement>('fig-color-tip input[type="color"]')!;
+      input.addEventListener("click", event => {
+        event.preventDefault();
+        input.dataset.opens = String(Number(input.dataset.opens ?? 0) + 1);
+        input.focus();
+      });
     });
-    for (const axis of ["x", "y"]) {
-      await expect(page.locator(`fig-origin-grid fig-input-number[name="${axis}"] input`))
-        .toHaveAccessibleName(`${axis.toUpperCase()} position`);
+    const handle = page.locator("fig-handle[data-stop-index]").first();
+    const swatch = handle.locator("fig-color-tip fig-swatch");
+    const input = swatch.locator("input");
+    await expect(swatch).toHaveJSProperty("tabIndex", -1);
+    await expect(input).toHaveJSProperty("tabIndex", -1);
+    await handle.focus();
+    for (const [i, key] of ["Enter", "Space", "click"].entries()) {
+      if (key === "click") await swatch.click();
+      else await page.keyboard.press(key);
+      await expect(input).toHaveAttribute("data-opens", String(i + 1));
+      await input.dispatchEvent("cancel");
+      await expect(handle).toBeFocused();
     }
-    for (const axis of ["X", "Y", "Z"]) {
-      await expect(page.locator(`fig-3d-rotate fig-input-number[name="rotate${axis}"] input`))
-        .toHaveAccessibleName(`${axis} rotation`);
+  });
+
+  test("axis and easing fields keep native input names through reconnects and mode changes", async ({ page }) => {
+    const root = page.locator("#fixture-root");
+    await root.evaluate(root => {
+      root.innerHTML = `
+        <fig-origin-grid fields value="20% 60%" aria-label="Pivot"></fig-origin-grid>
+        <fig-3d-rotate fields="rotateX,rotateY,rotateZ" value="rotateX(10deg) rotateY(15deg) rotateZ(30deg)"></fig-3d-rotate>
+        <fig-easing-curve mode="bezier" edit text value="0.42, 0, 0.58, 1"></fig-easing-curve>
+      `;
+      for (const type of ["input", "change"]) {
+        root.addEventListener(type, event => {
+          const source = event.target as HTMLElement;
+          if (source.parentElement === root) source.dataset.events = (source.dataset.events ?? "") + type;
+        });
+      }
+    });
+    const origin = root.locator("fig-origin-grid");
+    const rotate = root.locator("fig-3d-rotate");
+    const easing = root.locator("fig-easing-curve");
+    const number = (name: string) => root.getByRole("spinbutton", { name, exact: true });
+    const coordinates = root.getByRole("textbox", { name: "Bézier coordinates", exact: true });
+    const checkFields = async () => {
+      for (const [name, value] of [
+        ["X position", "20"], ["Y position", "60"],
+        ["X rotation", "10"], ["Y rotation", "15"], ["Z rotation", "30"],
+      ]) {
+        const field = number(name);
+        await expect(field).toHaveJSProperty("tagName", "INPUT");
+        await expect(field).toHaveAttribute("aria-valuenow", value);
+        await field.focus();
+        await expect(field).toBeFocused();
+      }
+      await expect(coordinates).toHaveValue("0.42, 0.00, 0.58, 1.00");
+      await coordinates.focus();
+      await expect(coordinates).toBeFocused();
+    };
+    await checkFields();
+    await root.evaluate(root => root.replaceChildren(...root.children));
+    await checkFields();
+    await expect(origin).toHaveAttribute("aria-label", "Pivot");
+    await easing.evaluate(el => el.setAttribute("mode", "spring"));
+    await expect(coordinates).toHaveCount(0);
+    await expect(number("Spring bounce")).toHaveJSProperty("tagName", "INPUT");
+    await easing.evaluate(el => el.setAttribute("mode", "bezier"));
+    await expect(number("Spring bounce")).toHaveCount(0);
+    await expect(coordinates).toHaveValue("0.42, 0.00, 0.58, 1.00");
+    await root.evaluate(root => {
+      for (const host of root.children) host.removeAttribute("data-events");
+    });
+
+    for (const [name, value, host] of [
+      ["X position", "21", origin], ["Z rotation", "31", rotate],
+    ] as const) {
+      await number(name).press("ArrowUp");
+      await expect(number(name)).toBeFocused();
+      await expect(number(name)).toHaveAttribute("aria-valuenow", value);
+      if (host === origin) await number(name).press("Tab");
+      await expect(host).toHaveAttribute("data-events", "inputchange");
     }
-    await expect(page.locator("fig-easing-curve .fig-easing-curve-value-input input"))
-      .toHaveAccessibleName("Bézier coordinates");
+    await coordinates.fill("0.25, 0, 0.75, 1");
+    await expect(coordinates).toBeFocused();
+    await coordinates.press("Tab");
+    await expect(easing).toHaveJSProperty("value", "0.25, 0.00, 0.75, 1.00");
+    await expect(easing).toHaveAttribute("data-events", "inputchange");
+
+    await root.evaluate(root => {
+      root.querySelector('fig-input-number[name="x"]')!.setAttribute("aria-label", "Horizontal pivot");
+      root.querySelector('fig-input-number[name="rotateZ"]')!.setAttribute("aria-label", "Roll");
+      root.replaceChildren(...root.children);
+    });
+    await expect(number("Horizontal pivot")).toHaveJSProperty("tagName", "INPUT");
+    await expect(number("Roll")).toHaveJSProperty("tagName", "INPUT");
   });
 
   test("fig-handle initializes its tip and hit area once per connection", async ({ page }) => {
@@ -13791,21 +13908,74 @@ test.describe("remaining accessibility contracts", () => {
     await expect(handle.locator(".fig-handle-hit-area")).toHaveCount(0);
   });
 
-  test("fig-handle only measures its surface for pixel positions", async ({ page }) => {
-    const result = await page.locator("#fixture-root").evaluate((root) => {
+  test("fig-handle only measures active pixel axes once per update", async ({ page }) => {
+    const result = await page.locator("#fixture-root").evaluate(root => {
       root.innerHTML = '<div id="surface" style="width:100px;height:50px;position:relative"></div>';
-      const surface = root.querySelector("#surface")!;
+      const surface = root.querySelector<HTMLElement>("#surface")!;
       const rect = surface.getBoundingClientRect.bind(surface);
       let reads = 0;
       surface.getBoundingClientRect = () => { reads++; return rect(); };
-      surface.innerHTML = '<fig-handle drag drag-surface="#surface" value="20% 50%"></fig-handle>';
-      const handle = surface.querySelector("fig-handle") as HTMLElement;
-      const percent = [handle.style.left, handle.style.top, reads];
-      handle.setAttribute("value", "150px 80px");
-      return { percent, pixel: [handle.style.left, handle.style.top, reads] };
+      surface.innerHTML = '<fig-handle drag value="20% 50%"></fig-handle>';
+      const handle = surface.querySelector<HTMLElement>("fig-handle")!;
+      const snapshot = () => [handle.style.left, handle.style.top, reads];
+      const update = (value: string, axes = "x,y") => {
+        reads = 0;
+        handle.setAttribute("drag-axes", axes);
+        handle.setAttribute("value", value);
+        return snapshot();
+      };
+      const mount = snapshot();
+      const percent = update("20.123% 120%");
+      const pixel = update("150px 80px");
+      const mixed = update("0.25 17.126px");
+      const reverse = update("-3px 40%");
+      const xOnly = update("35% 44px", "x");
+      const yOnly = update("40px 0.6", "y");
+      const single = update("18.129px", "x");
+      surface.style.width = "200px";
+      surface.style.height = "75px";
+      const resized = update("150px 80px");
+      return { mount, percent, pixel, mixed, reverse, xOnly, yOnly, single, resized };
     });
-    expect(result.percent).toEqual(["20%", "50%", 0]);
-    expect(result.pixel).toEqual(["100px", "50px", 1]);
+    expect(result).toEqual({
+      mount: ["20%", "50%", 0],
+      percent: ["20.12%", "100%", 0],
+      pixel: ["100px", "50px", 1],
+      mixed: ["25%", "17.13px", 1],
+      reverse: ["0px", "40%", 1],
+      xOnly: ["35%", "40%", 0],
+      yOnly: ["35%", "60%", 0],
+      single: ["18.13px", "60%", 1],
+      resized: ["150px", "75px", 1],
+    });
+  });
+
+  test("12-stop gradient avoids track measurements at mount and on the next frame", async ({ page }) => {
+    const result = await page.locator("#fixture-root").evaluate(async root => {
+      const original = Element.prototype.getBoundingClientRect;
+      let reads = 0;
+      Element.prototype.getBoundingClientRect = function () {
+        if (this.classList.contains("fig-input-gradient-track")) reads++;
+        return original.call(this);
+      };
+      try {
+        const stops = Array.from({ length: 12 }, (_, index) => ({
+          color: "#123456", position: index * 100 / 11,
+        }));
+        root.innerHTML = `<fig-input-gradient edit="true" value='${JSON.stringify({ stops })}'></fig-input-gradient>`;
+        const mount = reads;
+        await new Promise(requestAnimationFrame);
+        const handles = root.querySelectorAll<HTMLElement>("fig-handle[data-stop-index]");
+        return { mount, nextFrame: reads - mount, positions: Array.from(handles, h => h.style.left) };
+      } finally {
+        Element.prototype.getBoundingClientRect = original;
+      }
+    });
+    expect(result).toEqual({
+      mount: 0,
+      nextFrame: 0,
+      positions: Array.from({ length: 12 }, (_, index) => `${Math.round(index * 10000 / 11) / 100}%`),
+    });
   });
 
   test("fig-input-gradient hides focus rings on tip handles", async ({
@@ -13945,6 +14115,9 @@ test.describe("remaining accessibility contracts", () => {
     await page.evaluate(() => {
       (document.activeElement as HTMLElement | null)?.blur();
     });
+    await page.keyboard.press("Backspace");
+    await expect(handles).toHaveCount(3);
+    await gradient.locator("fig-handle[selected]").focus();
     await page.keyboard.press("Backspace");
     await expect(handles).toHaveCount(2);
   });

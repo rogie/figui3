@@ -31,12 +31,10 @@ const customizedBuiltIns = new Set([
 ]);
 
 const sharedStyleOwners = new Map([
-  ["fig-chit", "src/core/components/fig-swatch.css"],
   ["fig-image", "src/core/components/fig-media.css"],
   ["fig-menu-separator", "src/core/components/fig-separator.css"],
   ["fig-segment", "src/core/components/fig-segmented-control.css"],
   ["fig-split-input", "src/core/components/fig-combo-input.css"],
-  ["fig-toast", null],
   ["fig-video", "src/core/components/fig-media.css"],
 ]);
 
@@ -78,7 +76,6 @@ test("every registered tag has component or shared-owner styles", async () => {
       expect(dirname(file).endsWith("/components"), `${tag} source directory`).toBe(
         true,
       );
-      if (tag === "fig-toast") continue;
       await access(
         new URL(
           `../../${sharedStyleOwners.get(tag) ?? `${dirname(file)}/${tag}.css`}`,

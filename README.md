@@ -11,7 +11,6 @@ A lightweight, zero-dependency web components library for building Figma plugin 
 
 - Figma UI3 design system
 - Zero dependencies
-- ~228 KB JS + ~102 KB CSS minified
 - Built with Web Components
 - Automatic light/dark theme support
 - Accessible with ARIA attributes and keyboard navigation
@@ -44,14 +43,10 @@ import "@rogieking/figui3/fig.css";
 import "@rogieking/figui3/fig.js";
 ```
 
-Editor and experimental Lab components are distributed separately under
-PolyForm Shield by
-[`@rogieking/figui3-extended`](https://github.com/rogie/figui3-extended):
-
-```js
-import "@rogieking/figui3-extended/fig-editor.css";
-import "@rogieking/figui3-extended/fig-editor.js";
-```
+Optional editors, pickers and their examples live in
+[FigUI3 Extended](https://github.com/figma/figui3-extended).
+Core runs independently. Apps that register Extended can use its pickers
+with Core color, fill, gradient and palette inputs.
 
 For server-rendered apps, use the SSR-safe registration entry point. Call it
 after hydration from a React effect instead of statically importing the
@@ -178,15 +173,11 @@ without echoing through those interaction callbacks.
 
 See the [component API reference](https://github.com/rogie/figui3/blob/main/COMPONENTS.md) for descriptions, attributes, properties, events and examples. Run `npm run dev:playground` and open `/components` to try every core component on one page.
 
-Editor and Lab entries below are cross-package references and require
-`@rogieking/figui3-extended`; they are not included in this MIT package.
-
 | Component | Tag | Description |
 |---|---|---|
 | [Button](#button) | `<fig-button>` | Buttons with variants, toggle, select, upload |
 | [Play Button](#play-button) | `<fig-button-play>` | Play/pause button with a timed progress ring |
 | [Dropdown](#dropdown) | `<fig-dropdown>` | Native select wrapper with Figma styling |
-| [Select](#select) | `<fig-select>` | Custom listbox select (requires `fig-editor.js`) |
 | [Split Input](#split-input) | `<fig-split-input>` | Text or number input with dropdown suggestions |
 | [Checkbox](#checkbox) | `<fig-checkbox>` | Checkbox with indeterminate state |
 | [Radio](#radio) | `<fig-radio>` | Radio button |
@@ -195,29 +186,18 @@ Editor and Lab entries below are cross-package references and require
 | [Carousel](#carousel) | `<fig-carousel>` | Timed image and video carousel with generated playback controls |
 | [Audio](#audio) | `<fig-audio>` | Waveform audio player with shared media controls |
 | [Audio Waveform](#audio-waveform) | `<fig-audio-waveform>` | Responsive waveform generated from an audio URL |
-| [Input Slider](#input-slider) | `<fig-input-slider>` | Experimental standalone slider primitives |
-| [Input Wheel](#input-wheel) | `<fig-input-wheel>` | Standalone SVG tick-and-handle numeric scrubber |
 | [Text Input](#text-input) | `<fig-input-text>` | Styled text/textarea input |
 | [Number Input](#number-input) | `<fig-input-number>` | Numeric input with units |
-| [Input Rotate](#input-rotate) | `<fig-input-rotate>` | Compact X/Y/Z rotation trigger |
-| [Input Point](#input-point) | `<fig-input-point>` | Paired X/Y numeric input |
 | [File Input](#file-input) | `<fig-input-file>` | File upload with image previews and audio playback waveforms |
-| [Angle](#angle) | `<fig-angle>` | Instrument-style angle/rotation dial |
 | [Chip](#chip) | `<fig-chip>` | Inline label with optional content and removal |
 | [Badge](#badge) | `<fig-badge>` | Non-interactive inline text badge |
 | [Swatch](#swatch) | `<fig-swatch>` | Color/gradient/image swatch |
 | [Color Tip](#color-tip) | `<fig-color-tip>` | Compact color tip with picker |
 | [Color Input](#color-input) | `<fig-input-color>` | Color picker with hex/alpha |
 | [Input Palette](#input-palette) | `<fig-input-palette>` | Editable multi-color palette |
-| [Property](#property) | `<fig-property>` | Composable editor property row |
-| [Palette Editor](#palette-editor) | `<fig-palette-editor>` | Reusable reorderable palette editor |
-| [Gradient Editor](#gradient-editor) | `<fig-gradient-editor>` | Full gradient editor with reorderable stops |
-| [Gradient Popup](#gradient-popup) | `<dialog is="fig-popup-gradient">` | Reusable full gradient editor popup |
-| [Palette Popup](#palette-popup) | `<dialog is="fig-popup-palette">` | Reusable palette editor popup |
-| [Reorder](#reorder) | `<fig-reorder>` | Pointer- and keyboard-reorderable list |
+| [Property](#property) | `<fig-property>` | Composable property row |
 | [Gradient Input](#gradient-input) | `<fig-input-gradient>` | Gradient editor with stops |
 | [Fill Input](#fill-input) | `<fig-input-fill>` | Solid, gradient, image, video fill |
-| [Fill Picker](#fill-picker) | `<fig-fill-picker>` | Full fill picker dialog |
 | [Toolbelt](#toolbelt) | `<fig-toolbelt>` / `<fig-toolbelt-group>` / `<fig-toolbelt-item>` | Groupable selectable toolbar with directional overflow |
 | [Tabs](#tabs) | `<fig-tabs>` / `<fig-tab>` | Tabbed navigation |
 | [Segmented Control](#segmented-control) | `<fig-segmented-control>` / `<fig-segment>` | Segmented button group |
@@ -227,12 +207,10 @@ Editor and Lab entries below are cross-package references and require
 | [Joystick](#joystick) | `<fig-joystick>` | 2D position input |
 | [Origin Grid](#origin-grid) | `<fig-origin-grid>` | Transform-origin grid |
 | [Easing Curve](#easing-curve) | `<fig-easing-curve>` | Bezier/spring curve editor |
-| [Easing Popup](#easing-popup) | `<dialog is="fig-popup-easing">` | Reusable easing editor popup |
 | [3D Rotate](#3d-rotate) | `<fig-3d-rotate>` | 3D cube rotation control |
 | [Handle](#handle) | `<fig-handle>` | Draggable handle on a surface |
-| [Canvas Control](#canvas-control) | `<fig-canvas-control>` | Point with optional radius, angle, or second point |
-| [Dialog](#dialog) | `<fig-dialog>` | Modal/non-modal dialog |
-| [Popup](#popup) | `<fig-popup>` | Anchored floating surface |
+| [Dialog](#dialog) | `<dialog is="fig-dialog">` | Modal/non-modal dialog |
+| [Popup](#popup) | `<dialog is="fig-popup">` | Anchored floating surface |
 | [Toast](#toast) | `<fig-toast>` | Toast notification |
 | [Tooltip](#tooltip) | `<fig-tooltip>` | Hover/click tooltip |
 | [Separator](#separator) | `<fig-separator>` / `<fig-menu-separator>` | Visual divider with an optional label |
@@ -257,7 +235,7 @@ Editor and Lab entries below are cross-package references and require
 
 #### Button
 
-`<fig-button>` — [demo](https://rog.ie/propskit/#button)
+`<fig-button>` — [demo](https://rog.ie/propskit/#button/default)
 
 | Attribute | Type | Default | Description |
 |---|---|---|---|
@@ -331,7 +309,7 @@ end.
 
 #### Dropdown
 
-`<fig-dropdown>` — [demo](https://rog.ie/propskit/#dropdown)
+`<fig-dropdown>` — [demo](https://rog.ie/propskit/#dropdown/flat-options)
 
 | Attribute | Type | Default | Description |
 |---|---|---|---|
@@ -353,56 +331,9 @@ Keyboard activation follows the native select pattern. Enter opens the closed pi
 
 ---
 
-#### Select
-
-`<fig-select>` — [demo](https://rog.ie/propskit/#select)
-
-Custom listbox select with overflow chevrons, grouped options, and sticky separators. Import `fig-editor.js` and `fig-editor.css`. Prefer this over `fig-dropdown` for Figma-style menus.
-
-| Attribute | Type | Default | Description |
-|---|---|---|---|
-| `value` | string | — | Selected option value |
-| `label` | string | — | Closed-state / accessible label |
-| `options` | string | — | Comma, newline, or JSON options if no authored `fig-select-option` children |
-| `menu-anchor` | CSS selector | — | Alternate element to align the open menu against |
-| `variant` | string | — | `"primary"` for brand emphasis, `"ghost"` for a borderless control, or `"input"` for input-style fill and interaction states |
-| `size` | string | — | `"large"` for a 32px-tall trigger |
-| `icon` | boolean | `false` | Render a square chevron-only trigger; provide `aria-label` |
-| `subtle` | boolean | `false` | Use the secondary hover/focus fill for every option |
-| `full` | boolean | `false` | Stretch to available width |
-| `position` | string | — | Omit to overlay the selected option on the trigger; set `bottom left`, `bottom right`, `top left`, `top right`, `bottom center`, or `top center` to place the menu like a popup |
-| `disabled` | boolean | `false` | Disabled state |
-
-Author options in `<fig-select-options>`, or pass `options`. Add `subtle` to one `<fig-select-option>` for the secondary hover/focus fill, or to `<fig-select>` to apply it to every option. Use `label` on `<fig-select-option>` when the option content is rich. `fig-separator` with `sticky` pins group labels while scrolling.
-
-```html
-<fig-select value="center" label="Align" size="large">
-  <fig-select-options>
-    <fig-select-option value="left">Left</fig-select-option>
-    <fig-select-option value="center">Center</fig-select-option>
-    <fig-select-option value="right">Right</fig-select-option>
-  </fig-select-options>
-</fig-select>
-```
-
-Set `menu-anchor` to a selector, or assign an element to the `menuAnchor` property. The menu matches the anchor width and centers its selected row over the anchor. If the anchor is narrower than the menu’s usable minimum, the wider menu is centered over it in the default overlay mode. Removing the anchor restores trigger-text alignment. An explicit `position` keeps the anchor-derived width while applying normal popup placement and edge alignment relative to the menu anchor.
-
-```js
-document.querySelector("fig-select").menuAnchor =
-  document.querySelector("#menu-anchor");
-```
-
-**Events:** `input`, `change`, `optionhover` (`detail` is the hovered option value), `optionfocus` (`detail` is the keyboard-focused option value while the menu is open).
-
-**Methods:** `focus(options)` focuses the trigger. `activate(options)` focuses the trigger and opens the menu; disabled selects remain closed.
-
----
-
-<a id="combo-input"></a>
-
 #### Split Input
 
-`<fig-split-input>` — [demo](https://rog.ie/propskit/#split-input)
+`<fig-split-input>` — [demo](https://rog.ie/propskit/#split-input/default)
 
 | Attribute | Type | Default | Description |
 |---|---|---|---|
@@ -426,7 +357,7 @@ Typed values that exactly match an option select and check it; unmatched values 
 
 #### Checkbox
 
-`<fig-checkbox>` — [demo](https://rog.ie/propskit/#checkbox)
+`<fig-checkbox>` — [demo](https://rog.ie/propskit/#checkbox/default)
 
 | Attribute | Type | Default | Description |
 |---|---|---|---|
@@ -447,7 +378,7 @@ Typed values that exactly match an option select and check it; unmatched values 
 
 #### Radio
 
-`<fig-radio>` — [demo](https://rog.ie/propskit/#radio)
+`<fig-radio>` — [demo](https://rog.ie/propskit/#radio/default)
 
 | Attribute | Type | Default | Description |
 |---|---|---|---|
@@ -466,7 +397,7 @@ Typed values that exactly match an option select and check it; unmatched values 
 
 #### Switch
 
-`<fig-switch>` — [demo](https://rog.ie/propskit/#switch)
+`<fig-switch>` — [demo](https://rog.ie/propskit/#switch/default)
 
 | Attribute | Type | Default | Description |
 |---|---|---|---|
@@ -490,7 +421,7 @@ normal `input` / `change` events.
 
 #### Slider
 
-`<fig-slider>` — [demo](https://rog.ie/propskit/#slider)
+`<fig-slider>` — [demo](https://rog.ie/propskit/#slider/range)
 
 | Attribute | Type | Default | Description |
 |---|---|---|---|
@@ -571,67 +502,6 @@ Set `--fig-audio-waveform-stroke-width` (default `1px`) to control waveform bar 
 
 ---
 
-#### Input Slider
-
-`<fig-input-slider>` and variant elements
-
-Experimental standalone slider primitives. Import `fig-input-slider.js` and `fig-input-slider.css` directly, or use the `fig-lab` bundle.
-
-```html
-<fig-input-slider value="50" default="50"></fig-input-slider>
-<fig-input-slider value="50">
-  <fig-input-number value="50" units="%"></fig-input-number>
-</fig-input-slider>
-<fig-input-slider-hue
-  value="180"
-  color="#336699"
-  color-space="oklch">
-</fig-input-slider-hue>
-<fig-input-slider-opacity color="#0D99FF" value="75"></fig-input-slider-opacity>
-<fig-input-slider-delta value="0" default="0"></fig-input-slider-delta>
-<fig-input-slider-stepper value="50"></fig-input-slider-stepper>
-<fig-input-slider-wheel value="0" step="1"></fig-input-slider-wheel>
-```
-
-All variants support `name`, `value`, `default`, `min`, `max`, `step`, `precision`, `ghost`, and `disabled`. Hue and opacity also support `color`. Hue supports `color-space="srgb|srgb-linear|display-p3|oklab|oklch|hsl"`; it defaults to `srgb`, and `oklch`/`hsl` use shorter-hue interpolation. The base slider supports multiple handles with JSON arrays such as `value="[20,80]"`.
-
-An authored direct-child `<fig-input-number>` is preserved and synchronized with a single slider value in both directions. Its own attributes configure its display; slider attributes are not forwarded. The number input is hidden while the slider has multiple values.
-
-Use `occlusion-targets` with a CSS selector list to fade handles beneath matching elements in the slider’s parent scope. Parent matches, siblings, and children are supported. Assign an array of elements to `occlusionTargets` for additional programmatic targets; the getter returns a defensive copy. Attribute, programmatic, and automatic targets are additive. A direct number child is automatic, as is the label of a containing `fig-property[activation="row"]`.
-
-Set `--fig-input-slider-handle-occlusion-target-overlap-opacity` (default `0`) for the fully occluded opacity and `--fig-input-slider-handle-occlusion-target-overlap-fade-threshold` (default `var(--spacer-2)`) for the distance where fading begins.
-
-**Events:** bubbling, composed `input` and `change` with `{ control, name?, value, handleIndex }`. Double-click resets to the default. The wheel variant also provides `spinTo()`, `beginScrub()`, `updateScrub()`, and `endScrub()`.
-
----
-
-#### Input Wheel
-
-`<fig-input-wheel>`
-
-A standalone interactive SVG tick-and-handle control for scrubbing numeric values. It is experimental and requires `fig-lab.js` and `fig-lab.css`.
-
-| Attribute | Type | Default | Description |
-|---|---|---|---|
-| `value` | number | `0` | Current numeric value |
-| `step` | number | `1` | Scrub increment |
-| `spin` | boolean/string | `true` | Keep ticks synchronized to `value`; set `"false"` to leave them stationary |
-| `min` | number | — | Inclusive lower bound; omit for no minimum |
-| `max` | number | — | Inclusive upper bound; omit for no maximum |
-| `disabled` | boolean | `false` | Disable interaction |
-
-The `value`, `min`, `max`, and `step` properties mirror their attributes. `aria-valuetext` is numeric. `spinTo(value)` animates to a new value when `spin` is enabled. `focus()`, `beginScrub()`, `updateScrub()`, and `endScrub()` expose the interaction lifecycle for imperative integrations.
-
-**Events:** numeric `input` while scrubbing and `change` on commit. Both bubble across shadow boundaries.
-
-```html
-<fig-input-wheel></fig-input-wheel>
-<fig-input-wheel value="50" min="0" max="100"></fig-input-wheel>
-<fig-input-wheel value="1.5" step="0.25"></fig-input-wheel>
-```
-
----
-
 #### Input defaults and reset
 
 Property-compatible controls expose the same reset contract: parsed `default` and `defaultValue` aliases, boolean `isDefault`, and `resetToDefault()`. Reset is a no-op while disabled or already at default; otherwise it emits the control’s normal `input` event followed by `change`.
@@ -640,7 +510,7 @@ Scalar controls author `default`. Checkbox and switch use `default-checked`. Poi
 
 #### Text Input
 
-`<fig-input-text>` — [demo](https://rog.ie/propskit/#text-input)
+`<fig-input-text>` — [demo](https://rog.ie/propskit/#text-input/default)
 
 | Attribute | Type | Default | Description |
 |---|---|---|---|
@@ -666,7 +536,7 @@ Scalar controls author `default`. Checkbox and switch use `default-checked`. Poi
 
 #### Number Input
 
-`<fig-input-number>` — [demo](https://rog.ie/propskit/#number-input)
+`<fig-input-number>` — [demo](https://rog.ie/propskit/#number-input/default)
 
 | Attribute | Type | Default | Description |
 |---|---|---|---|
@@ -724,65 +594,9 @@ key (or `null`) in `previousBinding`.
 
 ---
 
-#### Input Rotate
-
-`<fig-input-rotate>` — [demo](https://rog.ie/propskit/#input-rotate)
-
-An editor-bundle property button that summarizes X, Y, and Z rotation values with up to one decimal place, matching the popup fields. `variant="simple"` omits the prepend icon and X/Y/Z labels. Clicking it opens an anchored `fig-popup` containing `<fig-3d-rotate fields="rotateX,rotateY,rotateZ" aspect-ratio="4/3">`.
-
-| Attribute | Type | Default | Description |
-|---|---|---|---|
-| `x` | number | `0` | X-axis rotation |
-| `y` | number | `0` | Y-axis rotation |
-| `z` | number | `0` | Z-axis rotation |
-| `default-x` | number | `0` | Default X-axis rotation |
-| `default-y` | number | `0` | Default Y-axis rotation |
-| `default-z` | number | `0` | Default Z-axis rotation |
-| `units` | string | `"deg"` | Unit suffix; `"deg"` and `"°"` display as `°` |
-| `variant` | `"default"` \| `"simple"` | `"default"` | `simple` omits the prepend icon and axis labels |
-| `open` | boolean | `false` | Open the rotation popup |
-| `full` | boolean | `false` | Fill the parent width |
-
-```html
-<fig-input-rotate x="10" y="20" z="30" default-x="0" default-y="0" default-z="0"></fig-input-rotate>
-```
-
-Popup edits update `x`, `y`, and `z` and emit `input` and `change` with `{ x, y, z }` in `detail`. `focus(options)` focuses the trigger; `activate(options)` focuses and clicks it to open the popup.
-
-Requires `fig-editor.js` and `fig-editor.css`.
-
----
-
-#### Input Point
-
-`<fig-input-point>` — [demo](https://rog.ie/propskit/#input-point)
-
-An editor-bundle property button that summarizes X and Y values with up to one decimal place. Clicking it opens an anchored popup containing `<fig-origin-grid fields aspect-ratio="4/3">`. Popup edits reflect to the `x` and `y` attributes and emit numeric `{ x, y }` in `detail`.
-
-| Attribute | Type | Default | Description |
-|---|---|---|---|
-| `x` | number | `0` | Horizontal coordinate |
-| `y` | number | `0` | Vertical coordinate |
-| `default-x` | number | `0` | Default horizontal coordinate |
-| `default-y` | number | `0` | Default vertical coordinate |
-| `units` | string | — | Unit suffix displayed in the trigger |
-| `open` | boolean | `false` | Open the point editor popup |
-| `disabled` | boolean | `false` | Disable the trigger and popup editing |
-| `full` | boolean | `false` | Fill the parent width |
-
-```html
-<fig-input-point x="24" y="16" default-x="0" default-y="0" units="%"></fig-input-point>
-```
-
-`focus(options)` focuses the trigger; `activate(options)` focuses and clicks it to open the popup.
-
-Requires `fig-editor.js` and `fig-editor.css`.
-
----
-
 #### File Input
 
-`<fig-input-file>` — [demo](https://rog.ie/propskit/#file-input)
+`<fig-input-file>` — [demo](https://rog.ie/propskit/#file-input/image)
 
 | Attribute | Type | Default | Description |
 |---|---|---|---|
@@ -808,41 +622,6 @@ Known image and audio files use media-specific icons; unmatched files retain the
 <fig-input-file accepts="video/*" preview="large"></fig-input-file>
 <fig-input-file accepts="audio/*"></fig-input-file>
 <fig-input-file accepts=".mp3,.opus" label="Choose audio"></fig-input-file>
-```
-
----
-
-#### Angle
-
-`<fig-angle>` — [demo](https://rog.ie/propskit/#angle)
-
-Instrument-style angle/rotation control with an interactive dial, text input, CSS angle units, 15-degree Shift snapping, and unbounded positive/negative winding by default. Degree units display as `°` in the number field. Accepts unit suffixes in text input (`90°`, `90deg`, `3.14rad`, `0.5turn`, `100grad`). Add `min` and/or `max` to clamp the value. Changing `units` preserves the physical angle and converts `value`, `default`, `min`, `max`, and `step` (for example, `90deg` becomes `0.250turn`). When the value differs from `default`, an inset reset button restores the default and emits `input` and `change`.
-
-The rotation arrow starts at `default` (or zero when omitted) and sweeps along the outer dial boundary to the current angle. Positive deltas run clockwise, negative deltas run counterclockwise, and complete turns remain visible. With `rotations`, the number field displays the remainder modulo one turn while a signed `×N` suffix preserves complete rotations. The surface receives the shared focus outline when the dial or number input is focused or dragged. Dial Arrow keys move by `step`, with Shift+Arrow moving by 15°. The internal number input keeps its built-in Up/Down stepping, Shift×10 stepping, and Alt-drag scrubbing. `customElements.get("fig-angle").rotationIcon(angle, size)` returns a standalone zero-origin SVG version for reuse elsewhere; `size` defaults to `48`.
-
-| Attribute | Type | Default | Description |
-|---|---|---|---|
-| `value` | number | `0` | Angle value |
-| `default` | number | `0` | Default/reset value, clamped to bounds |
-| `precision` | number | unit-dependent | Decimal places (`0` deg/grad, `2` rad, `3` turn) |
-| `dial` | boolean | `true` | Show circular dial |
-| `min` | number | — | Minimum (omit for unbounded) |
-| `max` | number | — | Maximum (omit for unbounded) |
-| `step` | number | unit-dependent | Keyboard and text-input step (`1` deg/°, `0.01` rad, `0.001` turn, `0.1` grad) |
-| `units` | string | `"deg"` | `"deg"` / `"°"`, `"rad"`, `"turn"`, `"grad"` |
-| `rotations` | boolean | `false` | Show a signed full-rotation counter and modulo the displayed angle |
-
-The `defaultValue` property returns the resolved numeric default in the active unit.
-
-**Events:** `input` (continuous), `change` (on release).
-
-```html
-<fig-angle value="90"></fig-angle>
-<fig-angle value="180" default="90"></fig-angle>
-<fig-angle units="rad" value="3.14159"></fig-angle>
-<fig-angle units="turn" value="0.5" default="0.25"></fig-angle>
-<fig-angle units="grad" value="100"></fig-angle>
-<fig-angle rotations value="1080"></fig-angle>
 ```
 
 ---
@@ -890,9 +669,9 @@ style. Inactive badges use muted text on a transparent background.
 Use `outline` or `outline="true"` for a 1 px inset outline with a transparent
 background. Use `outline="false"` to return to the filled style.
 
-### Swatch
+#### Swatch
 
-`<fig-swatch>` — [demo](https://rog.ie/propskit/#swatch)
+`<fig-swatch>` — [demo](https://rog.ie/propskit/#swatch/default)
 
 A color/gradient/image swatch element with checkerboard background for alpha.
 
@@ -914,7 +693,7 @@ A color/gradient/image swatch element with checkerboard background for alpha.
 
 #### Color Tip
 
-`<fig-color-tip>` — [demo](https://rog.ie/propskit/#color-tip)
+`<fig-color-tip>` — [demo](https://rog.ie/propskit/#color-tip/default)
 
 A compact solid-color swatch. Uses `<fig-fill-picker>` when the optional picker is registered, otherwise falls back to the native color input.
 
@@ -944,7 +723,7 @@ A compact solid-color swatch. Uses `<fig-fill-picker>` when the optional picker 
 
 #### Color Input
 
-`<fig-input-color>` — [demo](https://rog.ie/propskit/#color-input)
+`<fig-input-color>` — [demo](https://rog.ie/propskit/#color/default)
 
 | Attribute | Type | Default | Description |
 |---|---|---|---|
@@ -975,7 +754,7 @@ When `fig-editor.js` is imported, swatch activation opens `<fig-fill-picker>`. W
 
 #### Input Palette
 
-`<fig-input-palette>`
+`<fig-input-palette>` — [demo](https://rog.ie/propskit/#palette/default)
 
 An editable palette of solid colors. The expanded inline palette uses
 `fig-palette-editor` when Extended is loaded, with Core color fields and
@@ -1009,9 +788,9 @@ The editable palette is a single tab stop. Enter or Space expands inline mode or
 
 #### Property
 
-`<fig-property>`
+`<fig-property>` — [demo](https://rog.ie/propskit/#property/default)
 
-An editor-bundle property row. Supply one or more controls in `slot="input"` and optionally author `slot="label"`, `slot="leading"`, or `slot="trailing"` content. Authored label markup takes precedence over the `label` attribute. Set `ratio="label:input"` to change the default `1:2` track split, such as `ratio="1:1"` or `ratio="2:3"`; positive decimals are accepted and invalid values fall back to `1:2`. The reflected `ratio` property supports React assignment. Override `--fig-property-label-ratio`, `--fig-property-input-ratio`, or `--fig-property-label-track` for lower-level CSS control. The `leading="drag|chevron"` and `trailing="remove|add|bind|space"` attributes generate common accessories; `space` reserves the width of an icon button without rendering one, and authored slot content takes precedence. Leading and trailing content appears on hover or focus by default. Set `show-leading="false"` or `show-trailing="false"` to hide it, or add an empty `show-leading` or `show-trailing` attribute to always show it. Add `selected` or `selected="true"` for the selected background; `selected="false"` leaves the row unselected. Generated trailing actions emit bubbling, composed events named `remove`, `add`, or `bind` with the first slotted control in `detail.input`. Input events bubble directly from the supplied controls. `focus(options)` delegates focus to the first slotted control, while `activate(options)` delegates to its `activate()` method and falls back to focus when that method is unavailable. The `isDefault` getter is `true` only when at least one resettable slotted control exists and every resettable control reports `isDefault === true`. Right-clicking the row opens a context menu with “Reset to default” and sets `selected` on the row while that menu is open. An authored `selected` value, including `selected="false"`, is restored when the menu closes. The action walks the slotted controls and resets every enabled control that implements `resetToDefault()`. It is disabled when no control can be reset or every resettable control reports `isDefault === true`. Set `context-menu="none"` to leave the native `contextmenu` event untouched and disable the generated reset menu. Set `activation="row"` to activate from the label or unused row surface; direct input and accessory clicks keep their native behavior. Focus within the control moves the shared outline to the row and applies the selected background. Row activation ignores `ratio` and content-sizes slotted controls even when they have `full`; color, gradient, palette, and point controls use the standard compact input width.
+A Core property row. Supply one or more controls in `slot="input"` and optionally author `slot="label"`, `slot="leading"`, or `slot="trailing"` content. Authored label markup takes precedence over the `label` attribute. Set `ratio="label:input"` to change the default `1:2` track split, such as `ratio="1:1"` or `ratio="2:3"`; positive decimals are accepted and invalid values fall back to `1:2`. The reflected `ratio` property supports React assignment. Override `--fig-property-label-ratio`, `--fig-property-input-ratio`, or `--fig-property-label-track` for lower-level CSS control. The `leading="drag|chevron"` and `trailing="remove|add|bind|space"` attributes generate common accessories; `space` reserves the width of an icon button without rendering one, and authored slot content takes precedence. Leading and trailing content appears on hover or focus by default. Set `show-leading="false"` or `show-trailing="false"` to hide it, or add an empty `show-leading` or `show-trailing` attribute to always show it. Add `selected` or `selected="true"` for the selected background; `selected="false"` leaves the row unselected. Generated trailing actions emit bubbling, composed events named `remove`, `add`, or `bind` with the first slotted control in `detail.input`. Input events bubble directly from the supplied controls. `focus(options)` delegates focus to the first slotted control, while `activate(options)` delegates to its `activate()` method and falls back to focus when that method is unavailable. The `isDefault` getter is `true` only when at least one resettable slotted control exists and every resettable control reports `isDefault === true`. Right-clicking the row opens a context menu with “Reset to default” and sets `selected` on the row while that menu is open. An authored `selected` value, including `selected="false"`, is restored when the menu closes. The action walks the slotted controls and resets every enabled control that implements `resetToDefault()`. It is disabled when no control can be reset or every resettable control reports `isDefault === true`. Set `context-menu="none"` to leave the native `contextmenu` event untouched and disable the generated reset menu. Set `activation="row"` to activate from the label or unused row surface; direct input and accessory clicks keep their native behavior. Focus within the control moves the shared outline to the row and applies the selected background. Row activation ignores `ratio` and content-sizes slotted controls even when they have `full`; color, gradient, palette, and point controls use the standard compact input width.
 
 ```html
 <fig-property label="Size" ratio="1:1" leading="drag" trailing="remove">
@@ -1019,7 +798,7 @@ An editor-bundle property row. Supply one or more controls in `slot="input"` and
 </fig-property>
 ```
 
-Import `fig-property.js` and `fig-property.css` directly, or use the `fig-editor` bundle, which includes both.
+The main `fig.js` and `fig.css` bundles include this component. Standalone imports are also available as `@rogieking/figui3/fig-property.js` and `@rogieking/figui3/fig-property.css`.
 
 #### Color Utilities
 
@@ -1036,97 +815,9 @@ import {
 
 RGB channels use `0–255`; HSL/HSV saturation, lightness, and value use `0–100`; OKLab/OKLCH lightness uses `0–1`, chroma is unbounded, and hue uses normalized degrees. Achromatic colors return hue `0`. `figHexToRGB()` returns alpha and `figRGBToHex()` accepts optional alpha; color-space conversion otherwise leaves alpha to the caller. Converters support `colorSpace: "srgb" | "display-p3"`, and `figMapOklchToGamut()` reduces chroma while preserving lightness and hue.
 
-#### Palette Editor
-
-`<fig-palette-editor>`
-
-A reusable editor-bundle component for ordered color arrays. It uses `<fig-reorder>` for pointer and keyboard reordering and emits normalized color arrays from `input` and `change`. New colors are selected deterministically in OKLCH to remain perceptually distinct while matching the palette’s lightness and chroma. It supports `value`, `min`, `max`, `fixed`, `disabled`, `overflow="fade|visible"`, and `show-rows`; omit `max` for an unlimited number of colors. Overflow defaults to a bounded list showing 6.5 rows with vertical fades. Set `show-rows` to change that height or use `overflow="visible"` to show every row. `show-rows` maps to `--fig-palette-editor-overflow-show-rows`.
-
-```html
-<fig-palette-editor value='["#94BD00","#83AD00","#1A632A","#003905"]'></fig-palette-editor>
-```
-
-#### Gradient Editor
-
-`<fig-gradient-editor>`
-
-A reusable editor-bundle component for gradient type, direction, stop handles,
-and reorderable stop rows. It supports `value`, `color-space`, `disabled`,
-`overflow="fade|visible"`, and `show-rows`. Stops default to a bounded list
-showing 6.5 rows with vertical fades; `show-rows` maps to
-`--fig-gradient-editor-overflow-show-rows`, and `overflow="visible"` shows every
-stop. Stop row and bar-handle selection stay synchronized and scroll the
-selected row into view. The first stop is selected initially. Selecting another
-row makes Add Stop insert midway between it and the following stop; the new stop
-is selected and focused. Its `value` property is the normalized gradient config.
-Bubbling `input` and `change` events include `{ type, gradient, css }`.
-
-```html
-<fig-gradient-editor
-  value='{"type":"linear","angle":90,"stops":[{"position":0,"color":"#0D99FF","opacity":100},{"position":100,"color":"#9747FF","opacity":100}]}'
-></fig-gradient-editor>
-```
-
-`fig-fill-picker` uses this component for its Gradient tab.
-
-#### Gradient Popup
-
-`<dialog is="fig-popup-gradient">`
-
-A reusable `fig-popup` subclass that owns a `<fig-gradient-editor>`. It
-supports `value`, `color-space`, `disabled`, `overflow`, and `show-rows`, plus
-inherited popup positioning. Its bubbling `input` and `change` events include
-`{ type, gradient, css }`.
-
-```html
-<fig-button id="gradient-trigger">Edit gradient</fig-button>
-<dialog
-  is="fig-popup-gradient"
-  anchor="#gradient-trigger"
-  value='{"type":"linear","angle":90,"stops":[{"position":0,"color":"#0D99FF","opacity":100},{"position":100,"color":"#9747FF","opacity":100}]}'
-  open
-></dialog>
-```
-
-#### Palette Popup
-
-`<dialog is="fig-popup-palette">`
-
-A reusable `fig-popup` subclass that owns a `<fig-palette-editor>`. It supports
-`value`, `min`, `max`, `fixed`, and `disabled`, plus the standard popup
-positioning attributes. Its `value` property and bubbling `input` / `change`
-events use normalized `{ color, alpha }[]` values.
-
-```html
-<fig-button id="palette-trigger">Edit palette</fig-button>
-<dialog
-  is="fig-popup-palette"
-  anchor="#palette-trigger"
-  value='["#94BD00","#83AD00","#1A632A","#003905"]'
-  open
-></dialog>
-```
-
-#### Reorder
-
-`<fig-reorder>`
-
-An editor-bundle wrapper for reordering direct children with pointer or keyboard controls. Use `handle` for rows containing interactive controls, and `items` to limit which direct children participate.
-
-```html
-<fig-reorder axis="vertical" handle=".drag-handle">
-  <div><button class="drag-handle" aria-label="Reorder">Move</button>First</div>
-  <div><button class="drag-handle" aria-label="Reorder">Move</button>Second</div>
-</fig-reorder>
-```
-
-Attributes: `axis`, `handle`, `items`, `indicator`, and `disabled`. The bubbling `reorder` event includes `{ oldIndex, newIndex, item }`.
-
----
-
 #### Gradient Input
 
-`<fig-input-gradient>`
+`<fig-input-gradient>` — [demo](https://rog.ie/propskit/#gradient/default)
 
 A gradient editor with draggable stops. With `edit="picker"` and the editor bundle registered, it opens the reusable `dialog[is="fig-popup-gradient"]`; otherwise it renders the gradient swatch without opening a picker. `activate(options)` opens picker mode like a click and focuses inline mode.
 
@@ -1157,7 +848,7 @@ Supported interpolation spaces: `srgb`, `srgb-linear`, `display-p3`, `oklab`, `o
 
 #### Fill Input
 
-`<fig-input-fill>` — [demo](https://rog.ie/propskit/#fill-input)
+`<fig-input-fill>` — [demo](https://rog.ie/propskit/#fill-input/all-modes)
 
 A comprehensive fill input supporting solid, gradient, image, video, and webcam fills. Without the optional picker, it renders a passive preview.
 
@@ -1187,39 +878,6 @@ Gradient values include `css`. Webcam JSON is `{ type, webcam }` — never a liv
 
 ```html
 <fig-input-fill value='{"type":"solid","color":"#FF5733","opacity":100}'></fig-input-fill>
-```
-
----
-
-#### Fill Picker
-
-`<fig-fill-picker>` — [demo](https://rog.ie/propskit/#fill-picker)
-
-Optional full fill picker dialog supporting solid, gradient, image, video, and webcam. Import `fig-editor.js` and `fig-editor.css` to register and style it.
-
-| Attribute | Type | Default | Description |
-|---|---|---|---|
-| `value` | string | — | JSON fill value |
-| `disabled` | boolean | `false` | Disabled state |
-| `alpha` | boolean | `true` | Show alpha controls |
-| `mode` | string | — | Lock to mode: `"solid"`, `"gradient"`, `"image"`, `"video"`, `"webcam"` |
-| `webcam-mode` | string | `live` | `live` keeps the camera after close; Capture always writes an image still |
-| `default-video` | string | — | Sample clip URL when Video is selected with no file |
-
-Webcam JSON is `{ type: "webcam", webcam: { live, snapshot, deviceId, scaleMode, scale, opacity } }`. The live `MediaStream` is `webcamStream` / `webcamstream`, not `value`. Closing the dialog does not stop a live camera; call `releaseWebcam()` or disconnect the element. Capture in `live` mode only updates `webcam.snapshot`. Video JSON includes `poster`; the swatch paints that, never `url(file.mp4)`.
-
-**Events:**
-
-| Event | Detail |
-|---|---|
-| `input` | `{ type, gradient?, color?, image?, video?, webcam?, css }` |
-| `change` | `{ type, gradient?, color?, image?, video?, webcam?, css }` |
-| `webcamstream` | `{ stream, deviceId }` |
-
-```html
-<fig-fill-picker value='{"type":"solid","color":"#FF5733"}'>
-  <fig-swatch></fig-swatch>
-</fig-fill-picker>
 ```
 
 ---
@@ -1270,7 +928,7 @@ Use `--fig-toolbelt-gap`, `--fig-toolbelt-group-gap`, `--fig-toolbelt-group-sepa
 
 #### Tabs
 
-`<fig-tabs>` / `<fig-tab>` — [demo](https://rog.ie/propskit/#tabs)
+`<fig-tabs>` / `<fig-tab>` — [demo](https://rog.ie/propskit/#tabs/default)
 
 | Attribute | Type | Default | Description |
 |---|---|---|---|
@@ -1300,7 +958,7 @@ Overflow buttons are enabled by default. Set `overflow="fade"` for buttonless sc
 
 #### Segmented Control
 
-`<fig-segmented-control>` / `<fig-segment>` — [demo](https://rog.ie/propskit/#segmented-control)
+`<fig-segmented-control>` / `<fig-segment>` — [demo](https://rog.ie/propskit/#segmented-control/default)
 
 | Attribute | Type | Default | Description |
 |---|---|---|---|
@@ -1496,26 +1154,6 @@ In spring mode, the compact number input edits normalized bounce from `0` (criti
 
 Editable bezier and spring handles are keyboard operable. Bezier handles keep tab order aligned with the visual handle order.
 
-#### Easing Popup
-
-`<dialog is="fig-popup-easing">`
-
-A reusable `fig-popup` subclass containing a
-`<fig-easing-curve aspect-ratio="4/3">`. Easing attributes and events are
-forwarded through the popup.
-
-```html
-<fig-button id="easing-trigger">Edit easing</fig-button>
-<dialog
-  is="fig-popup-easing"
-  anchor="#easing-trigger"
-  value="0.42, 0, 0.58, 1"
-  open
-></dialog>
-```
-
----
-
 #### 3D Rotate
 
 `<fig-3d-rotate>`
@@ -1591,62 +1229,11 @@ When `drag="true"`, focused handles support Arrow key movement, Home/End jumps, 
 
 ---
 
-#### Canvas Control
-
-`<fig-canvas-control>` — [demo](https://rog.ie/propskit/#canvas-control)
-
-A composite point control with optional radius circle, angle handle, or second point. Place inside a positioned container; the component uses `display: contents` and does not create its own box.
-
-| Attribute | Type | Default | Description |
-|---|---|---|---|
-| `type` | string | `"point"` | `"point"`, `"color"`, `"point-radius"`, `"point-radius-angle"`, `"point-point"` |
-| `value` | JSON string | — | `{ "x": 50, "y": 50 }` — see type-specific shapes below |
-| `name` | string | — | Tooltip label(s). Comma-separated for two handles: `"Start, End"` |
-| `color` | string | — | Passthrough color for `type="color"` handle |
-| `tooltips` | string | `"true"` | Show value tooltips on interaction |
-| `disabled` | boolean | `false` | Disable all interaction |
-| `drag-surface` | string | `"parent"` | Forwarded to inner `fig-handle`s |
-| `snapping` | string | `"false"` | `"false"`, `"true"`, `"modifier"` — applies to all handles |
-| `precision` | number | `2` | Decimal places for positions, radius, angle, and internal handle dragging |
-
-**Value shapes by type:**
-
-| Type | Value shape |
-|---|---|
-| `point`, `color` | `{ x, y }` |
-| `point-radius` | `{ x, y, radius }` — radius: number (px) or `"25%"` |
-| `point-radius-angle` | `{ x, y, radius, angle }` — angle in degrees |
-| `point-point` | `{ x, y, x2, y2 }` — angle and length inferred |
-
-**Events:**
-
-| Event | Detail |
-|---|---|
-| `input` | Value object (shape depends on type) — while dragging |
-| `change` | Value object (shape depends on type) — on release |
-
-For `type="color"`, color edits add `{ color, alpha, opacity }` to the positional value object.
-
-For `point-point`, both handles support direct drag (with a dynamic directional resize cursor) and rotation via their hit area (dragging from the hit area rotates around the opposite handle at fixed distance, with a rotate cursor).
-
-```html
-<div style="position: relative; width: 200px; height: 200px; background: #eee;">
-  <fig-canvas-control
-    type="point-point"
-    name="Start, End"
-    value='{"x":25,"y":25,"x2":75,"y2":75}'
-    snapping="modifier"
-  ></fig-canvas-control>
-</div>
-```
-
----
-
 ### Layout & Feedback
 
 #### Overflow Fade
 
-`.fig-overflow-fade` — [demo](https://rog.ie/propskit/#overflow-fade)
+`.fig-overflow-fade` — [demo](https://rog.ie/propskit/#overflow-fade/default)
 
 A progressively enhanced scroll utility that fades its edges when more content
 is available in that direction. Apply the class to a height-constrained
@@ -1695,7 +1282,7 @@ timelines. Unsupported browsers retain ordinary scrolling without a fade.
 
 #### Stack
 
-`<fig-stack>` — [demo](https://rog.ie/propskit/#stack)
+`<fig-stack>` — [demo](https://rog.ie/propskit/#stack/horizontal)
 
 A layout primitive for rows, columns, and grids. Replaces the deprecated `hstack` / `vstack` tags, which still render as aliases.
 
@@ -1730,7 +1317,7 @@ Adjacent `fig-field` children in a horizontal stack share compact gutters.
 
 #### Field
 
-`<fig-field>` — [demo](https://rog.ie/propskit/#field)
+`<fig-field>` — [demo](https://rog.ie/propskit/#field/default)
 
 A form field wrapper with flexible layout. Automatically links `<label>` to the first `fig-*` child for accessibility.
 
@@ -1757,7 +1344,7 @@ Use `slot="leading"` for an accessory before the label, such as a disclosure or 
 
 #### Group
 
-`<fig-group>` — [demo](https://rog.ie/propskit/#group)
+`<fig-group>` — [demo](https://rog.ie/propskit/#group/default)
 
 A section group with an optional generated or authored header. In collapsible groups, the `h3` is the keyboard-accessible toggle and the chevron is clickable; controls placed beside the `h3` in an authored `fig-header` remain independent. Set `toggle-target` to a CSS selector to replace both defaults with every matching element in the direct header. Start chevrons use the compact 16px icon; end chevrons use the larger 24px icon.
 
@@ -1786,7 +1373,7 @@ A section group with an optional generated or authored header. In collapsible gr
 
 #### Dialog
 
-`<fig-dialog>` — [demo](https://rog.ie/propskit/#dialog)
+`<dialog is="fig-dialog">` — [demo](https://rog.ie/propskit/#dialog/default)
 
 A modal/non-modal dialog. Uses `is="fig-dialog"` on a native `<dialog>` element.
 
@@ -1796,7 +1383,7 @@ A modal/non-modal dialog. Uses `is="fig-dialog"` on a native `<dialog>` element.
 | `modal` | boolean | `false` | Modal mode |
 | `drag` | boolean | `false` | Draggable |
 | `handle` | string | — | CSS selector for drag handle |
-| `position` | string | — | `"center center"`, `"top left"`, etc. |
+| `position` | string | `"center center"` | Viewport placement, e.g. `"top left"` or `"bottom right"` |
 
 ```html
 <dialog is="fig-dialog" id="myDialog" modal drag handle="fig-header" position="center center">
@@ -1814,7 +1401,7 @@ Dialog close paths restore focus to the element that opened the dialog.
 
 #### Popup
 
-`<fig-popup>` — [demo](https://rog.ie/propskit/#popup)
+`<dialog is="fig-popup">` — [demo](https://rog.ie/propskit/#popup/default)
 
 An anchored floating surface built on `<dialog>` with collision-aware positioning.
 
@@ -1848,7 +1435,7 @@ owning ancestor popup open, including recursively nested chains.
 
 #### Toast
 
-`<fig-toast>` — [demo](https://rog.ie/propskit/#toast)
+`<fig-toast>` — [demo](https://rog.ie/propskit/#toast/default)
 
 A toast notification. Uses `is="fig-toast"` on a native `<dialog>`.
 Defaults to `role="status"`, `aria-live="polite"`, and `aria-atomic="true"`. Use `live="assertive"` or `theme="danger"` for assertive announcements.
@@ -1873,7 +1460,7 @@ Defaults to `role="status"`, `aria-live="polite"`, and `aria-atomic="true"`. Use
 
 #### Tooltip
 
-`<fig-tooltip>` — [demo](https://rog.ie/propskit/#tooltip)
+`<fig-tooltip>` — [demo](https://rog.ie/propskit/#tooltip/default)
 
 Contextual tooltip on hover or click. Auto-repositions when the child element moves.
 
@@ -1898,7 +1485,7 @@ Escape dismisses an open tooltip and returns focus to its trigger.
 
 #### Separator
 
-`<fig-separator>` — [demo](https://rog.ie/propskit/#separator)
+`<fig-separator>` — [demo](https://rog.ie/propskit/#separator/default)
 
 A visual divider between content groups. The optional `label` attribute adds a group label and accessible name. `<fig-menu-separator>` is a backwards-compatible alias.
 
@@ -1912,11 +1499,11 @@ A visual divider between content groups. The optional `label` attribute adds a g
 
 #### Menu
 
-`<fig-menu>` / `<fig-menu-item>` / `<fig-separator>` / `<fig-menu-separator>` — [demo](https://rog.ie/propskit/#menu)
+`<fig-menu>` / `<fig-menu-item>` / `<fig-separator>` / `<fig-menu-separator>` — [demo](https://rog.ie/propskit/#menu/default)
 
 Triggered menu with native keyboard patterns. The trigger gets `aria-haspopup="menu"`, `aria-expanded`, and `aria-controls`; menu items use `role="menuitem"` and disabled items are skipped by keyboard navigation.
 
-Items stay in the menu's light DOM and project into the popup through slots (same pattern as `fig-select` / `fig-select-options`). The trigger is assigned `slot="trigger"` automatically; items use the default slot. React can add or remove `fig-menu-item` children without `removeChild` errors.
+Items stay in the menu's light DOM and project into the popup through slots. The trigger gets `slot="trigger"` automatically. Items use the default slot. React can add or remove `fig-menu-item` children without `removeChild` errors.
 
 `fig-menu-item` also works as a list row outside `fig-menu` — typically in `<dialog is="fig-popup">` with `<fig-content padding="none">`, sticky `<fig-separator>`s, and a nested `<fig-menu>` for row actions. Item color inherits from the parent surface.
 
@@ -1970,7 +1557,7 @@ Popup list (no wrapping `fig-menu`):
 
 #### Header
 
-`<fig-header>` — [demo](https://rog.ie/propskit/#header)
+`<fig-header>` — [demo](https://rog.ie/propskit/#header/default)
 
 A section header component.
 
@@ -2197,7 +1784,7 @@ The bubbling `change` event includes `index`, `previousIndex`, and `item` in
 
 #### Image
 
-`<fig-image>` — [demo](https://rog.ie/propskit/#image)
+`<fig-image>` — [demo](https://rog.ie/propskit/#image/with-src)
 
 An image display component with optional upload, aspect ratio, and object-fit control. Renders a real `<img>` inside a `fig-preview`.
 
@@ -2237,7 +1824,7 @@ Use `slot="overlay"` for custom overlay controls. Slotted overlays stay as direc
 
 #### Card
 
-`<fig-card>` — [demo](https://rog.ie/propskit/#card)
+`<fig-card>` — [demo](https://rog.ie/propskit/#card/default)
 
 A media card with a truncated label and attribute-only selection chrome. With `src`, it composes a generated `fig-image`. The `label` and `sublabel` attributes render inside a generated `fig-footer`.
 
@@ -2321,7 +1908,7 @@ Prefer `controls` for videos that play motion. Use native `<track>` text tracks 
 
 #### Avatar
 
-`<fig-avatar>` — [demo](https://rog.ie/propskit/#avatar)
+`<fig-avatar>` — [demo](https://rog.ie/propskit/#avatar/default)
 
 Profile image or initials fallback.
 
@@ -2340,7 +1927,7 @@ Profile image or initials fallback.
 
 #### Icon
 
-`<fig-icon>` — [demo](https://rog.ie/propskit/#icon)
+`<fig-icon>` — [demo](https://rog.ie/propskit/#icon/default)
 
 Masked icon using `--icon-16-*` and `--icon-24-*` design tokens (SVG artboard size). Display size is controlled separately via the `size` attribute.
 
@@ -2375,7 +1962,7 @@ glyph by redefining its custom property after that import:
 
 #### Spinner
 
-`<fig-spinner>` — [demo](https://rog.ie/propskit/#spinner)
+`<fig-spinner>` — [demo](https://rog.ie/propskit/#spinner/default)
 
 A loading spinner.
 
@@ -2389,7 +1976,7 @@ Defaults to `role="status"` and `aria-label="Loading"`; override the label when 
 
 #### Shimmer
 
-`<fig-shimmer>` — [demo](https://rog.ie/propskit/#shimmer)
+`<fig-shimmer>` — [demo](https://rog.ie/propskit/#shimmer/default)
 
 A shimmer loading placeholder.
 
@@ -2517,7 +2104,7 @@ function ColorPicker({ value, onChange, isAllowed }) {
 ```
 
 The React subpath supplies JSX tags, typed refs and imperative methods, and
-typed `nativeEvent.detail` payloads for every core, editor, and Lab component.
+typed `nativeEvent.detail` payloads for Core components.
 DOM consumers receive the same element types through
 `HTMLElementTagNameMap`.
 
@@ -2545,8 +2132,7 @@ native-listener pattern above for `change` and named custom events.
 > **SSR (Next.js/Remix/Astro):** The JavaScript bundles can be imported by the
 > server without throwing, but browser-side registration must happen after
 > hydration. Use `@rogieking/figui3/register.js` from a post-hydration effect;
-> do not statically import `fig.js`, `fig-editor.js`, or `fig-lab.js` in a
-> hydrating client bundle.
+> do not statically import `fig.js` in a hydrating client bundle.
 
 ### Vue
 
@@ -2593,16 +2179,15 @@ git clone https://github.com/rogie/figui3.git
 cd figui3
 npm ci
 npm ci --prefix playground
-bun dev                # Component docs at http://localhost:3000
-npm run dev:playground # Playground at http://localhost:6600 (/propskit, /sandbox)
+npm run dev:playground # Vite playground, default port 6600
+npm run dev            # Separate Bun dev server for assets and test fixtures, default port 3000
 npm run build          # Build minified dist/ (JS + CSS)
 npm run build:icons    # Regenerate icons.css from icons/ SVG sources
 npm run check:icons    # Verify the manifest, SVGs, and generated CSS agree
 npm run build:css      # Build minified CSS only
 ```
 
-Core, the playground and the public test suite run without Extended. The
-playground shows examples for registered components. If you install
+Core, the playground and the public test suite run without Extended. If you install
 `@rogieking/figui3-extended` locally, Playwright also runs its integration
 tests. Apps can register `fig-fill-picker` after mounting a color input.
 
@@ -2645,10 +2230,15 @@ import "@rogieking/figui3/src/fig.css";  // unminified source
 
 ### Playground
 
-The playground is the fastest way to explore and validate component markup:
+Run `npm run dev:playground` from the repository root. Open the URL Vite prints.
+It starts at `http://localhost:6600` and uses the next available port if needed.
 
-- **`/propskit`** — component examples and property panel patterns with attribute controls
-- **`/sandbox`** — styled React sample app
+- [Core examples](http://localhost:6600/propskit) at `/propskit` include attribute controls, markup and event output. Link directly with `#section/example`, such as [`#property/default`](http://localhost:6600/propskit#property/default).
+- [Component gallery](http://localhost:6600/components) at `/components` shows all Core components on one page.
+- [React sandbox](http://localhost:6600/sandbox) at `/sandbox` shows a styled sample app.
+
+For editor components and examples that combine Core and Extended, run the
+[Extended playground](https://github.com/figma/figui3-extended#readme) from its own checkout.
 
 ---
 
@@ -2673,7 +2263,6 @@ included WebKit polyfill.
 FigUI3 is [MIT licensed](LICENSE). The vendored WebKit polyfill retains its ISC
 license; see [third-party notices](THIRD_PARTY_NOTICES.md).
 
-Editor and Lab are distributed separately under PolyForm Shield from
-[`figui3-extended`](https://github.com/rogie/figui3-extended).
+[FigUI3 Extended](https://github.com/figma/figui3-extended) is distributed separately under PolyForm Shield.
 
 &copy; Rogie King

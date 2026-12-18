@@ -37,17 +37,17 @@ fig-input-color {
   border-radius: var(--radius-medium);
   box-shadow: none !important;
 
-  & > .input-combo > :is(fig-swatch, fig-chit):not(:only-child),
-  & > .input-combo > :is(fig-swatch, fig-chit):not(:only-child) input,
+  & > .input-combo > fig-swatch:not(:only-child),
+  & > .input-combo > fig-swatch:not(:only-child) input,
   & > .input-combo > fig-fill-picker:not(:only-child),
   & > .input-combo
     > fig-fill-picker:not(:only-child)
-    > :is(fig-swatch, fig-chit)
+    > fig-swatch
     > input,
   & > .input-combo > label,
   & fig-fill-picker:not(:only-child),
   fig-input-text,
-  :is(fig-swatch, fig-chit) {
+  fig-swatch {
     &,
     &:focus,
     &:hover {
@@ -59,8 +59,8 @@ fig-input-color {
     }
   }
 
-  :is(fig-swatch, fig-chit) ~ fig-input-text > input,
-  :is(fig-swatch, fig-chit) ~ label,
+  fig-swatch ~ fig-input-text > input,
+  fig-swatch ~ label,
   fig-fill-picker ~ fig-input-text > input {
     padding-left: 0 !important;
   }

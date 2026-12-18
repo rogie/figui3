@@ -160,9 +160,25 @@ class FigColorTip extends HTMLElement {
     }
 
     // A gradient stop owns keyboard activation for its tip.
-    if (this.closest("fig-handle[data-stop-index]")) {
+    const stop = this.closest("fig-handle[data-stop-index]");
+    if (stop) {
       this.setAttribute("aria-hidden", "true");
+      swatch.tabIndex = -1;
       if (swatch.input) swatch.input.tabIndex = -1;
+      const restoreFocus = () => {
+        if (!stop.isConnected || figBooleanAttribute(stop, "disabled")) return;
+        if (document.activeElement === document.body || this.contains(document.activeElement)) {
+          stop.focus({ preventScroll: true });
+        }
+      };
+      if (picker) {
+        // The picker may focus its trigger after dispatching close.
+        swatch.addEventListener("focus", restoreFocus);
+        picker.addEventListener("close", restoreFocus);
+      } else {
+        swatch.input?.addEventListener("change", restoreFocus);
+        swatch.input?.addEventListener("cancel", restoreFocus);
+      }
     }
     this.#fillPicker = picker;
     this.#swatch = swatch;

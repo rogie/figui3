@@ -133,7 +133,7 @@ fig-input-palette {
       grid-column: button;
     }
 
-    > fig-input-color :is(fig-swatch, fig-chit) {
+    > fig-input-color fig-swatch {
       --border-radius: var(--radius-medium);
       width: auto !important;
       height: var(--size);

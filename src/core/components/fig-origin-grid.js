@@ -94,15 +94,16 @@ class FigOriginGrid extends HTMLElement {
       return;
     }
     if (name === "fields") {
+      // Initial attributes can arrive before value. Render once on connection.
+      if (!this.#grid) return;
       this.#render();
       this.#syncDragState();
-      this.#syncValueAttribute();
       return;
     }
     if (name === "precision") {
       this.#precision = parseInt(newValue || "0");
       this.#syncValueInputs();
-      this.#syncValueAttribute();
+      if (this.#grid) this.#syncValueAttribute();
       return;
     }
     if (name === "value") {

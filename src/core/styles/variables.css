@@ -465,7 +465,6 @@ License: https://github.com/rogie/figui3/blob/main/LICENSE
     background-color: var(--figma-color-bg);
   }
 }
-
 [selected]:not([selected="false"]):not(:is(fig-tabs, fig-tab, fig-segmented-control, fig-segment, fig-select-option, fig-menu-item)) {
   --figma-color-bg: var(--figma-color-bg-selected);
   --figma-color-bg-hover: var(--figma-color-bg-selected-hover);

@@ -90,7 +90,7 @@ fig-menu            change → detail { value }
 fig-dialog/popup    native dialog close plus FigUI3 positioning attrs
 ```
 
-`fig-angle` is core. `fig-input-wheel` remains **lab**.
+`fig-input-wheel` remains **lab**.
 
 ## Maintainer workflow
 

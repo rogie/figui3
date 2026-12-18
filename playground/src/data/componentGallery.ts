@@ -49,7 +49,6 @@ export const componentGroups = {
   ],
   Color: [
     demo("swatch", "swatch/all-sizes"),
-    demo("chit", "swatch", `<fig-chit background="#14AE5C" size="large" aria-label="Green"></fig-chit>`),
     demo("color-tip"),
     demo("input-color", "color", `<fig-input-color value="#0D99FF" text full aria-label="Accent color"></fig-input-color>`),
     demo("input-fill", "fill-input/solid"),
@@ -81,7 +80,6 @@ export const componentGroups = {
     demo("menu-separator", "separator/menu-alias"),
   ],
   Motion: [
-    demo("angle"),
     demo("3d-rotate"),
     demo("joystick"),
     demo("origin-grid", "origin-grid", `<fig-origin-grid value="50% 50%" aspect-ratio="2/1" drag fields></fig-origin-grid>`),

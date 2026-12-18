@@ -8,6 +8,7 @@ import {
   HTMLDialogElement,
   figBooleanAttribute,
   figDefineCustomizedBuiltIn,
+  figGetHighestZIndex,
 } from "../runtime/index.js";
 import { figCreateStateMachine } from "../../shared/state-machine.js";
 
@@ -291,6 +292,7 @@ class FigToast extends HTMLDialogElement {
 
   finishOpening() {
     this.applyPosition();
+    this.style.zIndex = String(figGetHighestZIndex() + 1);
     this.startAutoClose();
     this.dispatchEvent(new CustomEvent("toast-show", { bubbles: true }));
   }
@@ -318,6 +320,7 @@ class FigToast extends HTMLDialogElement {
 
   finishClosed(event, from) {
     this.clearAutoClose();
+    this.style.zIndex = "";
     if (event.type !== "DISCONNECT" && this.hasAttribute("open")) {
       this._syncingOpen = true;
       this.removeAttribute("open");

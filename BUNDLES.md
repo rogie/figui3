@@ -9,10 +9,9 @@ A tag listed under Core is registered by `fig.js`. Editor and Lab components shi
 
 Import: `fig.css` + `fig.js`
 
-Core registrations, including `fig-layer`. 72 registrations:
+Core registrations, including `fig-layer`. 70 registrations:
 
 - `<fig-3d-rotate>`
-- `<fig-angle>`
 - `<fig-audio>`
 - `<fig-audio-waveform>`
 - `<fig-avatar>`
@@ -24,7 +23,6 @@ Core registrations, including `fig-layer`. 72 registrations:
 - `<fig-carousel>`
 - `<fig-checkbox>`
 - `<fig-chip>`
-- `<fig-chit>`
 - `<fig-choice>`
 - `<fig-chooser>`
 - `<fig-color-tip>`

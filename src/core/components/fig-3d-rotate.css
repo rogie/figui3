@@ -68,8 +68,10 @@ fig-3d-rotate {
   .fig-3d-rotate-scene {
     width: 100%;
     aspect-ratio: 1 / 1;
-    max-height: max(3.5rem, 50%);
-    max-width: max(3.5rem, 50%);
+    min-width: 64px;
+    min-height: 64px;
+    max-width: 50%;
+    max-height: 50%;
     perspective: var(--perspective, 20rem);
     perspective-origin: var(--perspective-origin, 50% 50%);
     container-type: inline-size;

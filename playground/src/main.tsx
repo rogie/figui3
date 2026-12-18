@@ -1,14 +1,9 @@
 import { createRoot } from "react-dom/client";
 import App from "./App";
 import SandboxApp from "./SandboxApp";
-import TestApp from "./TestApp";
 import "./App.css";
 
-type PlaygroundMode =
-  | "figui3"
-  | "components"
-  | "sandbox"
-  | "tests";
+type PlaygroundMode = "figui3" | "components" | "sandbox";
 
 function normalizePathname(pathname: string): string {
   if (pathname.length > 1 && pathname.endsWith("/")) {
@@ -23,9 +18,6 @@ function resolveModeFromPath(pathname: string): PlaygroundMode {
   if (normalized === "/sandbox" || normalized.startsWith("/sandbox/")) {
     return "sandbox";
   }
-  if (normalized === "/tests" || normalized.startsWith("/tests/")) {
-    return "tests";
-  }
   return "figui3";
 }
 
@@ -36,10 +28,6 @@ function applyTitleForMode(mode: PlaygroundMode) {
   }
   if (mode === "sandbox") {
     document.title = "Sandbox playground: Styled React sample app";
-    return;
-  }
-  if (mode === "tests") {
-    document.title = "FigUI3 component tests";
     return;
   }
   document.title = "PropsKit: Figma components and property panels";
@@ -84,9 +72,7 @@ function ensureSupportedRoute() {
     normalized === "/propskit" ||
     normalized.startsWith("/propskit/") ||
     normalized === "/sandbox" ||
-    normalized.startsWith("/sandbox/") ||
-    normalized === "/tests" ||
-    normalized.startsWith("/tests/");
+    normalized.startsWith("/sandbox/");
   if (!supported) {
     window.history.replaceState(null, "", `/propskit${search}${hash}`);
   }
@@ -110,13 +96,7 @@ const bootstrap = async () => {
     return;
   }
   createRoot(appRoot).render(
-    mode === "sandbox" ? (
-      <SandboxApp />
-    ) : mode === "tests" ? (
-      <TestApp />
-    ) : (
-      <App mode={mode} />
-    ),
+    mode === "sandbox" ? <SandboxApp /> : <App mode={mode} />,
   );
 };
 

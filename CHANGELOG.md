@@ -6,7 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
-- Set `--swatch-bg-repeat: repeat` on `fig-swatch` or `fig-chit` to tile the paint layer. Clearing the property restores `no-repeat` and preserves the configured size and position.
+- Set `--swatch-bg-repeat: repeat` on `fig-swatch` to tile the paint layer. Clearing the property restores `no-repeat` and preserves the configured size and position.
 
 ### Changed
 
@@ -1466,14 +1466,9 @@ All notable changes to this project will be documented in this file.
 
 ## [9.1.5]
 
-### Changed
-
-- Made `fig-angle` sweeps originate from `default`, preserve signed complete turns, and retain the endpoint arrowhead across all angle units.
-- Made `rotations` display the modulo angle with a signed full-turn counter while preserving the authored value during edits.
-
 ### Fixed
 
-- Kept multi-digit `fig-angle` rotation counts such as `×8` visible in the number input append slot.
+- Kept multi-digit counts visible in the number input’s append slot.
 
 ## [9.1.4]
 
@@ -1518,7 +1513,6 @@ All notable changes to this project will be documented in this file.
 
 - Added `variant="ghost"` to `fig-input-number` for a borderless control with secondary hover/focus fill.
 - Added a `tabular` presence attribute to `fig-input-number` that applies Inter tabular numerals (`font-variant-numeric: tabular-nums`).
-- Added core `fig-angle`, replacing the experimental Lab `fig-input-angle` with an instrument-style dial, unit conversion, unbounded winding, reset control, keyboard/scrub input, and reusable rotation icon.
 - Added tertiary dot grids to easing preset icons.
 - Added marked custom fill-picker swatches via `data-fig-fill-picker-swatch`, including solid, gradient, image, video, and webcam previews.
 - Added extra-large and full radius tokens.
@@ -1526,7 +1520,6 @@ All notable changes to this project will be documented in this file.
 ### Changed
 
 - Updated semantic UI3 colors, strong heading weight, and elevation contrast.
-- `fig-angle` now always shows a centered ghost number input, uses a default degree step of `1`, and supports `deg`, `°`, `rad`, `turn`, and `grad`.
 
 ## [9.0.14]
 
@@ -2381,7 +2374,6 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
-- Added `fig-chit` as a backwards-compatible alias for `fig-swatch`, including fill-picker support.
 
 ### Changed
 
@@ -3335,7 +3327,7 @@ All notable changes to this project will be documented in this file.
 ### Changed
 
 - Reworked `fig-media`, `fig-image`, and `fig-video` so generated media is contained in `fig-preview` and generated video controls attach below the preview instead of overlaying the media surface.
-- Improved accessible names, ARIA state sync, disabled behavior, and keyboard support across buttons, combo inputs, dropdowns, checkboxes, radios, switches, text inputs, number inputs, fields, sliders, color inputs, fill inputs, fill pickers, tabs, segmented controls, menus, dialogs, popups, toasts, chits, handles, color tips, joystick, origin grid, easing curves, spinners, shimmers, skeletons, and layers.
+- Improved accessible names, ARIA state sync, disabled behavior, and keyboard support across buttons, combo inputs, dropdowns, checkboxes, radios, switches, text inputs, number inputs, fields, sliders, color inputs, fill inputs, fill pickers, tabs, segmented controls, menus, dialogs, popups, toasts, swatches, handles, color tips, joystick, origin grid, easing curves, spinners, shimmers, skeletons, and layers.
 - Updated shared focus styling with a stronger `--figma-focus-outline`, component-specific offsets, and the new inheritable `--figma-focus-outline-radius` token.
 - Updated `fig-slider type="range"` so an omitted `value` defaults to the midpoint of `min` and `max`, matching native range behavior.
 - Updated media and image custom overlays to use light-DOM `slot="overlay"` placement instead of reparenting child nodes, preserving framework ownership.
@@ -3543,7 +3535,7 @@ All notable changes to this project will be documented in this file.
 
 - PropKit button examples with labeled and unlabeled action rows.
 - `fig-field`: `columns="2/5"` layout ratio for compact dialog rows.
-- Checkerboard sizing tokens for chits, sliders, and handles.
+- Checkerboard sizing tokens for swatches, sliders, and handles.
 
 ### Changed
 
@@ -3613,12 +3605,12 @@ All notable changes to this project will be documented in this file.
 
 - `fig-input-palette`: replaced `add` with `fixed` (breaking: use `fixed` instead of `add="false"` for preset palettes).
 - `fig-input-palette`: color swatches use the native color picker instead of `fig-fill-picker`.
-- `fig-chit`: checkerboard layer uses new `--checkerboard-chit` token (14px tiles); `fig-handle` color swatch checkerboard matches.
+- Color swatch: checkerboard layer uses new checkerboard token (14px tiles); `fig-handle` color swatch checkerboard matches.
 
 ### Fixed
 
-- `fig-input-palette`: inline chit strip layout — nested `fig-chit` styles, swatch dividers, and full-width strip when `fixed`.
-- `fig-combo-input`: joined-border radius rules no longer apply to nested `fig-chit`.
+- `fig-input-palette`: inline swatch strip layout — nested color swatch styles, swatch dividers, and full-width strip when `fixed`.
+- `fig-combo-input`: joined-border radius rules no longer apply to nested color swatches.
 
 ## [4.13.1]
 
@@ -3760,7 +3752,7 @@ All notable changes to this project will be documented in this file.
 
 - `fig-input-palette`: layout reworked to a 2-row grid. Row 1: inline palette + add button (right-aligned). Row 2: expanded color list spans the full width. When `add="false"`, the inline palette spans both columns.
 - `fig-input-palette`: expanded `fig-input-color` rows no longer expose alpha (`alpha="false"`) — alpha editing is still available in the inline pickers.
-- `fig-input-gradient`: dropped hardcoded `size="medium"` on the chit so it inherits the default chit sizing.
+- `fig-input-gradient`: dropped hardcoded `size="medium"` on the swatch so it inherits the default swatch sizing.
 - `fig-input-gradient`: stop and ghost handles now use `size="small"` to match Figma's compact gradient affordances.
 
 ## [4.8.3]
@@ -3778,7 +3770,7 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
-- `fig-color-tip`: `selected` attribute now correctly toggles off when the fill picker dialog closes. Replaced the brittle `document.querySelector(".fig-fill-picker-dialog[open]")` watcher with a `MutationObserver` on the inner `fig-chit`'s `selected` attribute, mirroring its state to the host.
+- `fig-color-tip`: `selected` attribute now correctly toggles off when the fill picker dialog closes. Replaced the brittle `document.querySelector(".fig-fill-picker-dialog[open]")` watcher with a `MutationObserver` on the inner color swatch's `selected` attribute, mirroring its state to the host.
 
 ## [4.8.1]
 
@@ -3847,7 +3839,7 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
-- `fig-image` / `fig-media` / `fig-video`: chit placeholder is now properly hidden when a real media source (or video poster) is present, and shown when the source is empty.
+- `fig-image` / `fig-media` / `fig-video`: swatch placeholder is now properly hidden when a real media source (or video poster) is present, and shown when the source is empty.
 - Playground: `fig-image` upload overlay defaults are no longer accidentally toggled when controlling other attributes.
 
 ## [4.5.3]
@@ -4028,9 +4020,9 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
-- `fig-input-fill`: gradient angle picker replaced with `fig-input-number` (removed internal dependency on `fig-input-angle`).
+- `fig-input-fill`: gradient angle picker replaced with `fig-input-number`.
 - `fig-combo-input`: added `fig-combo-input` CSS display rule for proper flex layout participation.
-- Playground: moved `fig-canvas-control` and `fig-input-angle` to experimental `/lab` route (`fig-lab.js`/`fig-lab.css`).
+- Playground: moved `fig-canvas-control` to experimental `/lab` route (`fig-lab.js`/`fig-lab.css`).
 - Playground: moved `fig-handle` example from `/propkit` to `/figui3` under Utilities group.
 - Playground: added Radio "Group" and "Disabled" examples in `/figui3`.
 
@@ -4108,7 +4100,7 @@ All notable changes to this project will be documented in this file.
 - `fig-handle` type="color" now renders transparent colors — `#colorWithOpacity` converts hex + opacity to rgba for `--fill`, and events forward opacity from `fig-color-tip`.
 - `fig-color-tip` now derives opacity from `detail.alpha` when `detail.opacity` is absent, fixing the disconnect between `fig-fill-picker` (which emits alpha 0-1) and the color tip (which expected opacity 0-100).
 - `fig-handle` checkerboard behind color swatch — `::after` uses `linear-gradient(var(--fill), var(--fill)), var(--checkerboard)` so transparency is visible.
-- `fig-chit` solid color backgrounds now wrapped as `linear-gradient(color, color)` internally, enabling correct CSS layering with checkerboard for transparent colors.
+- Color swatch solid color backgrounds now wrapped as `linear-gradient(color, color)` internally, enabling correct CSS layering with checkerboard for transparent colors.
 - `fig-input-gradient` MutationObserver no longer stores rgba strings back into stop data — skips non-hex color attribute values, preventing `figHexToRGB` NaN errors.
 - `fig-input-gradient` stop handles now display opacity via rgba color strings (`#stopColorCSS`) instead of a separate alpha attribute.
 - `fig-input-fill` gradient opacity input no longer overrides individual stop opacities — each gradient stop manages its own opacity independently.
@@ -4116,13 +4108,12 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
-- `fig-swatch` element as an alias for `fig-chit`.
 
 ## [3.21.0]
 
 ### Added
 
-- `fig-input-gradient` `edit` attribute with three modes: `"true"` (default, full inline editing), `"false"` (display-only chit), and `"picker"` (opens fill picker dialog locked to gradient tab).
+- `fig-input-gradient` `edit` attribute with three modes: `"true"` (default, full inline editing), `"false"` (display-only swatch), and `"picker"` (opens fill picker dialog locked to gradient tab).
 - `fig-input-gradient` now supports color interpolation spaces — `#buildGradientCSS` includes the interpolation clause (`in oklab`, `in oklch shorter hue`, etc.) for correct gradient rendering.
 - `fig-input-gradient` color sampling (`#sampleGradientColor`) now uses the correct interpolation space and hue mode when adding stops, instead of basic sRGB canvas sampling.
 - Shared color math utilities: `figSampleGradientAt`, `figRGBToOklab`, `figOklabToRGB`, `figOklabToOklch`, `figOklchToOklab`, `figInterpolateHue` for accurate color interpolation across OKLab, OKLCH, and sRGB-linear spaces.
@@ -4154,7 +4145,6 @@ All notable changes to this project will be documented in this file.
 ### Fixed
 
 - `fig-input-color` events now include `{ value, hex, rgba }` detail.
-- `fig-input-angle` events now include `{ value, angle }` detail.
 - `fig-joystick` events now include `{ value, x, y }` detail.
 - `fig-input-text` and `fig-input-number` mouse-drag events now include `{ detail: value }` (previously missing).
 - Playground event output panel now handles primitive event details (strings, numbers) by wrapping them in `{ value }`.
@@ -4247,18 +4237,18 @@ All notable changes to this project will be documented in this file.
 - Default package exports (`main`, `module`, `exports`) now point to minified `dist/` files instead of unminified source.
 - CDN URLs updated to reference `dist/` paths.
 - `figGetHighestZIndex` replaced with a monotonic counter — eliminates O(n) full DOM scan on every tooltip/popup open.
-- Shared reusable canvas for color normalization — `FigInputGradient`, `FigChit`, and `FigColorTip` no longer create throwaway canvases.
+- Shared reusable canvas for color normalization — `FigInputGradient`, the color swatch, and `FigColorTip` no longer create throwaway canvases.
 - Gradient CSS support test results are now cached across `FigFillPicker` instances.
 - `FigHandle` drag path reduces redundant `getBoundingClientRect` calls by reusing the rect from clamp computation.
 - Deduplicated `#syncAspectRatioVar`, `#syncPerspectiveVar`, and `#syncCSSVar` into shared `figSyncCssVar` helper across `FigEasingCurve`, `Fig3DRotate`, `FigOriginGrid`, and `FigInputJoystick`.
 
 ### Fixed
 
-- Event listener leaks — `FigTooltip`, `FigTab`, `FigTabs`, `FigSegment`, `FigDialog`, `FigToast`, `FigDropdown`, and `FigInputAngle` now store bound listener references and correctly remove them in `disconnectedCallback`.
+- Event listener leaks — `FigTooltip`, `FigTab`, `FigTabs`, `FigSegment`, `FigDialog`, `FigToast` and `FigDropdown` now store bound listener references and correctly remove them in `disconnectedCallback`.
 - `FigDropdown` was missing `disconnectedCallback` entirely — added cleanup for slotchange, input, and change listeners.
 - `FigFillPicker` resource leaks — MutationObservers (`#dialogOpenObserver`, `#webcamTabObserver`) are now disconnected, webcam MediaStream tracks are stopped, and video blob URLs are revoked on disconnect.
 - `FigInputGradient` resource leaks — `#colorObserver` is disconnected, tooltip timer is cleared, and track event listeners are removed on disconnect.
-- Duplicate CSS declarations removed: button `color`, tab `content`, color swatch `color-scheme`/`border-radius`, chit pseudo-element sizing, segmented control `display`, switch `margin`, field `flex`, joystick crosshair `height`, 3D rotate `--border-end-color`.
+- Duplicate CSS declarations removed: button `color`, tab `content`, color swatch `color-scheme`/`border-radius`, swatch pseudo-element sizing, segmented control `display`, switch `margin`, field `flex`, joystick crosshair `height`, 3D rotate `--border-end-color`.
 - Merged duplicate `&:active` blocks inside button `&:hover`.
 - Removed empty `&[expanded]` ruleset.
 
@@ -4266,10 +4256,10 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
-- `fig-input-color` `disabled` attribute support — propagates disabled state to hex input, alpha input, fill picker, and chit.
+- `fig-input-color` `disabled` attribute support — propagates disabled state to hex input, alpha input, fill picker, and swatch.
 - `fig-input-fill` `#syncDisabled()` — updates child controls in-place instead of full re-render on disabled change.
 - `fig-input-palette` `add` attribute — set `add="false"` to hide the add-color button.
-- `fig-input-palette` dual-render layout with inline chit strip and expanded color rows always present in DOM, toggled via CSS.
+- `fig-input-palette` dual-render layout with inline swatch strip and expanded color rows always present in DOM, toggled via CSS.
 - `fig-chooser` scroll-snap support (`scroll-snap-type: y mandatory`) for smooth item alignment.
 - `fig-chooser` `padding="false"` attribute — removes internal padding and widens gap for edge-to-edge choice layouts.
 - `fig-choice` `padding="false"` attribute — zeroes choice padding via `--fig-choice-padding` CSS var.
@@ -4283,7 +4273,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
-- `fig-chit` disabled selector tightened to `:not([disabled="false"])` to support explicit opt-out.
+- Color swatch disabled selector tightened to `:not([disabled="false"])` to support explicit opt-out.
 - `fig-input-palette` layout switched from CSS grid to flex column with separate `.palette-colors-inline` and `.palette-colors-expanded` containers.
 - `fig-input-color` hover state now shows a subtle border outline.
 - `fig-easing-curve` duration bar width increased from 5 to 7 with radius from 3 to 4.
@@ -4310,7 +4300,7 @@ All notable changes to this project will be documented in this file.
 - `/propkit` Expanded toggle for palette attributes panel.
 - `/propkit` Minimal palette example with two colors.
 - `/propkit` Skeleton example (moved from `/figui3`).
-- `/figui3` Fill segmented control (Solid/Gradient) for chit example.
+- `/figui3` Fill segmented control (Solid/Gradient) for swatch example.
 - `/figui3` Text toggle for `fig-input-color` attributes panel.
 - `fig-field[direction="horizontal"]:has(> fig-input-palette)` padding rule for proper field alignment.
 
@@ -4319,17 +4309,17 @@ All notable changes to this project will be documented in this file.
 - `fig-input-palette` uses `fig-input-color` instead of `fig-fill-picker` for each color swatch.
 - `fig-input-palette` add button is now a ghost icon button with tooltip in all states.
 - `fig-input-palette` layout uses CSS grid (`inputs` + `button` areas) instead of inline-flex.
-- `fig-chit` reworked selection ring: moved from `::before` box-shadow to element-level `box-shadow` for correct stacking.
-- `fig-chit` swapped `::before` / `::after` roles: `::before` now renders the color/gradient fill, `::after` renders the border overlay with `z-index: 1`.
-- `fig-chit` `::before`/`::after` sizing now respects `--padding` for inset thumbnails at all sizes.
-- `fig-input-gradient` scoped chit selector to direct child (`> fig-chit`).
+- Color swatch reworked selection ring: moved from `::before` box-shadow to element-level `box-shadow` for correct stacking.
+- Color swatch swapped `::before` / `::after` roles: `::before` now renders the color/gradient fill, `::after` renders the border overlay with `z-index: 1`.
+- Color swatch `::before`/`::after` sizing now respects `--padding` for inset thumbnails at all sizes.
+- `fig-input-gradient` scoped swatch selector to direct child (`> fig-swatch`).
 - `/propkit` Palette attributes panel header renamed from "Input-palette" to "Palette".
 - Exclude `src` attribute from playground URL parameter serialization.
 
 ### Fixed
 
-- `fig-chit` selected ring was invisible due to overlapping box-shadow spreads on `::before`.
-- `fig-chit` checkerboard background now targets `::after` to match the reworked pseudo-element roles.
+- Color swatch selected ring was invisible due to overlapping box-shadow spreads on `::before`.
+- Color swatch checkerboard background now targets `::after` to match the reworked pseudo-element roles.
 - `fig-input-color` `text="false"` now properly hides hex input (strict `=== "true"` check).
 
 ## [3.14.1]
@@ -4357,7 +4347,7 @@ All notable changes to this project will be documented in this file.
 - `fig-tooltip` `text` observed attribute — setting via `setAttribute("text", ...)` also updates content without re-render.
 - `fig-input-gradient` drag tooltips — each stop handle is wrapped in a `fig-tooltip` that shows the percentage position during drag.
 - `fig-handle` `.dragging` class — added during actual drag, removed on pointer up. Not applied on simple click.
-- `fig-chit` `medium` size (1.5rem) with full-area swatch style.
+- Color swatch `medium` size (1.5rem) with full-area swatch style.
 - `/figui3` Tooltip playground: action segmented control (hover/click/manual), show switch, and button text updates per action mode.
 
 ### Changed
@@ -4366,9 +4356,9 @@ All notable changes to this project will be documented in this file.
 - `fig-tooltip` `showPopup()` lazily creates the popup if not yet rendered, fixing manual action mode.
 - `fig-tooltip` `showPopup()` sets `display: block` before repositioning for accurate dimensions.
 - `fig-handle` cursor and `.dragging` class only apply on actual drag movement, not on click.
-- `fig-input-gradient` uses `fig-chit size="medium"` instead of `fig-fill-picker` for gradient preview.
+- `fig-input-gradient` uses a medium swatch instead of `fig-fill-picker` for gradient preview.
 - `fig-input-gradient` stop handles use `drag-surface` to target the track container through tooltip wrappers.
-- `fig-chit` large size increased to 2rem.
+- Color swatch large size increased to 2rem.
 - `/figui3` Handle playground: merged Color and Color tip toggles into single Color toggle.
 
 ### Fixed
@@ -4381,7 +4371,7 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
-- `fig-color-tip` `add` attribute — replaces the internal chit with an add icon and emits an `add` event on click.
+- `fig-color-tip` `add` attribute — replaces the internal swatch with an add icon and emits an `add` event on click.
 - `fig-handle` `add` attribute — shows a `fig-color-tip` in add mode, always visible and not tied to select/deselect.
 - `fig-input-gradient` ghost handle now uses `add` mode instead of a tooltip, showing the add icon above the handle on hover.
 - Clicking empty gradient track space to add a stop now auto-selects and opens the color tip on the new handle.
@@ -4431,7 +4421,7 @@ All notable changes to this project will be documented in this file.
 
 - CSS `contain` properties across components for reduced layout thrashing and paint invalidation:
   - `contain: strict` on fixed-size controls (switch, checkbox, radio, mask-icon, handle, close icon).
-  - `contain: layout paint` on toast, slider track container, segmented control, avatar, and chit.
+  - `contain: layout paint` on toast, slider track container, segmented control, avatar, and swatch.
   - `contain: layout` on dialog/popup/tooltip surfaces and fill picker dialog.
 - `fig-handle` example in Propkit playground.
 
@@ -4490,11 +4480,6 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
-- Added `dial` attribute support to `fig-input-angle` (defaults to `true`; `dial="false"` hides the circular dial).
-- Renamed `show-rotations` usage to `rotations` for `fig-input-angle` while keeping backward-compatible alias support.
-- Added `Dial` and `Rotations` controls to playground Attributes View for `fig-input-angle`.
-- Updated `fig-input-angle` layout so its number input keeps intrinsic width by default, while `full` mode still expands as expected.
-- Updated `README` docs for `fig-input-angle` to cover `dial` and `rotations`.
 
 ## [3.9.2]
 
@@ -4504,7 +4489,7 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
-- Removed disabled-state opacity dimming from `fig-chit` so disabled chips keep consistent text/icon contrast.
+- Removed disabled-state opacity dimming from color swatch so disabled chips keep consistent text/icon contrast.
 
 ## [3.9.1]
 
@@ -4605,18 +4590,17 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
-- Added `checkerboard` attribute for `fig-image` — shows a checkerboard pattern behind the image, passed through to the inner `fig-chit`.
-- Added `checkerboard` attribute for `fig-chit` — displays a checkerboard background via CSS.
-- Added `--chit-bg-repeat` CSS variable to `fig-chit` for controllable background repeat behavior.
+- Added `checkerboard` attribute for `fig-image` — shows a checkerboard pattern behind the image, passed through to the inner color swatch.
+- Added `checkerboard` attribute for color swatch — displays a checkerboard background via CSS.
 - Added "Checker" toggle to image attributes view in playground.
 
 ### Fixed
 
-- Fixed `fig-chit` not resolving CSS variable backgrounds — added `#resolveBackground` that computes actual values from `var()` references.
-- Fixed `fig-chit` `#detectType` treating empty `url()` as an image type — now checks for a non-empty URL source.
-- Fixed `fig-chit` `::after` background shorthand resetting longhand properties (size, position, repeat) — switched to `background-image` with individual longhands.
+- Fixed color swatch not resolving CSS variable backgrounds — added `#resolveBackground` that computes actual values from `var()` references.
+- Fixed color swatch `#detectType` treating empty `url()` as an image type — now checks for a non-empty URL source.
+- Fixed color swatch `::after` background shorthand resetting longhand properties (size, position, repeat) — switched to `background-image` with individual longhands.
 - Fixed `fig-image` defaulting to `background="url()"` when no source is set — now uses `var(--figma-color-bg-secondary)` or empty `url()` when checkerboard is active.
-- Fixed `fig-image` always forcing `data-type="image"` on its inner `fig-chit` for consistent thumbnail rendering.
+- Fixed `fig-image` always forcing `data-type="image"` on its inner color swatch for consistent thumbnail rendering.
 
 ## [3.4.3]
 
@@ -4686,7 +4670,6 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
-- Added `[full]` attribute support for `fig-input-angle` (CSS and playground toggle).
 - Added `theme="auto"` for `fig-toast` — automatically resolves to the opposite of the page's current `color-scheme` at show time.
 - Added `theme="success"` option for `fig-toast`.
 - Added "Icon" toggle and "Borderless" toggle to the `fig-header` playground attributes view.
@@ -5112,7 +5095,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
-- `fig-input-fill` fill picker now defaults its anchor to the component itself (not just the chit).
+- `fig-input-fill` fill picker now defaults its anchor to the component itself (not just the swatch).
 - Custom mode tabs in `fig-fill-picker` automatically get zero padding on `.fig-fill-picker-content`, giving slot content full control over layout.
 - `dialog-position` removed from `FigInputColor.observedAttributes` — use `picker-dialog-position` instead.
 - `fig-fill-picker` trigger detection now skips `slot="mode-*"` children when identifying the trigger element.
@@ -5199,7 +5182,7 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
-- Fill picker popup anchoring: now anchors to the trigger element (`fig-chit` or button) instead of the `fig-fill-picker` wrapper, which uses `display: contents` and has no bounding box.
+- Fill picker popup anchoring: now anchors to the trigger element (color swatch or button) instead of the `fig-fill-picker` wrapper, which uses `display: contents` and has no bounding box.
 - Fill picker popup sets `autoresize="false"` to prevent unwanted content-driven repositioning.
 
 ## [2.20.0]
@@ -5273,7 +5256,6 @@ All notable changes to this project will be documented in this file.
   - `fig-input-number`: Guards alt-drag scrubbing and keyboard editing (focus/blur)
   - `fig-input-text`: Guards alt-drag scrubbing for number type
   - `fig-slider`: Guards native range input drag via pointerdown/pointerup
-  - `fig-input-angle`: Guards handle drag
   - `fig-input-joystick`: Guards handle drag
 - **`fig-input-fill` no longer destroys DOM mid-interaction**: `attributeChangedCallback` now updates children in-place instead of doing a full re-render when the fill type hasn't changed.
 
