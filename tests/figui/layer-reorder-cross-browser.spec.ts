@@ -159,6 +159,43 @@ test("the insertion ring lines up with root and nested layer icons", async ({ pa
   }
 });
 
+test("a draggable label can reorder again immediately after Escape", async ({ page }) => {
+  const item = page.locator("#item");
+  await item.locator("label").evaluate(label => label.setAttribute("draggable", "true"));
+  await drag(page, "item", "empty", 0.9);
+  await expect(page.locator("#empty")).toHaveAttribute("data-layer-drop", "after");
+  await page.keyboard.press("Escape");
+  await page.mouse.up();
+  await expect(page.locator("[data-layer-dragging], [data-layer-drop]")).toHaveCount(0);
+  expect(await moves(page)).toEqual([]);
+
+  await drag(page, "item", "text", 0.1);
+  await expect(item).toHaveAttribute("data-layer-dragging", "");
+  await expect(page.locator("#text")).toHaveAttribute("data-layer-drop", "before");
+  await page.mouse.up();
+  expect(await order(page, "frame")).toEqual(["item", "text"]);
+  expect(await moves(page)).toEqual([["reorder", "item", "tree", 1, "frame", 0]]);
+  await expect(page.locator("[data-layer-dragging], [data-layer-drop]")).toHaveCount(0);
+});
+
+test("the tree leaves native drags on custom trailing actions alone", async ({ page }) => {
+  const layer = page.locator("#empty");
+  await layer.evaluate(el => {
+    el.insertAdjacentHTML("beforeend", '<span slot="trailing" draggable="true">Drag me</span>');
+    document.addEventListener("dragstart", event => {
+      el.setAttribute("data-drag-canceled", String(event.defaultPrevented));
+      // Stop the OS drag after observing whether the tree intercepted it.
+      event.preventDefault();
+    }, { once: true });
+  });
+  await layer.getByText("Drag me").hover();
+  await page.mouse.down();
+  await moveToRow(page, "frame");
+  await page.mouse.up();
+  await expect(layer).toHaveAttribute("data-drag-canceled", "false");
+  expect(await moves(page)).toEqual([]);
+});
+
 test("reorders a branch in both directions without selecting or cloning it", async ({ page }) => {
   const original = await page.locator("#frame").elementHandle();
   await drag(page, "frame", "empty", 0.9);
@@ -237,8 +274,11 @@ test("cycles, disabled targets, other trees, no-ops and Escape leave the tree al
     ["item", "empty", 0.1],
   ] as const) {
     await drag(page, source, target, fraction);
-    await expect(page.locator("[data-layer-drop]")).toHaveCount(0);
+    const gesture = `drag ${source} onto ${target}`;
+    await expect(page.locator("[data-layer-dragging]"), gesture).toHaveAttribute("id", source);
+    await expect(page.locator("[data-layer-drop]"), gesture).toHaveCount(0);
     await page.mouse.up();
+    await expect(page.locator("[data-layer-dragging]"), gesture).toHaveCount(0);
     expect(await order(page), `drop ${source} on ${target}`).toEqual(["frame", "item", "empty", "disabled"]);
     expect(await moves(page)).toEqual([]);
   }

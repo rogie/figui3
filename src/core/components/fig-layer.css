@@ -33,9 +33,11 @@ fig-layer::part(target) {
   box-sizing: border-box;
   padding: calc(var(--layer-gap) / 2) var(--layer-inset);
   position: relative;
-  --layer-hover-actions: 0;
+  --layer-hover-actions: 1;
+  --layer-toggle-position: static;
+  --layer-toggle-events: auto;
   --layer-actions: var(--layer-hover-actions);
-  --layer-fill: transparent;
+  --layer-fill: initial;
   --layer-name-color: var(--layer-label);
   --layer-leading-color: var(--layer-icon);
 }
@@ -46,7 +48,6 @@ fig-layer:focus-visible::part(target) {
 }
 
 fig-layer::part(target):hover {
-  --layer-hover-actions: 1;
   --layer-fill: var(--layer-hover, var(--figma-color-bg-hover));
 }
 
@@ -63,7 +64,7 @@ fig-layer::part(row) {
   padding-inline: var(--layer-content-start) var(--spacer-1);
   height: var(--spacer-4);
   border-radius: var(--radius-medium);
-  background: var(--layer-fill);
+  background: var(--layer-fill, transparent);
   position: relative;
   color: var(--layer-label);
   font-size: var(--text-body-medium-font-size);
@@ -139,10 +140,36 @@ fig-layer:not(:has(> [slot="trailing"]))::part(actions) {
   display: none;
 }
 
+/* Clip the sticky backdrop at the row corners without creating a scroll container. */
+fig-layer:has(> [slot="toggles"]):not(:has(> [slot="rename"]))::part(row),
+fig-layer > .fig-layer-row:has(> [data-generated="layer-actions"]):not(:has(> [slot="rename"])) {
+  overflow: clip;
+}
+
 fig-layer [data-generated="layer-actions"] {
   display: flex;
+  align-items: center;
   flex-shrink: 0;
   margin-inline: auto calc(-1 * var(--spacer-1));
+  position: sticky;
+  inset-inline-end: var(--layer-inset);
+  --layer-actions-bg: var(--layer-fill, var(--layer-surface, var(--figma-color-bg)));
+
+  &::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+    inset-block: 0;
+    inset-inline: calc(-1 * var(--spacer-2)) 0;
+    background: linear-gradient(to right, transparent, var(--layer-actions-bg) var(--spacer-2));
+    /* Cover the end gutter without increasing the row's scroll width. */
+    box-shadow: calc(var(--layer-inset) + var(--spacer-1)) 0 var(--layer-actions-bg);
+  }
+
+  &:dir(rtl)::before {
+    scale: -1 1;
+  }
 }
 
 :is(fig-layer, fig-layer > .fig-layer-row):has(> fig-input-text[slot="rename"])
@@ -151,11 +178,18 @@ fig-layer [data-generated="layer-actions"] {
 }
 
 fig-layer [data-generated="layer-actions"] > fig-tooltip > fig-button[type="toggle"][icon] {
-  /* Pointer focus stays on the starting button after dragging across rows. */
+  /* Hidden toggles stay in the tab order without reserving label width. */
+  position: var(--layer-toggle-position);
+  pointer-events: var(--layer-toggle-events);
+  inset-inline-end: 0;
   opacity: var(--layer-hover-actions);
   color: var(--layer-icon);
   background: transparent;
   outline-offset: calc(-1 * var(--figma-focus-outline-width));
+
+  &[data-action="locked"] {
+    inset-inline-end: var(--spacer-4);
+  }
 
   &:is(
     :focus-visible,
@@ -163,6 +197,8 @@ fig-layer [data-generated="layer-actions"] > fig-tooltip > fig-button[type="togg
     [data-action="locked"]:has(> fig-icon[name="locked-child"]),
     [data-action="visible"]:not([selected])
   ) {
+    position: static;
+    pointer-events: auto;
     opacity: 1;
   }
 
@@ -209,6 +245,10 @@ fig-layer[aria-selected="true"] {
 }
 
 /* One continuous secondary fill behind the selected branch, independent of depth. */
+fig-layer[selected]:not([selected="false"])[aria-expanded="true"]::part(children) {
+  --layer-surface: var(--figma-color-bg-selected-secondary);
+}
+
 fig-layer[selected]:not([selected="false"])[aria-expanded="true"]::before {
   content: "";
   position: absolute;
@@ -226,16 +266,18 @@ fig-layer[selected]:not([selected="false"])[aria-expanded="true"]::part(row) {
 }
 
 fig-layer[disabled]:not([disabled="false"])::part(target) {
-  --layer-fill: transparent;
+  --layer-fill: initial;
   --layer-label: var(--figma-color-text-disabled);
   --layer-icon: var(--figma-color-icon-disabled);
   --layer-name-color: var(--layer-label);
   --layer-leading-color: var(--layer-icon);
 }
 
-@media (hover: none) {
-  fig-layer::part(target) {
-    --layer-hover-actions: 1;
+@media (hover: hover) {
+  fig-layer::part(target):not(:hover) {
+    --layer-hover-actions: 0;
+    --layer-toggle-position: absolute;
+    --layer-toggle-events: none;
   }
 }
 

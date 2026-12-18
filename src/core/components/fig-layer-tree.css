@@ -16,7 +16,7 @@ fig-layer-tree fig-layer[data-layer-dragging] {
 fig-layer-tree fig-layer[data-layer-drop="inside"] {
   & > .fig-layer-row,
   &::part(row) {
-    background: var(--figma-color-bg-selected);
+    --layer-fill: var(--figma-color-bg-selected);
     outline: var(--figma-focus-outline);
     outline-offset: calc(-1 * var(--figma-focus-outline-width));
   }

@@ -185,7 +185,7 @@ main {
   align-self: center;
 }
 
-main:has(fig-layer-tree.resizable-layer-panel) {
+main:has(.resizable-layer-panel) {
   max-width: 480px;
 
   .example-view-container,
@@ -193,7 +193,7 @@ main:has(fig-layer-tree.resizable-layer-panel) {
     width: 100%;
   }
 
-  fig-layer-tree.resizable-layer-panel {
+  .resizable-layer-panel {
     padding-block: var(--spacer-2);
     border: 1px solid var(--figma-color-border);
     border-radius: var(--radius-medium);

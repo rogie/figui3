@@ -136,6 +136,7 @@ test.describe.serial("core playground package split", () => {
     const tree = page.getByRole("tree", { name: "Artwork" });
     await expect(tree).toHaveCSS("width", "240px");
     const cover = tree.getByRole("treeitem", { name: "Cover" });
+    await tree.getByText("Cover", { exact: true }).hover();
     await cover.locator(':scope > [data-generated="layer-actions"]').getByRole("button", { name: "Toggle layer visibility" }).click();
     await expect(cover).toHaveAttribute("visible", "false");
     await expect(cover).toHaveAttribute("aria-selected", "true");
@@ -289,6 +290,29 @@ test.describe.serial("core playground package split", () => {
     expect(await tree.evaluate(el => el.scrollHeight > el.clientHeight)).toBe(true);
     await tree.locator('[value="card"] > .fig-layer-row').getByRole("button", { name: "Collapse layer" }).click();
     await expect(tree).toHaveCSS("height", "300px");
+  });
+
+  test("Sticky utilities resizes the panel independently of the layer tree", async ({ page }) => {
+    await page.goto(`${url}/propskit#layer-tree/sticky-utilities`);
+    const panel = page.locator(".propkit-example .resizable-layer-panel");
+    const tree = panel.getByRole("tree", { name: "Travel journal layers" });
+    const eye = tree.locator('[value="paper"] [data-action="visible"]');
+    await expect(panel).toHaveCSS("resize", "horizontal");
+    await expect(tree).toHaveCSS("resize", "none");
+    await expect(eye).toBeInViewport({ ratio: 1 });
+    const box = (await panel.boundingBox())!;
+    const width = (await tree.boundingBox())!.width;
+    expect(width).toBeGreaterThan(box.width);
+    await page.mouse.move(box.x + box.width - 5, box.y + box.height - 5);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width - 65, box.y + box.height - 5, { steps: 6 });
+    await page.mouse.up();
+    expect((await panel.boundingBox())!.width).toBeLessThan(box.width);
+    expect((await tree.boundingBox())!.width).toBeCloseTo(width);
+    await expect(eye).toBeInViewport({ ratio: 1 });
+    await panel.evaluate(el => { el.scrollLeft = 60; });
+    await expect(panel).toHaveJSProperty("scrollLeft", 60);
+    await expect(eye).toBeInViewport({ ratio: 1 });
   });
 
   test("Layer examples work in Core without enabling Extended", async ({ page }) => {

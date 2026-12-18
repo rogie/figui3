@@ -1947,6 +1947,34 @@ const figui3BaseSections: Section[] = clusterPlaygroundGroups([
   </fig-layer>
 </fig-layer-tree>`,
       },
+      {
+        id: "sticky-utilities",
+        name: "Sticky utilities",
+        title: "Sticky utilities",
+        description: "Resize the panel or scroll sideways. Hover a row to use its lock and visibility buttons at the right edge.",
+        markup: `<div class="resizable-layer-panel" style="width: 260px; min-width: 180px; max-width: 100%; resize: horizontal; overflow: auto">
+  <fig-layer-tree aria-label="Travel journal layers" style="width: max-content; min-width: 100%">
+    <fig-layer label="Travel journal" value="journal" open>
+      <fig-icon slot="leading" name="frame" size="small"></fig-icon>
+      <fig-layer label="Lake Como at sunset from the gardens of Villa Melzi" value="photo" accept-children="false" locked>
+        <fig-icon slot="leading" name="image" size="small"></fig-icon>
+      </fig-layer>
+      <fig-layer label="Cover title and date" value="heading" open selected>
+        <fig-icon slot="leading" name="group" size="small"></fig-icon>
+        <fig-layer label="A weekend in Bellagio, on the shores of Lake Como" value="title" accept-children="false">
+          <fig-icon slot="leading" name="text" size="small"></fig-icon>
+        </fig-layer>
+        <fig-layer label="September 2026" value="date" accept-children="false" visible="false">
+          <fig-icon slot="leading" name="text" size="small"></fig-icon>
+        </fig-layer>
+      </fig-layer>
+      <fig-layer label="Paper texture" value="paper" accept-children="false" locked visible="false">
+        <fig-icon slot="leading" name="rectangle" size="small"></fig-icon>
+      </fig-layer>
+    </fig-layer>
+  </fig-layer-tree>
+</div>`,
+      },
     ],
   },
   {

@@ -23,6 +23,11 @@ class FigLayerTree extends HTMLElement {
   constructor() {
     super();
     this.addEventListener("pointerdown", this.#startDrag);
+    // WebKit can start a native text drag on a repeated press, interrupting
+    // pointer moves and release. Only cancel it for gestures the tree owns.
+    this.addEventListener("dragstart", (event) => {
+      if (this.#drag) event.preventDefault();
+    });
     this.addEventListener("pointermove", this.#moveDrag);
     this.addEventListener("pointerup", this.#endDrag);
     this.addEventListener("pointercancel", this.#endDrag);

@@ -354,6 +354,72 @@ test("layer icon toggles update only their own state by mouse and keyboard", asy
   ]);
 });
 
+test("lock and visibility stay together at the scroll edge of wide layer rows", async ({ page }) => {
+  const tree = page.locator("#fixture-root fig-layer-tree");
+  await page.locator("#fixture-root").evaluate(root => {
+    root.innerHTML = `
+      <fig-layer-tree style="width: 180px; overflow: auto">
+        <fig-layer style="width: 480px" label="Parent" open selected>
+          <fig-layer id="nested" label="${"Long name ".repeat(10)}" locked visible="false"></fig-layer>
+        </fig-layer>
+        <fig-layer id="authored" style="width: 480px" locked visible="false">
+          <div class="fig-layer-row"><label>${"Long name ".repeat(10)}</label></div>
+        </fig-layer>
+      </fig-layer-tree>`;
+  });
+  for (const offset of [0, 150, 300]) {
+    await tree.evaluate((el, x) => { el.scrollLeft = x; }, offset);
+    await expect(tree).toHaveJSProperty("scrollLeft", offset);
+    for (const id of ["nested", "authored"]) {
+      const row = page.locator(`#${id}`);
+      const lock = (await row.locator('[data-action="locked"]').boundingBox())!;
+      const eye = (await row.locator('[data-action="visible"]').boundingBox())!;
+      const box = (await tree.boundingBox())!;
+      expect(lock.x + lock.width).toBe(eye.x);
+      expect(eye.x + eye.width).toBe(box.x + box.width - 8);
+      expect(lock.y).toBe(eye.y);
+    }
+  }
+  await tree.evaluate(el => { el.scrollLeft = 0; });
+  const nested = page.locator("#nested");
+  await nested.locator('[data-action="locked"]').click();
+  await nested.locator('[data-action="visible"]').click();
+  await expect(nested).toHaveJSProperty("locked", false);
+  await expect(nested).toHaveJSProperty("visible", true);
+  await expect(tree).toHaveJSProperty("scrollLeft", 0);
+});
+
+test("only visible utilities take space, including during keyboard navigation", async ({ page }) => {
+  const row = page.locator("#other");
+  const actions = row.locator('[slot="toggles"]');
+  const label = row.locator("label");
+  const width = (await label.boundingBox())!.width;
+  const checkSpace = async (used: number) => {
+    await expect(actions).toHaveCSS("width", `${used}px`);
+    expect((await label.boundingBox())!.width).toBeCloseTo(width - used);
+  };
+  await checkSpace(0);
+  await label.hover();
+  await checkSpace(48);
+  await page.mouse.move(1, 1);
+  await checkSpace(0);
+  await row.focus();
+  for (const name of ["Toggle layer locking", "Toggle layer visibility"]) {
+    await page.keyboard.press("Tab");
+    await expect(row.getByRole("button", { name })).toBeFocused();
+    await checkSpace(24);
+  }
+  await row.focus();
+  await row.evaluate(el => el.setAttribute("locked", ""));
+  await checkSpace(24);
+  await row.evaluate(el => el.setAttribute("visible", "false"));
+  await checkSpace(48);
+  await row.evaluate(el => el.removeAttribute("locked"));
+  await checkSpace(24);
+  await row.evaluate(el => el.removeAttribute("visible"));
+  await checkSpace(0);
+});
+
 test("explicit locks take precedence over inherited lock dots", async ({ page }) => {
   await page.locator("#other").evaluate(el => {
     el.innerHTML = `
@@ -371,6 +437,7 @@ test("explicit locks take precedence over inherited lock dots", async ({ page })
   await expect(icon("branch")).toHaveAttribute("name", "locked");
   await expect(icon("leaf")).toHaveAttribute("name", "locked-child");
   const before = await events(page);
+  await page.getByText("Other", { exact: true }).hover();
   await lock("other").click();
   await page.mouse.move(1, 1);
   await expect(icon("other")).toHaveAttribute("name", "locked");
@@ -382,6 +449,7 @@ test("explicit locks take precedence over inherited lock dots", async ({ page })
   }
   await expect(page.locator("#branch")).toHaveAccessibleDescription("Locked");
   await expect(page.locator("#leaf")).toHaveAccessibleDescription("Locked by parent, Hidden");
+  await page.locator("#branch label").first().hover();
   await lock("branch").click();
   await expect(icon("branch")).toHaveAttribute("name", "locked-child");
   await expect(page.locator("#branch")).toHaveAccessibleDescription("Locked by parent");
@@ -475,6 +543,7 @@ for (const action of ["locked", "visible"] as const) {
     }
     await expect(page.locator("#start")).toHaveAttribute("aria-selected", "true");
     await expect(page.locator("#start")).toHaveAttribute("aria-expanded", "true");
+    await page.locator("#end").hover();
     await target("end").click();
     await expect(target("end")).toHaveAttribute("aria-pressed", String(value));
   });
@@ -615,6 +684,8 @@ test("renaming uses a standard text field and reclaims both toggle buttons' spac
     const layer = page.locator(`#${id}`);
     const label = layer.locator("label");
     const actions = layer.locator('[data-generated="layer-actions"]');
+    await label.hover();
+    await expect(actions).toHaveCSS("width", "48px");
     const initial = (await label.boundingBox())!;
     await label.dblclick();
     const editor = layer.locator("fig-input-text");
