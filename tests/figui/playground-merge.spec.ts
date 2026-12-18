@@ -1,4 +1,5 @@
 import { spawn, type ChildProcess } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { createServer } from "node:net";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
@@ -91,6 +92,43 @@ test.describe.serial("core playground package split", () => {
   test("redirects the removed Lab route to PropsKit", async ({ page }) => {
     await page.goto(`${url}/propskit/lab`);
     await expect(page).toHaveURL(`${url}/propskit`);
+  });
+
+  test("the gallery and reference cover every bundled component", async ({ page }) => {
+    const inventory = readFileSync("BUNDLES.md", "utf8");
+    const tags = [...inventory.matchAll(/<(fig-[\w-]+)>/g)].map((match) => match[1]).sort();
+    const reference = readFileSync("COMPONENTS.md", "utf8");
+    const documented = [...reference.matchAll(/^### `(fig-[\w-]+)`$/gm)].map((match) => match[1]);
+    expect(documented.sort()).toEqual(tags);
+
+    await page.goto(`${url}/components`);
+    const tiles = page.locator(".gallery-grid > article");
+    await expect(tiles).toHaveCount(tags.length);
+    expect(await tiles.evaluateAll((cards) => cards.map((card) => card.id).sort())).toEqual(tags);
+    await expect.poll(() => tiles.evaluateAll((cards) => cards.filter(({ id, firstElementChild }) => {
+      const Component = customElements.get(id);
+      const element = firstElementChild?.querySelector(`${id}, [is="${id}"]`);
+      return !Component || !(element instanceof Component);
+    }).map((card) => card.id))).toEqual([]);
+    await page.setViewportSize({ width: 375, height: 800 });
+    expect(await page.locator("#app").evaluate((app) => app.scrollWidth <= app.clientWidth)).toBe(true);
+  });
+
+  test("gallery filters preserve edits and link to the matching playground example", async ({ page }) => {
+    await page.goto(`${url}/components/`);
+    const number = page.locator("#fig-input-number fig-input-number input");
+    await number.fill("32");
+    await page.getByRole("button", { name: "Essentials", exact: true }).click();
+    await expect(number).toBeHidden();
+    const search = page.locator(".gallery-tools input");
+    await search.fill("number");
+    await page.getByRole("button", { name: "Clear filters" }).click();
+    await expect(search).toHaveValue("");
+    await expect(number).toHaveValue("32");
+    await search.fill("input number");
+    await expect(page.locator(".gallery-grid > article:visible")).toHaveCount(1);
+    await page.getByRole("link", { name: "Open fig-input-number in PropsKit" }).click();
+    await expect(page).toHaveURL(`${url}/propskit#number-input/default`);
   });
 
   test("Layer shorthand exposes selection and independent visibility actions", async ({ page }) => {
@@ -383,6 +421,20 @@ test.describe.serial("core playground package split", () => {
     await page.reload();
     await expect(badge).toHaveText("Brand");
     await expect(outline).not.toBeChecked();
+  });
+
+  test("number steppers start off and follow the playground toggle", async ({ page }) => {
+    await page.goto(`${url}/propskit#number-input/default`);
+    const toggle = page.locator(".propkit-attributes-view fig-property")
+      .filter({ has: page.getByText("Steppers", { exact: true }) })
+      .getByRole("switch");
+    const buttons = page.locator(".propkit-example fig-input-number .fig-steppers");
+    await expect(toggle).not.toBeChecked();
+    await expect(buttons).toHaveCount(0);
+    await toggle.check();
+    await expect(buttons).toHaveCount(1);
+    await toggle.uncheck();
+    await expect(buttons).toHaveCount(0);
   });
 
   test("the mixed segmented-control example can resolve and reset selection", async ({ page }) => {

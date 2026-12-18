@@ -8,6 +8,7 @@ import {
   CustomEvent,
   HTMLElement,
   figBindFormReset,
+  figBooleanAttribute,
   figCreateElement,
   figDefineElement,
   figValuesEqual,
@@ -33,7 +34,7 @@ import { figNormalizeTextOnlyInputSlots } from "../runtime/input-slots.js";
  * @attr {string} units-allow - Comma-separated units that may replace the current unit on commit
  * @attr {string} units-disallow - Comma-separated units to disallow (defaults to "px")
  * @attr {string} unit-position - Position of unit: "suffix" (default) or "prefix"
- * @attr {boolean} steppers - Whether to show spin buttons (defaults to true)
+ * @attr {boolean} steppers - Whether to show spin buttons (defaults to false)
  * @attr {string} name - Form field name
  */
 class FigInputNumber extends HTMLElement {
@@ -102,7 +103,8 @@ class FigInputNumber extends HTMLElement {
     this.#units = this.#resolveUnits(this.#rawUnits);
   }
 
-  #syncSteppers(hasSteppers) {
+  #syncSteppers() {
+    let hasSteppers = figBooleanAttribute(this, "steppers");
     if (this.binding) {
       if (this.#stepperEl) this.#stopStepperRepeat(false);
       hasSteppers = false;
@@ -307,8 +309,6 @@ class FigInputNumber extends HTMLElement {
     }
     this.transform = Number(this.getAttribute("transform") || 1);
 
-    const hasSteppers = this.getAttribute("steppers") !== "false";
-
     if (!this.#bindingChip || !this.input) this.input = this.#ensureInputControl();
     this.#syncInputA11yAttributes();
 
@@ -322,7 +322,7 @@ class FigInputNumber extends HTMLElement {
       this.step = Number(this.getAttribute("step"));
     }
 
-    this.#syncSteppers(hasSteppers);
+    this.#syncSteppers();
 
     // Set disabled state if present
     if (this.hasAttribute("disabled")) {
@@ -467,7 +467,7 @@ class FigInputNumber extends HTMLElement {
         else this.insertBefore(this.input, this.querySelector('[slot="append"]'));
         this.#bindingChip = null;
         this.#bindingTooltip = null;
-        this.#syncSteppers(this.getAttribute("steppers") !== "false");
+        this.#syncSteppers();
       }
       return;
     }
@@ -515,7 +515,7 @@ class FigInputNumber extends HTMLElement {
     else if (!this.contains(this.#bindingTooltip)) {
       this.insertBefore(this.#bindingTooltip, this.querySelector('[slot="append"]'));
     }
-    this.#syncSteppers(false);
+    this.#syncSteppers();
   }
 
   #ensureInputControl() {
@@ -582,11 +582,10 @@ class FigInputNumber extends HTMLElement {
       this.input.addEventListener("blur", this.#boundBlur);
       this.input.addEventListener("keydown", this.#boundKeyDown);
     }
-    const hasSteppers = this.getAttribute("steppers") !== "false";
     if (this.#stepperEl && !this.contains(this.#stepperEl)) {
       this.#stepperEl = null;
     }
-    this.#syncSteppers(hasSteppers);
+    this.#syncSteppers();
     this.#syncNativeResetBaseline();
     this.#syncInputA11yAttributes();
     this.#syncSpinbuttonAria();
@@ -1024,8 +1023,7 @@ class FigInputNumber extends HTMLElement {
           this.#syncSpinbuttonAria();
           break;
         case "steppers": {
-          const hasSteppers = newValue !== "false";
-          this.#syncSteppers(hasSteppers);
+          this.#syncSteppers();
           break;
         }
         case "precision":

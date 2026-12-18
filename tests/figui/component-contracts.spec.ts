@@ -7614,7 +7614,7 @@ test.describe("number input accessibility", () => {
     expect(order.appendLeft).toBeLessThan(order.steppersLeft);
   });
 
-  test('fig-input-number shows steppers by default and supports steppers="false"', async ({
+  test("fig-input-number only shows steppers when explicitly enabled", async ({
     page,
   }) => {
     await page.evaluate(() => {
@@ -7628,11 +7628,15 @@ test.describe("number input accessibility", () => {
 
     const defaultInput = page.locator("#default-steppers");
     const hiddenInput = page.locator("#hidden-steppers");
-    await expect(defaultInput.locator(".fig-steppers")).toHaveCount(1);
+    await expect(defaultInput.locator(".fig-steppers")).toHaveCount(0);
     await expect(hiddenInput.locator(".fig-steppers")).toHaveCount(0);
 
-    await hiddenInput.evaluate((host) => host.removeAttribute("steppers"));
+    await defaultInput.evaluate((host) => host.setAttribute("steppers", ""));
+    await expect(defaultInput.locator(".fig-steppers")).toHaveCount(1);
+    await hiddenInput.evaluate((host) => host.setAttribute("steppers", "true"));
     await expect(hiddenInput.locator(".fig-steppers")).toHaveCount(1);
+    await hiddenInput.evaluate((host) => host.removeAttribute("steppers"));
+    await expect(hiddenInput.locator(".fig-steppers")).toHaveCount(0);
 
     await defaultInput.evaluate((host) =>
       host.setAttribute("steppers", "false"),

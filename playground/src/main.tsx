@@ -6,6 +6,7 @@ import "./App.css";
 
 type PlaygroundMode =
   | "figui3"
+  | "components"
   | "sandbox"
   | "tests";
 
@@ -18,6 +19,7 @@ function normalizePathname(pathname: string): string {
 
 function resolveModeFromPath(pathname: string): PlaygroundMode {
   const normalized = normalizePathname(pathname);
+  if (normalized === "/components") return "components";
   if (normalized === "/sandbox" || normalized.startsWith("/sandbox/")) {
     return "sandbox";
   }
@@ -28,6 +30,10 @@ function resolveModeFromPath(pathname: string): PlaygroundMode {
 }
 
 function applyTitleForMode(mode: PlaygroundMode) {
+  if (mode === "components") {
+    document.title = "Components · FigUI3";
+    return;
+  }
   if (mode === "sandbox") {
     document.title = "Sandbox playground: Styled React sample app";
     return;
@@ -74,6 +80,7 @@ function ensureSupportedRoute() {
   }
 
   const supported =
+    normalized === "/components" ||
     normalized === "/propskit" ||
     normalized.startsWith("/propskit/") ||
     normalized === "/sandbox" ||
@@ -97,6 +104,11 @@ const bootstrap = async () => {
   }
 
   applyTitleForMode(mode);
+  if (mode === "components") {
+    const { default: ComponentsApp } = await import("./ComponentsApp");
+    createRoot(appRoot).render(<ComponentsApp />);
+    return;
+  }
   createRoot(appRoot).render(
     mode === "sandbox" ? (
       <SandboxApp />

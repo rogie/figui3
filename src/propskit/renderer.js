@@ -220,8 +220,9 @@ function createControl(node, value, uploadedOptions) {
             : definition.variant ?? "range",
         );
         element.setAttribute("text", String(definition.text ?? true));
-      } else if (definition.stepper === false) {
-        element.setAttribute("steppers", "false");
+      } else {
+        // PropsKit exact number controls opt in by default.
+        element.setAttribute("steppers", String(definition.stepper ?? true));
       }
       applyAttributes(element, node.attributes, ["variant", "stepper"]);
       element.setAttribute("full", "");

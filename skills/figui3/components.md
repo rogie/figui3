@@ -107,7 +107,7 @@ Property-compatible controls expose `.default`, `.defaultValue`, `.isDefault`, a
 />
 ```
 
-- Attrs: `value`, `default`, `size` (`large`), `variant` (`ghost`), `min`, `max`, `step`, `precision`, `units`, `units-disallow`, `steppers` (defaults to `true`; set `"false"` to hide), `tabular`, `disabled`, `full`
+- Attrs: `value`, `default`, `size` (`large`), `variant` (`ghost`), `min`, `max`, `step`, `precision`, `units`, `units-disallow`, `steppers` (off by default, add the attribute to show spin buttons), `tabular`, `disabled`, `full`
 
 ### `fig-angle`
 

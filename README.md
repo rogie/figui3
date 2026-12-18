@@ -176,6 +176,8 @@ without echoing through those interaction callbacks.
 
 ## Components
 
+See the [component API reference](https://github.com/rogie/figui3/blob/main/COMPONENTS.md) for descriptions, attributes, properties, events and examples. Run `npm run dev:playground` and open `/components` to try every core component on one page.
+
 Editor and Lab entries below are cross-package references and require
 `@rogieking/figui3-extended`; they are not included in this MIT package.
 
@@ -684,7 +686,7 @@ Scalar controls author `default`. Checkbox and switch use `default-checked`. Poi
 | `unit-position` | string | `"suffix"` | `"suffix"` or `"prefix"` |
 | `transform` | number | — | Display multiplier |
 | `precision` | number | — | Fixed displayed decimal places; omitted values use up to two places |
-| `steppers` | boolean | `true` | Show spin buttons; set to `"false"` to hide |
+| `steppers` | boolean | `false` | Add `steppers` or `steppers="true"` to show spin buttons |
 | `tabular` | boolean | `false` | Tabular numerals (`font-variant-numeric: tabular-nums`) |
 | `disabled` | boolean | `false` | Disabled state |
 

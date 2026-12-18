@@ -115,7 +115,7 @@ test("selects the binding chip with Tab or a field click and detaches on Delete"
 
 test("keeps the prepend slot and hides steppers while bound", async ({ page }) => {
   await page.locator("#fixture-root").evaluate((root) => {
-    root.innerHTML = `<fig-input-number value="16" step="1">
+    root.innerHTML = `<fig-input-number value="16" step="1" steppers>
       <fig-icon slot="prepend">W</fig-icon>
     </fig-input-number>`;
   });

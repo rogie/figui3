@@ -1124,7 +1124,7 @@ export const controlAttributeRules: Record<string, AttributeRuleSet> = {
       label: "Steppers",
       type: "boolean",
       boolMode: "custom",
-      defaultChecked: true,
+      defaultChecked: false,
       falseValue: "false",
     },
     tabular: { label: "Tabular", type: "boolean", boolMode: "presence" },
