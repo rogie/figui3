@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [13.5.1]
+
+### Added
+
+- Set `--swatch-bg-repeat: repeat` on `fig-swatch` or `fig-chit` to tile the paint layer. Clearing the property restores `no-repeat` and preserves the configured size and position.
+
+### Changed
+
+- Pin development to Node.js 26.15.1. The package supports Node 22 from 22.24.0, Node 24 from 24.24.0, and Node 26.15.1 or newer.
+
 ## [13.5.0]
 
 ### Added
