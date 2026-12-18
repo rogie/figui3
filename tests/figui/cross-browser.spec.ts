@@ -48,6 +48,63 @@ test("fig-3d-rotate keeps a centered 64px minimum cube and scales up", async ({ 
   expect(large!.height).toBeCloseTo(large!.width);
 });
 
+test("fig-swatch shape rounds only the paint, checkerboard and inset border", async ({ page }) => {
+  const swatch = page.locator("fig-swatch");
+  await page.locator("#fixture-root").evaluate(root => {
+    root.innerHTML = '<fig-swatch background="#0D99FF" alpha="0.5"></fig-swatch>';
+  });
+  const read = () => swatch.evaluate(el => {
+    const host = getComputedStyle(el);
+    const paint = getComputedStyle(el, "::before");
+    return {
+      outer: [host.width, host.height, host.borderRadius],
+      size: [paint.width, paint.height],
+      radii: [paint.borderRadius, getComputedStyle(el.firstElementChild!).borderRadius,
+        getComputedStyle(el, "::after").borderRadius],
+      full: host.getPropertyValue("--radius-full").trim(),
+    };
+  });
+  const initial = await read();
+  expect(initial.radii).not.toContain(initial.full);
+  await swatch.evaluate(el => el.setAttribute("shape", "circle"));
+  expect(await read()).toEqual({ ...initial, radii: Array(3).fill(initial.full) });
+  await swatch.evaluate(el => el.setAttribute("shape", "square"));
+  expect(await read()).toEqual(initial);
+  await swatch.evaluate(el => {
+    el.setAttribute("shape", "circle");
+    el.setAttribute("background", "linear-gradient(red, blue)");
+  });
+  expect(await read()).toEqual({ ...initial, radii: Array(3).fill(initial.full) });
+  await swatch.evaluate(el => el.removeAttribute("shape"));
+  expect(await read()).toEqual(initial);
+});
+
+test("fig-swatch shows the secondary background only with padding enabled", async ({ page }) => {
+  const states = await page.locator("#fixture-root").evaluate(root => {
+    const swatch = document.createElement("fig-swatch");
+    swatch.style.setProperty("--figma-color-bg-secondary", "rgb(10, 20, 30)");
+    root.append(swatch);
+    return ["square", "circle"].flatMap(shape => {
+      swatch.setAttribute("shape", shape);
+      return ["extra-small", "small", "medium", "large"].map(size => {
+        swatch.setAttribute("size", size);
+        const colors = [null, "", "true", "false", null].map(padding => {
+          if (padding === null) swatch.removeAttribute("padding");
+          else swatch.setAttribute("padding", padding);
+          return getComputedStyle(swatch).backgroundColor;
+        });
+        return { shape, size, colors };
+      });
+    });
+  });
+  const secondary = "rgb(10, 20, 30)";
+  const clear = "rgba(0, 0, 0, 0)";
+  for (const { shape, size, colors } of states) {
+    const initial = ["medium", "large"].includes(size) ? clear : secondary;
+    expect(colors, `${shape} ${size}`).toEqual([initial, secondary, secondary, clear, initial]);
+  }
+});
+
 test("fig-swatch tiles its paint and restores no-repeat when cleared", async ({ page }) => {
   const states = await page.locator("#fixture-root").evaluate((root) => {
     const swatch = document.createElement("fig-swatch");

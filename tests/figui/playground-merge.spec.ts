@@ -131,6 +131,16 @@ test.describe.serial("core playground package split", () => {
     await expect(page).toHaveURL(`${url}/propskit#number-input/default`);
   });
 
+  test("Swatch shape updates all sizes together", async ({ page }) => {
+    await page.goto(`${url}/propskit#swatch/all-sizes`);
+    const shape = page.locator('.propkit-attributes-view fig-options[options="Square,Circle"]');
+    await expect(shape).toHaveAttribute("value", "Square");
+    await shape.getByText("Circle", { exact: true }).click();
+    await expect(page.locator('.propkit-example fig-swatch[shape="circle"]')).toHaveCount(4);
+    await shape.getByText("Square", { exact: true }).click();
+    await expect(page.locator('.propkit-example fig-swatch[shape="square"]')).toHaveCount(4);
+  });
+
   test("Layer shorthand exposes selection and independent visibility actions", async ({ page }) => {
     await page.goto(`${url}/propskit#layer/default`);
     const tree = page.getByRole("tree", { name: "Artwork" });

@@ -422,6 +422,12 @@ export const controlAttributeRules: Record<string, AttributeRuleSet> = {
       options: ["extra-small", "small", "medium", "large"],
       defaultValue: "small",
     },
+    shape: {
+      label: "Shape",
+      type: "enum",
+      options: ["square", "circle"],
+      defaultValue: "square",
+    },
     padding: {
       label: "Padding",
       type: "boolean",

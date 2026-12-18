@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file.
 
+## [14.0.1]
+
+### Added
+
+- Set `shape="circle"` on `fig-swatch` to round the paint, checkerboard and inset border without changing the outer size. The default remains `square`.
+- Switch between square and circular swatches in the playground, including all four sizes at once.
+
+### Changed
+
+- The animated `fig-segmented-control` indicator now moves and resizes in 100 ms with the same easing as the carousel.
+
+### Fixed
+
+- Medium and large swatches now have a transparent background when `padding` is omitted or set to `false`. Enable `padding` to show the secondary background.
+
 ## [14.0.0]
 
 ### Changed

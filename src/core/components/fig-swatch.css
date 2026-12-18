@@ -95,6 +95,10 @@ fig-swatch {
     --width: 100%;
   }
 
+  &[shape="circle"] {
+    --fig-swatch-border-radius: var(--radius-full);
+  }
+
   &::before,
   &::after,
   div,
@@ -140,7 +144,8 @@ fig-swatch {
     }
   }
 
-  &[padding="false"]:not(:is([size="medium"], [size="large"])) {
+  &[padding="false"],
+  &:is([size="medium"], [size="large"]):not([padding]) {
     background-color: transparent;
   }
 

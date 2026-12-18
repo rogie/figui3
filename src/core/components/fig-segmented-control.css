@@ -21,6 +21,7 @@ fig-segmented-control {
   --seg-indicator-w: 0px;
   --seg-indicator-opacity: 0;
   --seg-indicator-transition-duration: 0ms;
+  --seg-indicator-easing: cubic-bezier(0.22, 1, 0.36, 1);
 
   &::before {
     content: "";
@@ -37,8 +38,8 @@ fig-segmented-control {
     pointer-events: none;
     z-index: 0;
     transition:
-      transform var(--seg-indicator-transition-duration) ease,
-      width var(--seg-indicator-transition-duration) ease,
+      transform var(--seg-indicator-transition-duration) var(--seg-indicator-easing),
+      width var(--seg-indicator-transition-duration) var(--seg-indicator-easing),
       opacity 0.12s ease;
   }
 

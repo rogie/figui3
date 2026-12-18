@@ -532,7 +532,7 @@ export default function AttributesView({
         sharedSwatch &&
         currentTarget === sharedSwatch &&
         target === "control" &&
-        (name === "background" || name === "alpha")
+        (name === "background" || name === "alpha" || name === "shape")
       ) {
         onMarkupChange(
           applyAttributeMutationToMatchingControls(

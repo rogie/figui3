@@ -340,7 +340,7 @@ class FigSegmentedControl extends HTMLElement {
     this.style.setProperty("--seg-indicator-opacity", "1");
     this.style.setProperty(
       "--seg-indicator-transition-duration",
-      !this.#hasRenderedIndicator || forceInstant ? "0ms" : "150ms",
+      !this.#hasRenderedIndicator || forceInstant ? "0ms" : "100ms",
     );
     this.setAttribute("data-indicator-ready", "true");
     this.#hasRenderedIndicator = true;

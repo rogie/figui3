@@ -704,7 +704,9 @@ Previews a color, CSS gradient or image and supports native color picking.
 
 Set `background` to a CSS paint and `alpha` to 0–1. Paint widths for `extra-small`, `small` (default), `medium` and `large` are 14, 16, 24 and 32 px. The two smallest keep 20 and 24 px outer targets even with `padding="false"`. `selected` adds an outline.
 
-- **Attributes**  `background`, `size`, `selected`, `disabled`, `alpha`, `aria-label`, `aria-labelledby`, `aria-describedby`, `padding`, `full`
+The paint defaults to `shape="square"`. Set `shape="circle"` to round the paint, checkerboard and inset border while keeping the outer control unchanged. Medium and large swatches have a transparent background unless you enable `padding`.
+
+- **Attributes**  `background`, `size`, `shape`, `selected`, `disabled`, `alpha`, `aria-label`, `aria-labelledby`, `aria-describedby`, `padding`, `full`
 - **Properties**  `background`, `alpha`
 - **Methods**  `focus()`
 - **Events**  For a solid color, native `input` and `change` bubble from the color input. Read `background`.
