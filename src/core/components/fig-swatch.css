@@ -174,7 +174,7 @@ input[type="color"] {
     background-image: var(--swatch-background);
     background-size: var(--swatch-bg-size);
     background-position: var(--swatch-bg-position);
-    background-repeat: no-repeat;
+    background-repeat: var(--swatch-bg-repeat, no-repeat);
     border-radius: var(
       --fig-swatch-border-radius,
       calc(var(--border-radius) - (var(--padding) / 2))
