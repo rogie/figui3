@@ -50,6 +50,7 @@ fig-group {
 
   & > fig-header {
     cursor: default;
+    padding-inline: var(--spacer-3);
     gap: 0;
 
     &:has([data-fig-group-toggle]:focus-visible) {

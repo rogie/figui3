@@ -48,7 +48,30 @@ test("fig-3d-rotate keeps a centered 64px minimum cube and scales up", async ({ 
   expect(large!.height).toBeCloseTo(large!.width);
 });
 
-test("fig-header divider follows inline padding and preserves legacy borderless", async ({ page }) => {
+test("dialog tabs and close button keep compact insets across header border modes", async ({ page }) => {
+  await page.locator("#fixture-root").evaluate(root => {
+    root.innerHTML = `
+      <dialog is="fig-dialog" style="width:320px">
+        <fig-header dialog-header>
+          <fig-tabs><fig-tab selected>Basics</fig-tab><fig-tab>Details</fig-tab></fig-tabs>
+          <fig-button variant="ghost" icon aria-label="Close"><fig-icon name="close"></fig-icon></fig-button>
+        </fig-header>
+      </dialog>`;
+    root.querySelector("dialog")!.show();
+  });
+  const header = page.locator("fig-header[dialog-header]");
+  for (const border of [null, "inset", "none", "full"]) {
+    if (border) await header.evaluate((el, mode) => el.setAttribute("border", mode), border);
+    await expect(header).toHaveCSS("padding", "4px 8px");
+    const bounds = (await header.boundingBox())!;
+    const tab = (await header.locator("fig-tab").first().boundingBox())!;
+    const close = (await header.locator("fig-button").boundingBox())!;
+    expect(tab.x - bounds.x).toBeCloseTo(12);
+    expect(bounds.x + bounds.width - close.x - close.width).toBeCloseTo(8);
+  }
+});
+
+test("fig-header keeps a 16px divider independent of padding and preserves legacy borderless", async ({ page }) => {
   await page.locator("#fixture-root").evaluate(root => {
     root.innerHTML = '<fig-header><h3>Layers</h3><fig-switch></fig-switch></fig-header>';
   });
@@ -59,8 +82,7 @@ test("fig-header divider follows inline padding and preserves legacy borderless"
     return {
       shadow: style.boxShadow,
       line: line.content === "none" ? null : {
-        padding: [line.paddingInlineStart, line.paddingInlineEnd],
-        clip: line.backgroundClip,
+        edges: [line.left, line.right],
         height: line.height,
         bottom: line.bottom,
       },
@@ -83,12 +105,12 @@ test("fig-header divider follows inline padding and preserves legacy borderless"
   const inset = await divider();
   expect(inset).toEqual({
     shadow: "none",
-    line: { padding: ["16px", "16px"], clip: "content-box", height: "1px", bottom: "0px" },
+    line: { edges: ["16px", "16px"], height: "1px", bottom: "0px" },
   });
-  await expect(header.locator("h3")).toHaveCSS("padding-inline-start", "0px");
-  await expect(header.locator("fig-switch")).toHaveCSS("margin-inline-end", "0px");
+  await expect(header.locator("h3")).toHaveCSS("padding-inline-start", "8px");
+  await expect(header.locator("fig-switch")).toHaveCSS("margin-inline-end", "8px");
   await header.evaluate(el => { el.style.paddingInline = "12px 20px"; });
-  expect((await divider()).line?.padding).toEqual(["12px", "20px"]);
+  expect(await divider()).toEqual(inset);
   await header.evaluate(el => {
     el.removeAttribute("border");
     el.setAttribute("borderless", "false");
@@ -96,7 +118,7 @@ test("fig-header divider follows inline padding and preserves legacy borderless"
   expect(await divider()).toEqual(full);
 });
 
-test("fig-footer top divider follows padding and preserves sticky, wrapped actions", async ({ page }) => {
+test("fig-footer keeps a 16px divider and 12px padding with sticky, wrapped actions", async ({ page }) => {
   await page.locator("#fixture-root").evaluate(root => {
     root.innerHTML = `
       <div id="panel" style="width:240px; height:160px; overflow:auto">
@@ -112,7 +134,7 @@ test("fig-footer top divider follows padding and preserves sticky, wrapped actio
   const footer = panel.locator("fig-footer");
   const full = await footer.evaluate(el => getComputedStyle(el).boxShadow);
   expect(full).not.toBe("none");
-  await expect(footer).toHaveCSS("padding", "12px 16px");
+  await expect(footer).toHaveCSS("padding", "12px");
   const height = await footer.evaluate(el => el.offsetHeight);
   await footer.evaluate(el => el.setAttribute("borderless", ""));
   await expect(footer).toHaveCSS("box-shadow", "none");
@@ -124,20 +146,20 @@ test("fig-footer top divider follows padding and preserves sticky, wrapped actio
   await expect(footer).toHaveCSS("box-shadow", "none");
   const inset = () => footer.evaluate(el => {
     const line = getComputedStyle(el, "::before");
-    return [line.paddingInlineStart, line.paddingInlineEnd, line.backgroundClip, line.height];
+    return [line.left, line.right, line.height];
   });
-  expect(await inset()).toEqual(["16px", "16px", "content-box", "1px"]);
+  expect(await inset()).toEqual(["16px", "16px", "1px"]);
   const box = (await footer.boundingBox())!;
   const viewport = (await panel.boundingBox())!;
   const label = (await footer.locator("label").boundingBox())!;
   const action = (await footer.getByText("Apply").boundingBox())!;
   expect(box.height).toBe(height);
   expect(box.y + box.height).toBeCloseTo(viewport.y + viewport.height);
-  expect(label.x - box.x).toBeCloseTo(16);
-  expect(box.x + box.width - action.x - action.width).toBeCloseTo(16);
+  expect(label.x - box.x).toBeCloseTo(12);
+  expect(box.x + box.width - action.x - action.width).toBeCloseTo(12);
   expect(action.y).toBeGreaterThan(label.y);
   await footer.evaluate(el => { el.style.paddingInline = "12px 20px"; });
-  expect(await inset()).toEqual(["12px", "20px", "content-box", "1px"]);
+  expect(await inset()).toEqual(["16px", "16px", "1px"]);
   await footer.evaluate(el => {
     el.removeAttribute("borderless");
     el.setAttribute("border", "none");
@@ -154,12 +176,18 @@ test("fig-footer top divider follows padding and preserves sticky, wrapped actio
 test("fig-group draws its separator above adjacent groups, independent of the header", async ({ page }) => {
   await page.locator("#fixture-root").evaluate(root => {
     root.innerHTML = `
-      <fig-group name="Layout" border="inset"></fig-group>
+      <fig-group border="inset"><fig-header><h3>Layout</h3></fig-header></fig-group>
       <fig-group name="Fill" collapsible open>
         <fig-property label="Opacity"><fig-input-number slot="input" value="100"></fig-input-number></fig-property>
       </fig-group>`;
   });
   const groups = page.locator("#fixture-root > fig-group");
+  const headers = page.locator("#fixture-root > fig-group > fig-header");
+  await expect(headers).toHaveCount(2);
+  for (const header of await headers.all()) {
+    await expect(header).toHaveCSS("padding-inline", "16px");
+    await expect(header.locator("h3")).toHaveCSS("padding-inline-start", "0px");
+  }
   const separator = (index: number) => groups.nth(index).evaluate(el => {
     const line = getComputedStyle(el, "::before");
     return {

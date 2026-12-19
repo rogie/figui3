@@ -11,7 +11,7 @@ fig-footer {
   align-items: flex-start;
   justify-content: flex-end;
   gap: var(--spacer-2);
-  padding: var(--spacer-2-5) var(--spacer-3);
+  padding: var(--spacer-2-5);
   box-shadow: 0 -1px 0 0 var(--figma-color-border);
 
   & h3 {
@@ -67,11 +67,10 @@ fig-footer {
     &::before {
       content: "";
       position: absolute;
-      inset-inline: 0;
+      inset-inline: var(--spacer-3);
       top: -1px;
       height: 1px;
-      padding-inline: inherit;
-      background: var(--figma-color-border) content-box;
+      background: var(--figma-color-border);
       pointer-events: none;
     }
   }

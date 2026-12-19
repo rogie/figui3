@@ -633,7 +633,7 @@ Adjacent groups have a separator above each group after the first. Set `border="
 
 Aligns a section title with actions at the top of a panel.
 
-`compact` reduces spacing. The bottom divider spans the full width by default (`border="full"`). Use `border="inset"` to align it with the header’s inline padding or `border="none"` to hide it. The legacy `borderless` attribute still hides the divider when `border` is omitted.
+`compact` reduces spacing. Headers use 8px inline padding, or 16px directly inside a `fig-group`. The bottom divider spans the full width by default (`border="full"`). Use `border="inset"` for a 16px inset on each side (`--spacer-3`) or `border="none"` to hide it. The legacy `borderless` attribute still hides the divider when `border` is omitted.
 
 - **Attributes**  `border`, `compact`, `borderless`
 - **Content**  Use a heading or label followed by action buttons.
@@ -668,7 +668,7 @@ Use `padding` to add spacing or `padding="none"` to remove it.
 
 Aligns actions at the bottom of a panel.
 
-`sticky` keeps actions at the lower edge during scrolling. The top divider spans the full width by default (`border="full"`). Use `border="inset"` to align it with the footer’s inline padding or `border="none"` to hide it. The legacy `borderless` attribute still hides the divider when `border` is omitted.
+`sticky` keeps actions at the lower edge during scrolling. Footers use 12px padding. The top divider spans the full width by default (`border="full"`). Use `border="inset"` for a 16px inset on each side (`--spacer-3`) or `border="none"` to hide it. The legacy `borderless` attribute still hides the divider when `border` is omitted.
 
 - **Attributes**  `border`, `borderless`, `sticky`
 - **Content**  Accepts buttons and other actions.

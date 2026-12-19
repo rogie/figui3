@@ -87,7 +87,6 @@ nav {
 
   .nav-search-header {
     flex-shrink: 0;
-    padding-inline: var(--spacer-2);
     margin-top: calc(-1 * var(--spacer-2));
 
     fig-input-text {
@@ -121,7 +120,6 @@ nav {
 
   fig-header {
     justify-content: space-between;
-    padding-right: var(--spacer-2);
 
     > h1 {
       font-size: var(--text-heading-small-font-size);
