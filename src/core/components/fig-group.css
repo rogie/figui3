@@ -19,12 +19,28 @@ fig-group {
   & + fig-group {
     box-shadow: inset 0 1px 0 0 var(--figma-color-border);
 
+    &[border="inset"] {
+      position: relative;
+      box-shadow: none;
+
+      &::before {
+        content: "";
+        position: absolute;
+        inset-inline: var(--spacer-3);
+        top: 0;
+        height: 1px;
+        background: var(--figma-color-border);
+        pointer-events: none;
+      }
+    }
+
     &:not(:has(fig-header)) {
       padding-top: var(--spacer-2-5);
     }
   }
 
-  &[borderless]:not([borderless="false"]) + fig-group {
+  & + fig-group[border="none"],
+  &[borderless]:not([borderless="false"]) + fig-group:not([border]) {
     box-shadow: none;
 
     &:not([name]) {
@@ -63,7 +79,7 @@ fig-group {
       transform: rotate(-90deg);
       transition: transform var(--transition-duration)
         var(--transition-timing-function);
-      margin-inline-start: calc(var(--spacer-2) * -1);
+      margin-inline-start: calc(var(--spacer-3) * -1);
       cursor: default;
     }
   }

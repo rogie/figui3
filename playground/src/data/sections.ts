@@ -253,6 +253,70 @@ export const legacyPropsKitSections: Section[] = [
 </div>`,
       },
       {
+        id: "inset-headers",
+        name: "Inset borders",
+        title: "Groups with inset borders",
+        description:
+          'Use <code>border="inset"</code> on each <code>fig-group</code> to inset the separators between groups. Collapse a section to see how the dividers line up.',
+        markup: `<div class="prop-panel">
+  <fig-group name="Layout" border="inset" collapsible open>
+    <fig-field>
+      <label>Direction</label>
+      <fig-dropdown full>
+        <option selected>Vertical</option>
+        <option>Horizontal</option>
+      </fig-dropdown>
+    </fig-field>
+    <fig-field>
+      <label>Gap</label>
+      <fig-input-number value="12" units="px" min="0" full></fig-input-number>
+    </fig-field>
+  </fig-group>
+  <fig-group name="Appearance" border="inset" collapsible open>
+    <fig-field>
+      <label>Opacity</label>
+      <fig-slider value="100" min="0" max="100" units="%" text="true" full></fig-slider>
+    </fig-field>
+    <fig-field>
+      <label>Radius</label>
+      <fig-input-number value="16" units="px" min="0" full></fig-input-number>
+    </fig-field>
+  </fig-group>
+  <fig-group name="Fill" border="inset" collapsible open>
+    <fig-field>
+      <label>Color</label>
+      <fig-input-color value="#0D99FF" text="true" full></fig-input-color>
+    </fig-field>
+  </fig-group>
+  <fig-group name="Stroke" border="inset" collapsible open>
+    <fig-field>
+      <label>Color</label>
+      <fig-input-color value="#007BE5" text="true" full></fig-input-color>
+    </fig-field>
+    <fig-field>
+      <label>Weight</label>
+      <fig-input-number value="1" units="px" min="0" full></fig-input-number>
+    </fig-field>
+  </fig-group>
+  <fig-group name="Effects" border="inset" collapsible open>
+    <fig-field>
+      <label>Shadow</label>
+      <fig-switch checked></fig-switch>
+    </fig-field>
+  </fig-group>
+  <fig-group name="Export" border="inset" collapsible open>
+    <fig-field>
+      <label>Format</label>
+      <fig-dropdown full>
+        <option selected>PNG</option>
+        <option>JPG</option>
+        <option>SVG</option>
+      </fig-dropdown>
+    </fig-field>
+  </fig-group>
+</div>`,
+      },
+      {
         id: "collapsible",
         name: "Collapsible",
         markup: `<div class="prop-panel">

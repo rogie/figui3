@@ -4262,6 +4262,48 @@ extendedTest("fig-select-options keeps overflow controls at the edges after dela
   );
 });
 
+extendedTest("fig-select aligns inset separators with option hover edges despite label padding", async ({ page }) => {
+  await bootFigFixture(page);
+  await page.addStyleTag({ url: "/fig-editor.css" });
+  await page.evaluate(async () => {
+    await import("/fig-editor.js");
+    document.querySelector("#fixture-root")!.innerHTML = `
+      <fig-select label="Colors" value="red" style="width: 240px">
+        <fig-select-options>
+          <fig-separator label="Warm" border="inset"></fig-separator>
+          <fig-select-option value="red">Red</fig-select-option>
+          <fig-separator label="Cool" border="inset"></fig-separator>
+          <fig-select-option value="blue">Blue</fig-select-option>
+        </fig-select-options>
+      </fig-select>`;
+  });
+  const select = page.locator("fig-select");
+  await select.click();
+  const separators = select.locator("fig-separator");
+  await expect(separators.last()).toBeVisible();
+  const rule = (el: Element) => {
+    const line = getComputedStyle(el, "::after");
+    return [line.left, line.right, line.backgroundColor];
+  };
+  const transparent = "rgba(0, 0, 0, 0)";
+  expect((await separators.first().evaluate(rule))[2]).toBe(transparent);
+  const second = separators.last();
+  const option = select.locator('fig-select-option[value="blue"]');
+  await option.hover();
+  const edges = await option.evaluate(el => {
+    const hover = getComputedStyle(el, "::before");
+    return [hover.left, hover.right];
+  });
+  const [left, right, color] = await second.evaluate(rule);
+  expect([left, right]).toEqual(edges);
+  expect(color).not.toBe(transparent);
+  await second.evaluate(el => el.style.setProperty("--fig-separator-padding-inline", "32px 8px"));
+  await expect(second).toHaveCSS("padding-left", "32px");
+  expect(await second.evaluate(rule)).toEqual([...edges, color]);
+  await option.click();
+  await expect(select).toHaveJSProperty("value", "blue");
+});
+
 extendedTest("sticky fig-separator sits below overflow-start in select and menu lists", async ({
   page,
 }) => {

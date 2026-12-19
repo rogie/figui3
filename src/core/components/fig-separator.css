@@ -39,6 +39,39 @@ License: https://github.com/rogie/figui3/blob/main/LICENSE
     border-inline-start: 1px solid var(--fig-separator-color);
   }
 
+  /* Use row padding for panels and option lists unless the container overrides it. */
+  :where(fig-group, fig-content, fig-select-options) > &,
+  :where(fig-field, fig-property) + &,
+  &:where(:has(+ :is(fig-field, fig-property))) {
+    --fig-separator-padding-inline: var(--spacer-3, 1rem);
+  }
+
+  /* Keep the 1px border in layout, drawing the inset rule over it. */
+  &:is([border="none"], [border="inset"]) {
+    border-color: transparent;
+  }
+
+  &[border="inset"] {
+    position: relative;
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset-block-start: -1px;
+      /* Match the hover fill shared by menu items, select options and property rows. */
+      inset-inline: var(--spacer-2);
+      height: 1px;
+      background: var(--fig-separator-color);
+    }
+
+    &[direction="vertical"]::after {
+      inset-block: var(--spacer-1);
+      inset-inline: -1px auto;
+      width: 1px;
+      height: auto;
+    }
+  }
+
   & > label {
     display: block;
     line-height: var(--spacer-4,1rem);
@@ -68,7 +101,6 @@ License: https://github.com/rogie/figui3/blob/main/LICENSE
 
       &[stuck] {
         --fig-separator-padding-block: var(--fig-separator-stuck-padding-block, var(--spacer-2,0.5rem));
-        --fig-separator-padding-inline: var(--spacer-4,1rem);
         --fig-separator-color: transparent;
       }
     }

@@ -10,6 +10,7 @@ import {
 
 /**
  * Visual divider between content groups.
+ * @attr {string} border - Rule style: "full" (default), "inset" or "none".
  * @attr {string} label - Optional group label shown in secondary text under the line.
  * @attr {string} direction - Orientation: "vertical" for a tall rule; default is horizontal.
  * @attr {boolean} sticky - Stick to the top of the nearest scrollport while scrolling.
@@ -148,12 +149,13 @@ class FigSeparator extends HTMLElement {
 figDefineElement("fig-separator", FigSeparator);
 
 function figNearestScrollRoot(el) {
-  let node = el.parentElement;
+  // Menu separators are slotted into the popup's scrolling panel.
+  let node = el.assignedSlot ?? el.parentElement;
   while (node) {
     const style = getComputedStyle(node);
     const y = style.overflowY || style.overflow;
     if (y && y !== "visible" && y !== "clip") return node;
-    node = node.parentElement;
+    node = node.assignedSlot ?? node.parentElement;
   }
   return document.scrollingElement;
 }

@@ -614,7 +614,9 @@ Collects related rows under an optional collapsible header.
 
 `name` generates a header. Add `collapsible` and `open` for an initially expanded section. `chevron` accepts `start` or `end`. `toggle-target` scopes toggling to a selector within the header. `compact` reduces header spacing.
 
-- **Attributes**  `name`, `collapsible`, `open`, `compact`, `chevron`, `toggle-target`, `borderless`
+Adjacent groups have a separator above each group after the first. Set `border="inset"` to indent that separator, `border="none"` to hide it, or `border="full"` for the default width. When `border` is omitted, `borderless` on the preceding group still hides the separator.
+
+- **Attributes**  `name`, `collapsible`, `open`, `compact`, `chevron`, `toggle-target`, `border`, `borderless`
 - **Properties**  `open`
 - **Content**  Supply a direct `fig-header` for custom actions, followed by the grouped content.
 - **Events**  `openchange` carries `{ open }`.
@@ -631,9 +633,9 @@ Collects related rows under an optional collapsible header.
 
 Aligns a section title with actions at the top of a panel.
 
-`compact` reduces spacing and `borderless` removes the divider.
+`compact` reduces spacing. The bottom divider spans the full width by default (`border="full"`). Use `border="inset"` to align it with the header’s inline padding or `border="none"` to hide it. The legacy `borderless` attribute still hides the divider when `border` is omitted.
 
-- **Attributes**  `compact`, `borderless`
+- **Attributes**  `border`, `compact`, `borderless`
 - **Content**  Use a heading or label followed by action buttons.
 - **Events**  Listen to the buttons directly.
 
@@ -666,9 +668,9 @@ Use `padding` to add spacing or `padding="none"` to remove it.
 
 Aligns actions at the bottom of a panel.
 
-`sticky` keeps actions at the lower edge during scrolling. `borderless` removes the divider.
+`sticky` keeps actions at the lower edge during scrolling. The top divider spans the full width by default (`border="full"`). Use `border="inset"` to align it with the footer’s inline padding or `border="none"` to hide it. The legacy `borderless` attribute still hides the divider when `border` is omitted.
 
-- **Attributes**  `borderless`, `sticky`
+- **Attributes**  `border`, `borderless`, `sticky`
 - **Content**  Accepts buttons and other actions.
 - **Events**  Listen on the child controls.
 
@@ -685,9 +687,11 @@ Aligns actions at the bottom of a panel.
 
 Divides nearby content or labels a section.
 
+`border="full"` draws the default full-width line. `border="inset"` aligns the horizontal line with the edges of the row hover highlight (`--spacer-2` on each side). Labels keep their local padding. `border="none"` hides the line while keeping the label and spacing.
+
 `direction="vertical"` draws a column divider. The default is horizontal. `label` adds a heading. `sticky` pins the labeled separator while scrolling.
 
-- **Attributes**  `label`, `direction`, `sticky`
+- **Attributes**  `border`, `label`, `direction`, `sticky`
 - **Properties**  `label`
 
 ```html
@@ -950,7 +954,7 @@ Separates menu sections using the behavior of [fig-separator](#fig-separator).
 
 Use `label` for a section title and `sticky` to keep it visible. `direction` defaults to horizontal.
 
-- **Attributes**  `label`, `direction`, `sticky`
+- **Attributes**  `border`, `label`, `direction`, `sticky`
 - **Properties**  `label`
 - **Content**  Place between menu items.
 - **Events**  No selection event.

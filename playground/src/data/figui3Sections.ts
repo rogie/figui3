@@ -2186,6 +2186,21 @@ const figui3BaseSections: Section[] = clusterPlaygroundGroups([
 </div>`,
       },
       {
+        id: "inset",
+        name: "Inset",
+        title: "Inset separator",
+        description: "Hover a property row to see how the inset line aligns with the highlight.",
+        markup: `<div class="prop-panel">
+  <fig-property label="Opacity" activation="row" data-playground-ignore-controls="true" data-playground-show-source="true">
+    <fig-input-number slot="input" value="100" units="%"></fig-input-number>
+  </fig-property>
+  <fig-separator border="inset" label="Stroke"></fig-separator>
+  <fig-property label="Weight" activation="row" data-playground-ignore-controls="true" data-playground-show-source="true">
+    <fig-input-number slot="input" value="2" units="px"></fig-input-number>
+  </fig-property>
+</div>`,
+      },
+      {
         id: "menu-alias",
         name: "Menu alias",
         markup: `<div class="prop-panel">
@@ -2316,6 +2331,30 @@ const figui3BaseSections: Section[] = clusterPlaygroundGroups([
     <fig-separator label="Send"></fig-separator>
     <fig-menu-item value="send-backward">Send backward</fig-menu-item>
     <fig-menu-item value="send-to-back">Send to back</fig-menu-item>
+  </fig-menu>
+</div>`,
+      },
+      {
+        id: "inset-separators",
+        name: "Inset separators",
+        title: "Menu with inset separators",
+        description: "Open Layer actions and hover an item to compare the highlight with the labeled and unlabeled separators.",
+        markup: `<div class="prop-panel">
+  <fig-menu position="bottom left">
+    <fig-button variant="secondary" fig-menu-trigger>Layer actions</fig-button>
+    <fig-menu-item value="rename">Rename</fig-menu-item>
+    <fig-menu-item value="duplicate">Duplicate</fig-menu-item>
+    <fig-separator border="inset"></fig-separator>
+    <fig-menu-item value="copy">Copy</fig-menu-item>
+    <fig-menu-item value="paste">Paste</fig-menu-item>
+    <fig-separator border="inset" label="Arrange"></fig-separator>
+    <fig-menu-item value="bring-to-front">Bring to front</fig-menu-item>
+    <fig-menu-item value="send-to-back">Send to back</fig-menu-item>
+    <fig-separator border="inset" label="Transform"></fig-separator>
+    <fig-menu-item value="flip-horizontal">Flip horizontal</fig-menu-item>
+    <fig-menu-item value="flip-vertical">Flip vertical</fig-menu-item>
+    <fig-separator border="inset"></fig-separator>
+    <fig-menu-item value="delete">Delete</fig-menu-item>
   </fig-menu>
 </div>`,
       },

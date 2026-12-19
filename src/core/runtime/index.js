@@ -238,6 +238,7 @@ fig-select-options > .fig-overflow-end::before,
   border-radius: 0 0 var(--radius-large) var(--radius-large);
 }
 fig-select-options.overflow-start > :is(fig-separator, fig-menu-separator)[sticky]:not([sticky="false"]),
+.fig-menu-options.overflow-start > .fig-menu-items > ::slotted(:is(fig-separator, fig-menu-separator)[sticky]:not([sticky="false"])),
 .fig-menu-options.overflow-start > :is(fig-separator, fig-menu-separator)[sticky]:not([sticky="false"]) {
   top: var(--fig-vertical-overflow-size, var(--spacer-4)) !important;
 }

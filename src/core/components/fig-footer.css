@@ -11,7 +11,7 @@ fig-footer {
   align-items: flex-start;
   justify-content: flex-end;
   gap: var(--spacer-2);
-  padding: var(--spacer-2-5);
+  padding: var(--spacer-2-5) var(--spacer-3);
   box-shadow: 0 -1px 0 0 var(--figma-color-border);
 
   & h3 {
@@ -55,8 +55,25 @@ fig-footer {
     }
   }
 
-  &[borderless]:not([borderless="false"]) {
+  &[border="none"],
+  &[borderless]:not([borderless="false"]):not([border="full"]) {
     box-shadow: none;
+  }
+
+  &[border="inset"] {
+    position: relative;
+    box-shadow: none;
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset-inline: 0;
+      top: -1px;
+      height: 1px;
+      padding-inline: inherit;
+      background: var(--figma-color-border) content-box;
+      pointer-events: none;
+    }
   }
 
   &[sticky]:not([sticky="false"]) {

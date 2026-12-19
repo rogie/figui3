@@ -70,6 +70,13 @@ export function getSplitInputTypePreset(type: "text" | "number") {
       };
 }
 
+const borderRule: EnumAttributeRule = {
+  label: "Border",
+  type: "enum",
+  options: ["full", "inset", "none"],
+  defaultValue: "full",
+};
+
 const aspectRatioRule: AttributeRule = {
   label: "Aspect ratio",
   type: "enum",
@@ -1361,15 +1368,16 @@ export const controlAttributeRules: Record<string, AttributeRuleSet> = {
     disabled: { label: "Disabled", type: "boolean", boolMode: "presence" },
   },
   "fig-header": {
-    borderless: { label: "Borderless", type: "boolean", boolMode: "presence" },
+    border: borderRule,
     compact: { label: "Compact", type: "boolean", boolMode: "string" },
   },
   "fig-footer": {
-    borderless: { label: "Borderless", type: "boolean", boolMode: "presence" },
+    border: borderRule,
     sticky: { label: "Sticky", type: "boolean", boolMode: "presence" },
   },
   "fig-group": {
     name: { label: "Name", type: "string" },
+    border: borderRule,
     collapsible: { label: "Collapsible", type: "boolean", boolMode: "presence" },
     open: { label: "Open", type: "boolean", boolMode: "presence" },
     chevron: {
@@ -1490,10 +1498,12 @@ export const controlAttributeRules: Record<string, AttributeRuleSet> = {
     disabled: { label: "Disabled", type: "boolean", boolMode: "presence" },
   },
   "fig-separator": {
+    border: borderRule,
     label: { label: "Label", type: "string" },
     sticky: { label: "Sticky", type: "boolean", boolMode: "presence" },
   },
   "fig-menu-separator": {
+    border: borderRule,
     label: { label: "Label", type: "string" },
     sticky: { label: "Sticky", type: "boolean", boolMode: "presence" },
   },

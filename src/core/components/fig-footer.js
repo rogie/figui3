@@ -11,7 +11,8 @@ import {
 /**
  * fig-footer
  * @element fig-footer
- * @attr {boolean} borderless - Removes the top border
+ * @attr {string} border - Top divider: "full" (default), "inset" or "none".
+ * @attr {boolean} borderless - Legacy alias for border="none" when border is omitted.
  * @attr {boolean} sticky - Pins the footer to the bottom of its scroll container
  */
 class FigFooter extends HTMLElement {}
