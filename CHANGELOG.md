@@ -2,6 +2,22 @@
 
 All notable changes to this project will be documented in this file.
 
+## [14.0.2]
+
+### Added
+
+- Try 100 popup examples at `/popups` with draggable anchors, panning and zoom.
+
+### Changed
+
+- Popups use CSS anchor positioning when the browser passes a layout check, with JavaScript fallback for unsupported layouts and virtual anchors.
+- Corner placements now align with the anchor edge and leave an 8 px vertical gap by default. Listboxes stay flush with their triggers.
+
+### Fixed
+
+- Keep popups and tooltips stable during scrolling and zooming. Hide pointers that can no longer reach their anchors without rebuilding the panel.
+- Darken the default stepper tick and remove tick shadows in light mode. Restore even spacing around the PropsKit search field.
+
 ## [14.0.1]
 
 ### Added
