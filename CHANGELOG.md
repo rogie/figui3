@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [14.0.3]
+
+### Fixed
+
+- Restore 8px inline padding on `fig-header` and 12px padding on `fig-footer` so dialog tabs and actions return to their original positions.
+- Keep group headers and inset dividers aligned at 16px, independent of dialog padding.
+
 ## [14.0.2]
 
 ### Added
