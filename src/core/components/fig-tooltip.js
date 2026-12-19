@@ -28,6 +28,9 @@ class FigTooltip extends HTMLElement {
   static #warmupWindow = 1000;
   static #documents = new WeakMap();
   static #programmatic = new WeakMap();
+  static #programmaticPopups = new WeakMap();
+
+  #idlePopup = null;
 
   #boundShowDelayedPopup;
   #boundHandlePointerLeave;
@@ -185,41 +188,45 @@ class FigTooltip extends HTMLElement {
     this.style.display = "contents";
   }
 
+  static #createPopup(doc) {
+    // Customized built-ins need the createElement option for upgrade and
+    // the explicit attribute for CSS selectors in all engines.
+    const popup = doc.createElement("dialog", { is: "fig-popup" });
+    popup.setAttribute("is", "fig-popup");
+    popup.setAttribute("variant", "tooltip");
+    popup.setAttribute("data-tooltip-managed", "");
+    popup.setAttribute("role", "tooltip");
+    popup.setAttribute("closedby", "none");
+    if ("popover" in HTMLElement.prototype) popup.setAttribute("popover", "manual");
+    popup.append(doc.createElement("span"));
+    return popup;
+  }
+
+  static #mountPopup(popup, owner) {
+    const doc = owner.ownerDocument;
+    const parent = popup.hasAttribute("popover") ? null : owner.closest?.("dialog[open]");
+    (parent ?? figGetOverlayRoot(doc) ?? doc.body).append(popup);
+  }
+
   render() {
-    this.destroy();
+    if (this.popup) return;
     const doc = this.ownerDocument;
     const trigger = this.firstElementChild;
-    const supportsPopover =
-      typeof HTMLElement !== "undefined" &&
-      "popover" in HTMLElement.prototype;
-
-    const content = doc.createElement("span");
-    // Customized built-in: `is` MUST be passed via createElement options;
-    // setAttribute("is", ...) after the fact is a no-op per the HTML spec.
-    this.popup = doc.createElement("dialog", { is: "fig-popup" });
-    // Also set the `is` attribute explicitly so CSS selectors like
-    // `dialog[is="fig-popup"]` match. createElement's `is` option upgrades
-    // the element but doesn't reflect to the attribute in all engines.
-    this.popup.setAttribute("is", "fig-popup");
-    this.popup.setAttribute("variant", "tooltip");
-    this.popup.setAttribute("data-tooltip-managed", "");
-    this.popup.setAttribute("role", "tooltip");
-    this.popup.setAttribute("closedby", "none");
+    this.popup = this.#idlePopup?.ownerDocument === doc
+      ? this.#idlePopup
+      : FigTooltip.#createPopup(doc);
+    this.#idlePopup = null;
     this.popup.addEventListener(
       "fig-popup-lifecycle",
       this.#boundHandlePopupLifecycle,
     );
-    if (supportsPopover) this.popup.setAttribute("popover", "manual");
-
-    const tooltipId = figUniqueId();
-    this.popup.setAttribute("id", tooltipId);
-    const theme = this.getAttribute("theme");
-    if (theme) this.popup.setAttribute("theme", theme);
-    const pointer = this.getAttribute("pointer");
-    if (pointer !== null) this.popup.setAttribute("pointer", pointer);
-
-    this.popup.append(content);
-    content.innerText = this.getAttribute("text") ?? "";
+    const tooltipId = this.popup.id ||= figUniqueId();
+    for (const name of ["theme", "pointer"]) {
+      const value = this.getAttribute(name);
+      if (value !== null) this.popup.setAttribute(name, value);
+      else this.popup.removeAttribute(name);
+    }
+    this.#updateText(this.text);
 
     // Preserve any descriptions supplied by the consumer and append the
     // transient tooltip id for as long as this popup exists.
@@ -237,24 +244,7 @@ class FigTooltip extends HTMLElement {
       this.#describedTrigger = trigger;
     }
 
-    // Attach to DOM.
-    // - With popover support, body is fine because top-layer promotion handles
-    //   stacking above any open <dialog> (including modal).
-    // - Without popover support, fall back to today's behavior: nearest open
-    //   <dialog> ancestor if present, else document.body.
-    if (supportsPopover) {
-      (figGetOverlayRoot(doc) ?? doc.body).append(this.popup);
-    } else {
-      const parentDialog = this.closest("dialog");
-      if (parentDialog && parentDialog.open) {
-        parentDialog.append(this.popup);
-      } else {
-        (figGetOverlayRoot(doc) ?? doc.body).append(this.popup);
-      }
-    }
-
-    // Bind the popup's anchor to this tooltip's trigger child so fig-popup
-    // can position itself and update its beak via data-beak-side.
+    FigTooltip.#mountPopup(this.popup, this);
     this.popup.anchor = trigger;
   }
 
@@ -268,6 +258,8 @@ class FigTooltip extends HTMLElement {
       );
       this.popup.open = false;
       this.popup.remove();
+      this.popup.anchor = null;
+      this.#idlePopup = this.popup;
       this.popup = null;
     }
     this.isOpen = false;
@@ -520,7 +512,7 @@ class FigTooltip extends HTMLElement {
     if (!this.popup) return;
     const content = this.popup.firstElementChild ?? this.popup.firstChild;
     if (!content) return;
-    content.innerText = value;
+    if (content.textContent !== value) content.innerText = value;
     // fig-popup observes content size changes and will reposition itself.
   }
   get open() {
@@ -780,38 +772,20 @@ class FigTooltip extends HTMLElement {
         FigTooltip.hide(anchor);
         return;
       }
-      const supportsPopover =
-        typeof HTMLElement !== "undefined" &&
-        "popover" in HTMLElement.prototype;
-
-      const popup = doc.createElement("dialog", { is: "fig-popup" });
-      popup.setAttribute("is", "fig-popup");
-      popup.setAttribute("variant", "tooltip");
-      popup.setAttribute("data-tooltip-managed", "");
-      popup.setAttribute("role", "tooltip");
-      popup.setAttribute("closedby", "none");
-      if (supportsPopover) popup.setAttribute("popover", "manual");
-      const content = doc.createElement("span");
-      content.innerText = text;
-      popup.append(content);
-
-      if (supportsPopover) {
-        (figGetOverlayRoot(doc) ?? doc.body).append(popup);
-      } else {
-        const parentDialog = anchor.closest?.("dialog");
-        if (parentDialog && parentDialog.open) {
-          parentDialog.append(popup);
-        } else {
-          (figGetOverlayRoot(doc) ?? doc.body).append(popup);
-        }
+      let popup = FigTooltip.#programmaticPopups.get(anchor);
+      if (!popup || popup.ownerDocument !== doc) {
+        popup = FigTooltip.#createPopup(doc);
+        FigTooltip.#programmaticPopups.set(anchor, popup);
+        popup.addEventListener("fig-popup-lifecycle", (event) => {
+          if (event.detail?.state === "closed" && FigTooltip.#programmatic.get(anchor)?.popup === popup) {
+            FigTooltip.hide(anchor);
+          }
+        });
       }
-
+      const content = popup.firstElementChild;
+      if (content.textContent !== text) content.innerText = text;
+      FigTooltip.#mountPopup(popup, anchor);
       popup.anchor = anchor;
-      popup.addEventListener("fig-popup-lifecycle", (event) => {
-        if (event.detail?.state === "closed" && FigTooltip.#programmatic.get(anchor) === state) {
-          FigTooltip.hide(anchor);
-        }
-      });
       state.popup = popup;
       popup.open = true;
 
@@ -827,7 +801,9 @@ class FigTooltip extends HTMLElement {
     FigTooltip.#programmatic.delete(anchor);
     state.documentState.programmatic.delete(anchor);
     if (state.popup) {
+      state.popup.open = false;
       state.popup.remove();
+      state.popup.anchor = null;
       state.documentState.lastHiddenAt = Date.now();
     }
   }

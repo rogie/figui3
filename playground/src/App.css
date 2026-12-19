@@ -87,6 +87,7 @@ nav {
 
   .nav-search-header {
     flex-shrink: 0;
+    padding-inline: var(--spacer-2);
     margin-top: calc(-1 * var(--spacer-2));
 
     fig-input-text {

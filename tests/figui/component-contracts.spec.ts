@@ -9111,6 +9111,33 @@ test.describe("slider accessibility", () => {
     }
   });
 
+  test("fig-slider stepper emphasizes the default tick in both themes", async ({ page }) => {
+    await page.locator("#fixture-root").evaluate(root => {
+      root.innerHTML = '<fig-slider type="stepper" value="100" default="50" step="25" text="true"></fig-slider>';
+    });
+    const slider = page.locator("fig-slider");
+    const ticks = slider.locator('datalist[data-generated="slider-stepper"] option');
+    await expect(ticks).toHaveCount(5);
+    for (const scheme of ["light", "dark"]) {
+      await slider.evaluate((el, scheme) => el.style.colorScheme = scheme, scheme);
+      const token = scheme === "light" ? "--figma-color-icon" : "--figma-color-icon-onbrand-secondary";
+      const expected = await slider.evaluate((el, token) => {
+        const sample = document.createElement("span");
+        sample.style.color = `var(${token})`;
+        el.append(sample);
+        const color = getComputedStyle(sample).color;
+        sample.remove();
+        return color;
+      }, token);
+      await expect(ticks.nth(2)).toHaveCSS("background-color", expected);
+      await expect(ticks.first()).not.toHaveCSS("background-color", expected);
+      if (scheme === "light") {
+        const shadows = await ticks.evaluateAll(options => options.map(o => getComputedStyle(o).boxShadow));
+        for (const shadow of shadows) expect(shadow).toMatch(/^none$|^rgba\(0, 0, 0, 0\)/);
+      }
+    }
+  });
+
   test("fig-slider stepper ticks use symmetric track insets", async ({
     page,
   }) => {

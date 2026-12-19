@@ -342,6 +342,14 @@ fig-slider {
     }
   }
 
+  &[type="stepper"] datalist option {
+    box-shadow: 0 0 0 0.75px light-dark(transparent, rgba(0, 0, 0, 0.075));
+
+    &[default] {
+      background: light-dark(var(--figma-color-icon), var(--figma-color-icon-onbrand-secondary));
+    }
+  }
+
   & > datalist:not([data-generated]) {
     display: none;
   }

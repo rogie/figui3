@@ -171,7 +171,7 @@ without echoing through those interaction callbacks.
 
 ## Components
 
-See the [component API reference](https://github.com/rogie/figui3/blob/main/COMPONENTS.md) for descriptions, attributes, properties, events and examples. Run `npm run dev:playground` and open `/components` to try every core component on one page.
+See the [component API reference](https://github.com/rogie/figui3/blob/main/COMPONENTS.md) for descriptions, attributes, properties, events and examples. Run `npm run dev:playground` and open `/components` to try every core component on one page. Open `/popups` to test 100 popup examples. Scroll to pan, then pinch or use Ctrl/Cmd + wheel to zoom the canvas while the popup keeps its UI size. Click the zoom percentage to reset. With the canvas focused, use `+`, `-` and `0`.
 
 | Component | Tag | Description |
 |---|---|---|
@@ -1409,7 +1409,7 @@ An anchored floating surface built on `<dialog>` with collision-aware positionin
 |---|---|---|---|
 | `anchor` | string | — | CSS selector for anchor element |
 | `position` | string | `"top center"` | Placement |
-| `offset` | string | `"0 0"` | X/Y offset |
+| `offset` | string | Placement dependent | X/Y offset. Listboxes use `"0 0"`. Corners use `"0 8"` for flush edges and an 8 px vertical gap. Other placements use `"0 0"` or `"8 8"` for tooltips. |
 | `viewport-margin` | string | `"8"` | Viewport safety margin |
 | `variant` | string | — | `"popover"` for beak styling |
 | `theme` | string | — | `"light"`, `"dark"`, `"menu"` |

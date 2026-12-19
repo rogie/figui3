@@ -995,6 +995,10 @@ Dialogs open in the center of the viewport by default. Use `position` to change 
 
 Positions a dismissible dialog relative to an anchor.
 
+With no `offset`, `top left`, `top right`, `bottom left` and `bottom right` align to the matching anchor edge with an 8 px vertical gap. Listbox popups stay flush with their trigger by default. Use `offset="0 0"` to remove the gap or `offset="8 8"` to inset the aligned edge by 8 px.
+
+Popups follow element anchors with CSS when the browser passes a layout check. JavaScript handles viewport collisions, virtual anchors and unsupported layouts. A popover hides its beak when the anchor scrolls out of view or the tip can no longer point at it. Panning back restores the beak. Dragging a popup detaches it and hides its beak until the next open.
+
 `anchor` takes a selector or an element through the property. `position` defaults to `top center`. `offset` adjusts the placement. `viewport-margin` defaults to 8 px. `variant="popover"` adds a beak. Set `closedby` to `any`, `closerequest` or `none`. `autoresize` tracks content size. Use `aria-controls` on an opener that differs from the anchor.
 
 - **Attributes**  `open`, `anchor`, `position`, `offset`, `variant`, `theme`, `drag`, `handle`, `autoresize`, `viewport-margin`, `title`, `closedby`, `pointer`
@@ -1038,6 +1042,8 @@ Add `open` to show. `duration` defaults to 5000 ms and zero disables automatic d
 Describes a trigger on hover or focus, on click, or under app control.
 
 `text` sets the message. `action` accepts `hover` (default), `click` or `manual`. `delay` is in milliseconds, initially 500. Use `open` for programmatic visibility, `show` for persistent display and `pointer="false"` to hide the beak.
+
+While a tooltip stays open, its beak hides if the trigger scrolls out of view or the tip can no longer point at it. The beak returns when it can point at the trigger again, unless `pointer="false"` is set.
 
 - **Attributes**  `action`, `delay`, `open`, `pointer`, `show`, `text`, `theme`
 - **Properties**  `text`, `open`

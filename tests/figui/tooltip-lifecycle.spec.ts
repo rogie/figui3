@@ -293,6 +293,21 @@ test("scroll inside a shadow root dismisses its tooltip", async ({ page }) => {
   await expectDismissed(page);
 });
 
+for (const mode of ["hover", "programmatic"] as const) {
+  test(`${mode} tooltip reuses its popup and content after dismissal`, async ({ page }) => {
+    await mount(page, mode);
+    await start(page, mode, true);
+    const popup = page.locator(POPUP);
+    const original = await popup.evaluateHandle(el => [el, el.firstElementChild]);
+    await page.keyboard.press("Escape");
+    await expectDismissed(page);
+    await start(page, mode, true);
+    expect(await popup.evaluate((el, nodes) =>
+      el === nodes[0] && el.firstElementChild === nodes[1], original)).toBe(true);
+    await original.dispose();
+  });
+}
+
 test("Escape removes the programmatic popup", async ({ page }) => {
   await mount(page, "programmatic");
   await start(page, "programmatic", true);

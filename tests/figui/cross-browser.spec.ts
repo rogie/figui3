@@ -494,3 +494,403 @@ test("customized popup menus open and clean up across engines", async ({
     closedAfterDisconnect: true,
   });
 });
+
+test.describe("popup anchor positioning", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.evaluate(async () => {
+      await customElements.whenDefined("fig-popup");
+      document.querySelector("#fixture-root")!.innerHTML = `
+        <div id="scroller" style="width:460px;height:350px;overflow:auto">
+          <div style="width:900px;height:950px;padding:200px">
+            <button id="target" style="anchor-name:--app-target">Anchor</button>
+            <button id="other">Other</button>
+          </div>
+        </div>
+        <dialog is="fig-popup" id="popup" popover="manual" anchor="#target"
+          position="bottom left" offset="5 7" style="width:140px;height:70px">Popup</dialog>`;
+      document.querySelector("#scroller")!.scrollTo(18, 25);
+    });
+  });
+
+  test("corners default to flush edges and an 8px gap, respecting explicit offsets", async ({ page }) => {
+    const popup = page.locator("#popup");
+    await popup.evaluate((el: any) => {
+      el.removeAttribute("offset");
+      el.showPopup();
+    });
+    for (const vertical of ["top", "bottom"]) {
+      for (const horizontal of ["left", "right"]) {
+        await popup.evaluate((el, position) => el.setAttribute("position", position), `${vertical} ${horizontal}`);
+        const distances = () => popup.evaluate((el, [v, h]) => {
+          const a = document.querySelector("#target")!.getBoundingClientRect();
+          const r = el.getBoundingClientRect();
+          return [
+            Math.round(h === "left" ? r.left - a.left : a.right - r.right),
+            Math.round(v === "top" ? a.top - r.bottom : r.top - a.bottom),
+          ];
+        }, [vertical, horizontal]);
+        await expect.poll(distances).toEqual([0, 8]);
+        await popup.evaluate(el => el.setAttribute("offset", "8 8"));
+        await expect.poll(distances).toEqual([8, 8]);
+        await popup.evaluate(el => el.setAttribute("offset", "0 0"));
+        await expect.poll(distances).toEqual([0, 0]);
+        await popup.evaluate(el => el.removeAttribute("offset"));
+        await expect.poll(distances).toEqual([0, 8]);
+      }
+    }
+  });
+
+  for (const fallback of [false, true]) {
+    test(`tracks nested scrolling and transforms with ${fallback ? "CSS anchors disabled" : "native feature detection"}`, async ({ page, browserName }) => {
+      const popup = page.locator("#popup");
+      await popup.evaluate((el: any, fallback) => {
+        if (fallback) {
+          const supports = CSS.supports.bind(CSS);
+          CSS.supports = (property, value?) => property === "position-anchor" ? false :
+            value === undefined ? supports(property) : supports(property, value);
+        }
+        el.showPopup();
+      }, fallback);
+      const geometry = () => popup.evaluate((el: any) => {
+        const target = document.querySelector("#target")!.getBoundingClientRect();
+        const rect = el.getBoundingClientRect();
+        return {
+          x: Math.round(rect.left - target.left),
+          y: Math.round(rect.top - target.bottom),
+          css: el.style.left.includes("anchor(") && el.style.top.includes("anchor("),
+          polling: el._anchorTrackRAF !== null,
+        };
+      });
+      await expect.poll(geometry).toMatchObject({ x: 5, y: 7 });
+      const initial = await geometry();
+      if (fallback) expect(initial.css).toBe(false);
+      else if (browserName !== "firefox") expect(initial.css).toBe(true);
+      expect(initial.polling).toBe(!initial.css);
+      await page.locator("#scroller").evaluate(el => el.scrollTo(77, 96));
+      await expect.poll(geometry).toEqual(initial);
+      await page.locator("#target").evaluate(el => el.style.transform = "translate(32px, 16px)");
+      await expect.poll(geometry).toEqual(initial);
+      await popup.evaluate((el: any) => el.hidePopup());
+      await expect(page.locator("#target")).toHaveCSS("anchor-name", "--app-target");
+      expect(await popup.evaluate(el => el.style.getPropertyValue("position-anchor"))).toBe("");
+    });
+  }
+
+  test("scrolls without JS placement and flips back when space returns", async ({ page }) => {
+    const popup = page.locator("#popup");
+    await popup.evaluate(async (el: any) => {
+      el.setAttribute("variant", "popover");
+      el.setAttribute("position", "top center");
+      el.showPopup();
+      const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+      await frame();
+      await frame();
+      await frame();
+      const position = el.positionPopup.bind(el);
+      el.placements = 0;
+      el.positionPopup = (...args: unknown[]) => {
+        el.placements++;
+        return position(...args);
+      };
+    });
+    const scroller = page.locator("#scroller");
+    const native = await popup.evaluate(el => el.style.left.includes("anchor("));
+    await scroller.evaluate(el => el.scrollTop = 70);
+    await expect.poll(() => popup.evaluate(el => Math.round(
+      document.querySelector("#target")!.getBoundingClientRect().top - el.getBoundingClientRect().bottom
+    ))).toBe(7);
+    if (native) expect(await popup.evaluate((el: any) => el.placements)).toBe(0);
+    await scroller.evaluate(el => el.scrollTop = 200);
+    await expect(popup).toHaveAttribute("data-beak-side", "top");
+    if (native) expect(await popup.evaluate(el => el.style.top)).toContain("anchor(");
+    await scroller.evaluate(el => el.scrollTop = 40);
+    await expect(popup).toHaveAttribute("data-beak-side", "bottom");
+  });
+
+  for (const position of [
+    "top left", "top center", "top right", "bottom left", "bottom center", "bottom right", "center right",
+  ]) {
+    test(`keeps the ${position} beak on the anchor after panning out of a clamp`, async ({ page }) => {
+      const popup = page.locator("#popup");
+      const scroller = page.locator("#scroller");
+      await scroller.evaluate(el => {
+        el.style.cssText = "position:fixed;inset:0;overflow:auto";
+        (el.firstElementChild as HTMLElement).style.cssText = "width:200vw;height:200vh;padding:200px 0 0 100vw";
+        document.querySelector<HTMLElement>("#target")!.style.width = "80px";
+        el.scrollTo(400, 0);
+      });
+      await popup.evaluate((el: any, position) => {
+        el.setAttribute("variant", "popover");
+        el.setAttribute("position", position);
+        el.removeAttribute("offset");
+        el.showPopup();
+      }, position);
+      const vertical = position === "center right";
+      const native = await popup.evaluate(el => el.style.left.includes("anchor("));
+      const error = () => popup.evaluate((el, vertical) => {
+        const a = document.querySelector("#target")!.getBoundingClientRect();
+        const r = el.getBoundingClientRect();
+        const tip = parseFloat(getComputedStyle(el).getPropertyValue("--fig-popup-beak-offset"));
+        return Math.abs(vertical ? r.top + tip - a.top - a.height / 2 : r.left + tip - a.left - a.width / 2);
+      }, vertical);
+      await expect.poll(error).toBeLessThan(1);
+      await scroller.evaluate((el, position) => {
+        if (position === "center right") el.scrollTo(400, 175);
+        else el.scrollTo(position.endsWith("right") ? window.innerWidth - 12 : 92, 0);
+      }, position);
+      await expect.poll(() => popup.evaluate(el => el.style.left.includes("anchor("))).toBe(false);
+      await expect.poll(error).toBeLessThan(1);
+      for (const x of [270, 510]) {
+        await scroller.evaluate((el, x) => el.scrollTo(x, 55), x);
+        await expect.poll(() => popup.evaluate(el => el.style.left.includes("anchor("))).toBe(native);
+        await expect.poll(error).toBeLessThan(1);
+      }
+    });
+  }
+
+  for (const variant of ["popover", "tooltip"]) {
+    test(`hides the ${variant} beak only when its clamped tip misses the anchor`, async ({ page }) => {
+      const popup = page.locator("#popup");
+      const scroller = page.locator("#scroller");
+      await scroller.evaluate(el => {
+        el.style.cssText = "position:fixed;inset:0;overflow:auto";
+        (el.firstElementChild as HTMLElement).style.cssText = "width:200vw;height:200vh;padding:200px 0 0 100vw";
+        document.querySelector<HTMLElement>("#target")!.style.width = "80px";
+        el.scrollTo(400, 0);
+      });
+      await popup.evaluate((el: any, variant) => {
+        el.setAttribute("variant", variant);
+        el.setAttribute("position", "bottom center");
+        el.style.setProperty("--fig-popup-radius", "12px");
+        el.showPopup();
+      }, variant);
+      const content = () => popup.evaluate(el => getComputedStyle(el, "::after").content);
+      await expect.poll(content).toBe('""');
+      // With 8px viewport margin and a 20px corner inset, the last possible
+      // tip is 28px from the edge. It can still hit part of a 36px slice.
+      for (const x of [36, 14, 36, 400]) {
+        await scroller.evaluate((el, x) => el.scrollLeft = x, x);
+        await expect.poll(content).toBe(x === 14 ? "none" : '""');
+        await expect(popup).toBeVisible();
+      }
+    });
+  }
+
+  test("hides and restores the beak when a nested scroller clips the entire anchor", async ({ page }) => {
+    const popup = page.locator("#popup");
+    const scroller = page.locator("#scroller");
+    await scroller.evaluate(el => el.style.marginTop = "150px");
+    await popup.evaluate((el: any) => {
+      el.setAttribute("variant", "popover");
+      el.showPopup();
+    });
+    const content = () => popup.evaluate(el => getComputedStyle(el, "::after").content);
+    await expect.poll(content).toBe('""');
+    await scroller.evaluate(el => el.scrollTop = 260);
+    await expect.poll(content).toBe("none");
+    await expect(popup).toBeVisible();
+    await scroller.evaluate(el => el.scrollTop = 25);
+    await expect.poll(content).toBe('""');
+  });
+
+  for (const [variant, height] of [["tooltip", 24], ["popover", 40]] as const) {
+    test(`short ${variant} centers its beak without switching sides`, async ({ page }) => {
+      const popup = page.locator("#popup");
+      await popup.evaluate((el: any, { variant, height }) => {
+        el.setAttribute("variant", variant);
+        el.setAttribute("position", "center right");
+        el.style.height = height + "px";
+        el.showPopup();
+      }, { variant, height });
+      await expect(popup).toHaveAttribute("data-beak-side", "left");
+      await expect(popup).toHaveCSS("--fig-popup-beak-offset", `${height / 2}px`);
+    });
+  }
+
+  test("a popover with scrolling content keeps its beak outside the panel", async ({ page }) => {
+    const popup = page.locator("#popup");
+    await popup.evaluate((el: any) => {
+      el.setAttribute("variant", "popover");
+      el.setAttribute("position", "center right");
+      el.innerHTML = '<fig-content><div style="height:250px">Content</div></fig-content>';
+      el.showPopup();
+    });
+    await expect(popup).toHaveCSS("overflow", "visible");
+    await expect(popup).toHaveAttribute("data-beak-side", "left");
+    const content = popup.locator("fig-content");
+    await expect(content).toHaveCSS("overflow", "auto");
+    await expect(content).toHaveCSS("border-radius", await popup.evaluate(el => getComputedStyle(el).borderRadius));
+    await content.evaluate(el => el.scrollTop = 60);
+    await expect.poll(() => content.evaluate(el => el.scrollTop)).toBe(60);
+    await expect(popup).toHaveCSS("--fig-popup-beak-offset", "35px");
+  });
+
+  test("centered tooltip requests use top center without replacing the popup", async ({ page }) => {
+    const popup = page.locator("#popup");
+    await popup.evaluate((el: any) => {
+      el.setAttribute("variant", "tooltip");
+      el.removeAttribute("offset");
+      el.setAttribute("position", "center");
+      el.showPopup();
+    });
+    const original = await popup.evaluateHandle(el => [el, el.firstChild]);
+    for (const position of ["center", "bottom center", "center center"]) {
+      await popup.evaluate((el, value) => el.setAttribute("position", value), position);
+      const below = position === "bottom center";
+      await expect(popup).toHaveAttribute("data-beak-side", below ? "top" : "bottom");
+      await expect.poll(() => popup.evaluate((el, below) => {
+        const a = document.querySelector("#target")!.getBoundingClientRect();
+        const r = el.getBoundingClientRect();
+        return Math.round(below ? r.top - a.bottom : a.top - r.bottom);
+      }, below)).toBe(8);
+    }
+    await popup.evaluate((el: any) => el.hidePopup());
+    await expect(popup).toBeHidden();
+    await popup.evaluate((el: any) => el.showPopup());
+    await expect(popup).toBeVisible();
+    expect(await popup.evaluate((el, nodes) =>
+      el === nodes[0] && el.firstChild === nodes[1], original)).toBe(true);
+    await original.dispose();
+  });
+
+  test("persistent fig-tooltip restores its beak after clipping unless pointer is false", async ({ page }) => {
+    const scroller = page.locator("#scroller");
+    await scroller.evaluate(el => {
+      el.style.marginTop = "150px";
+      el.firstElementChild!.innerHTML = `
+        <fig-tooltip show text="Helpful tooltip"><button>Anchor</button></fig-tooltip>
+      `;
+    });
+    const popup = page.locator("dialog[data-tooltip-managed]");
+    const content = () => popup.evaluate(el => getComputedStyle(el, "::after").content);
+    await expect.poll(content).toBe('""');
+    for (const disabled of [false, true]) {
+      await scroller.evaluate(el => el.scrollTop = 260);
+      await expect.poll(content).toBe("none");
+      await expect(popup).toBeVisible();
+      if (disabled) await page.locator("fig-tooltip").evaluate(el => el.setAttribute("pointer", "false"));
+      await scroller.evaluate(el => el.scrollTop = 25);
+      await expect.poll(content).toBe('""');
+      if (disabled) await expect.poll(() => popup.evaluate(el => getComputedStyle(el, "::after").display)).toBe("none");
+    }
+  });
+
+  test("a detached popover hides the beak until reopened", async ({ page }) => {
+    const popup = page.locator("#popup");
+    await popup.evaluate((el: any) => {
+      el.setAttribute("variant", "popover");
+      el.setAttribute("drag", "");
+      el.showPopup();
+    });
+    await expect(popup).toHaveAttribute("data-beak-side", "top");
+    const rect = (await popup.boundingBox())!;
+    await page.mouse.move(rect.x + 50, rect.y + 30);
+    await page.mouse.down();
+    await page.mouse.move(rect.x + 250, rect.y + 30, { steps: 5 });
+    await page.mouse.up();
+    await expect.poll(() => popup.evaluate(el => getComputedStyle(el, "::after").content)).toBe("none");
+    await expect(popup).toBeVisible();
+    await popup.evaluate((el: any) => el.hidePopup());
+    await expect(popup).toBeHidden();
+    await popup.evaluate((el: any) => el.showPopup());
+    await expect(popup).toHaveAttribute("data-beak-side", "top");
+  });
+
+  test("falls back when CSS parses but the actual anchor cannot resolve", async ({ page }) => {
+    await page.addStyleTag({ content: "#target { anchor-name: none !important }" });
+    const popup = page.locator("#popup");
+    await popup.evaluate((el: any) => el.showPopup());
+    await page.locator("#scroller").evaluate(el => el.scrollTo(87, 63));
+    await expect.poll(() => popup.evaluate(el =>
+      Math.round(el.getBoundingClientRect().left - document.querySelector("#target")!.getBoundingClientRect().left)
+    )).toBe(5);
+    expect(await popup.evaluate(el => el.style.getPropertyValue("position-anchor"))).toBe("");
+    expect(await page.locator("#target").evaluate(el => el.style.getPropertyValue("anchor-name"))).toBe("--app-target");
+  });
+
+  test("clamps at viewport edges and recovers the preferred placement", async ({ page }) => {
+    const popup = page.locator("#popup");
+    await popup.evaluate((el: any) => {
+      el.setAttribute("variant", "popover");
+      el.showPopup();
+    });
+    await expect(popup).toHaveAttribute("data-beak-side", "top");
+    await page.locator("#scroller").evaluate(el => el.scrollTop = 440);
+    await expect(popup).toHaveCSS("top", "8px");
+    await page.locator("#scroller").evaluate(el => el.scrollTop = 0);
+    await expect.poll(() => popup.evaluate(el =>
+      Math.round(el.getBoundingClientRect().top - document.querySelector("#target")!.getBoundingClientRect().bottom)
+    )).toBe(7);
+  });
+
+  test("keeps a shared anchor intact across retargeting, virtual anchors and removal", async ({ page }) => {
+    const popup = page.locator("#popup");
+    await popup.evaluate((el: any) => {
+      const second = el.cloneNode(true);
+      second.id = "second";
+      el.after(second);
+      el.showPopup();
+    });
+    await page.locator("#second").evaluate((el: any) => el.showPopup());
+    const target = page.locator("#target");
+    const name = await target.evaluate(el => el.style.getPropertyValue("anchor-name"));
+    await popup.evaluate((el: any) => el.anchor = document.querySelector("#other"));
+    await expect.poll(() => popup.evaluate(el =>
+      Math.round(el.getBoundingClientRect().left - document.querySelector("#other")!.getBoundingClientRect().left)
+    )).toBe(5);
+    expect(await target.evaluate(el => el.style.getPropertyValue("anchor-name"))).toBe(name);
+    await page.locator("#second").evaluate(el => el.remove());
+    await expect(target).toHaveCSS("anchor-name", "--app-target");
+    await popup.evaluate((el: any) => {
+      el.anchor = { getBoundingClientRect: () => new DOMRect(184, 108, 20, 20) };
+    });
+    await expect(popup).toHaveCSS("left", "189px");
+    await expect(popup).toHaveCSS("top", "135px");
+    await expect(page.locator("#other")).toHaveCSS("anchor-name", "none");
+    expect(await popup.evaluate(el => el.style.getPropertyValue("position-anchor"))).toBe("");
+  });
+
+  test("dragging detaches from the anchor until the next open", async ({ page }) => {
+    const popup = page.locator("#popup");
+    await popup.evaluate((el: any) => {
+      el.setAttribute("drag", "");
+      el.showPopup();
+    });
+    const rect = (await popup.boundingBox())!;
+    await page.mouse.move(rect.x + 20, rect.y + 20);
+    await page.mouse.down();
+    await page.mouse.move(rect.x + 120, rect.y + 100, { steps: 5 });
+    await page.mouse.up();
+    await page.locator("#scroller").evaluate(el => el.scrollTo(75, 90));
+    await expect.poll(async () => Math.round((await popup.boundingBox())!.x - rect.x)).toBe(100);
+    await expect(page.locator("#target")).toHaveCSS("anchor-name", "--app-target");
+    await popup.evaluate((el: any) => el.hidePopup());
+    await expect(popup).not.toHaveAttribute("open");
+    await popup.evaluate((el: any) => el.showPopup());
+    await expect.poll(() => popup.evaluate(el =>
+      Math.round(el.getBoundingClientRect().left - document.querySelector("#target")!.getBoundingClientRect().left)
+    )).toBe(5);
+  });
+
+  test("a menu in a shadow root tracks its slotted trigger", async ({ page, browserName }) => {
+    await page.locator("#target").evaluate(el => {
+      el.outerHTML = '<fig-menu><button id="trigger">Menu</button><fig-menu-item>Action</fig-menu-item></fig-menu>';
+    });
+    await page.locator("#trigger").click();
+    const menu = page.locator("fig-menu dialog");
+    await expect(menu).toBeVisible();
+    await page.locator("#scroller").evaluate(el => el.scrollTo(44, 53));
+    const gap = () => menu.evaluate(el => {
+      const target = document.querySelector("#trigger")!.getBoundingClientRect();
+      const rect = el.getBoundingClientRect();
+      return [Math.round(rect.left - target.left), Math.round(rect.top - target.bottom)];
+    });
+    await expect.poll(gap).toEqual([0, 0]);
+    if (browserName === "chromium") expect(await menu.evaluate(el => el.style.left)).toContain("anchor(");
+    const host = page.locator("fig-menu");
+    await host.evaluate(el => el.setAttribute("offset", "3 7"));
+    await expect.poll(gap).toEqual([3, 7]);
+    await host.evaluate(el => el.removeAttribute("offset"));
+    await expect.poll(gap).toEqual([0, 0]);
+  });
+});

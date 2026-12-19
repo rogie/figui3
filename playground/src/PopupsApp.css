@@ -1,0 +1,250 @@
+#app[data-mode="popups"] {
+  display: block;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.popup-browser {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  grid-template-columns: 248px minmax(0, 1fr);
+  grid-template-rows: 56px minmax(0, 1fr);
+  background: var(--figma-color-bg);
+  color: var(--figma-color-text);
+
+  .popup-top, .popup-list, .popup-workspace { font-size: 12px; }
+  h2 { font: inherit; font-weight: 600; margin: 0; }
+  .gallery-title { font-size: 16px; }
+}
+
+.popup-top,
+.popup-toolbar,
+.popup-caption,
+.popup-tools,
+.popup-stats {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.popup-top,
+.popup-toolbar {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--figma-color-border);
+  padding-inline: 16px;
+}
+
+.popup-top {
+  grid-column: 1 / -1;
+  .popup-tools { font: 11px monospace; color: var(--figma-color-text-secondary); }
+  .popup-tools button { font: 20px/1 Inter, sans-serif; padding: 0; width: 26px; }
+  fig-tooltip { margin-left: 6px; }
+}
+
+.popup-tools button,
+.popup-stats button {
+  gap: 6px;
+  height: 28px;
+  background: transparent;
+  color: var(--figma-color-text);
+  cursor: pointer;
+  border: 1px solid var(--figma-color-border);
+
+  &:hover { background: var(--figma-color-bg-hover); }
+  &[aria-expanded="true"] { background: var(--figma-color-bg-selected); }
+}
+
+.popup-cases {
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--figma-color-border);
+  min-height: 0;
+  min-width: 0;
+
+  > fig-input-text {
+    margin: 12px;
+    width: auto;
+    flex-shrink: 0;
+  }
+}
+
+.popup-list {
+  padding: 0 8px 24px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+
+  h2 { padding: 18px 10px 7px; font-size: 11px; }
+  > div:first-child h2 { padding-top: 5px; }
+  p { padding-inline: 10px; }
+  a {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 30px;
+    padding-inline: 10px;
+    border-radius: var(--radius-medium);
+    color: var(--figma-color-text-secondary);
+    text-decoration: none;
+
+    span { font: 10px monospace; color: var(--figma-color-text-tertiary); }
+    &:hover { background: var(--figma-color-bg-hover); }
+    &[aria-current] {
+      color: var(--figma-color-text-brand);
+      background: var(--figma-color-bg-selected);
+      font-weight: 550;
+      span { color: inherit; }
+    }
+  }
+}
+
+.popup-browser .popup-workspace {
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+
+.popup-toolbar { min-height: 52px; padding-block: 8px; flex-wrap: wrap; }
+.popup-caption span { color: var(--figma-color-text-secondary); }
+.popup-caption h2 { font-size: 13px; }
+.popup-zoom {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--figma-color-border);
+  border-radius: var(--radius-medium);
+
+  button {
+    height: 26px;
+    width: 26px;
+    padding: 0;
+    border: 0;
+    font-size: 16px;
+    &:nth-child(2) { width: 48px; font-size: 11px; font-variant-numeric: tabular-nums; }
+    &:disabled { color: var(--figma-color-text-disabled); cursor: default; background: transparent; }
+  }
+}
+.popup-preview { position: relative; flex: 1; min-height: 0; }
+.popup-scroll {
+  --canvas-zoom: 1;
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  overflow-anchor: none;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  background: light-dark(#f7f7f8, #212121);
+}
+
+.popup-plane {
+  position: relative;
+  /* Keep the anchor's layout origin stable as its visual scale changes. */
+  width: 500%;
+  height: 500%;
+  --grid-size: calc(16px * var(--canvas-zoom));
+  background: radial-gradient(circle, light-dark(#dadade, #414141) 0.85px, transparent 1px) center / var(--grid-size) var(--grid-size);
+}
+
+.popup-anchor {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  scale: var(--canvas-zoom);
+  transform-origin: top left;
+  touch-action: none;
+  user-select: none;
+  width: max-content;
+  fig-button { cursor: grab; height: 28px; padding-inline: 9px 12px; }
+  fig-button:active { cursor: grabbing; }
+  fig-header { background: var(--figma-color-bg); width: 208px; }
+}
+
+.popup-guide {
+  position: absolute;
+  bottom: 18px;
+  left: 20px;
+  right: 104px;
+  line-height: 1.6;
+  font-size: 11px;
+  color: var(--figma-color-text-secondary);
+  pointer-events: none;
+}
+
+.popup-pad {
+  position: absolute;
+  bottom: 16px;
+  right: 16px;
+  display: grid;
+  grid-template-columns: repeat(3, 20px);
+  border-radius: var(--radius-large);
+  padding: 4px;
+  background: var(--figma-color-bg);
+  border: 1px solid var(--figma-color-border);
+  box-shadow: var(--figma-elevation-100);
+
+  button {
+    height: 20px;
+    padding: 0;
+    cursor: pointer;
+    background: transparent;
+    color: var(--figma-color-icon-tertiary);
+    &::before { content: ""; width: 5px; height: 5px; background: currentColor; border-radius: 50%; }
+    &:nth-child(5) { color: var(--figma-color-icon-brand); }
+    &:hover { background: var(--figma-color-bg-selected); color: var(--figma-color-icon-brand); }
+  }
+}
+
+.popup-stats {
+  gap: 8px 18px;
+  flex-wrap: wrap;
+  padding: 10px 16px;
+  font-size: 11px;
+  color: var(--figma-color-text-secondary);
+  border-top: 1px solid var(--figma-color-border);
+  font-variant-numeric: tabular-nums;
+  b, strong { font-weight: 500; color: var(--figma-color-text); }
+  b { margin-left: 3px; }
+  strong { display: flex; align-items: center; gap: 7px; }
+  strong::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--figma-color-icon-tertiary); }
+  [data-engine="CSS anchor"]::before { background: #14ae5c; }
+  [data-engine="JavaScript"]::before { background: #ffb800; }
+  button { margin-left: auto; }
+}
+
+.popup-source {
+  max-height: 30vh;
+  overflow: auto;
+  margin: 0;
+  padding: 16px;
+  font: 11px/1.6 monospace;
+  border-top: 1px solid var(--figma-color-border);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 760px) {
+  .popup-browser { grid-template-columns: minmax(0, 1fr); grid-template-rows: 48px auto minmax(0, 1fr); }
+  .popup-cases {
+    border-right: 0;
+    border-bottom: 1px solid var(--figma-color-border);
+    > fig-input-text { margin: 8px; }
+  }
+  .popup-list {
+    display: flex;
+    gap: 4px;
+    padding-bottom: 8px;
+    white-space: nowrap;
+    h2 { display: none; }
+    a { height: 26px; border: 1px solid var(--figma-color-border); }
+  }
+  .popup-top, .popup-toolbar { padding: 8px; flex-wrap: wrap; }
+  .popup-top .gallery-title { font-size: 13px; gap: 6px; }
+  .popup-tools { gap: 4px; }
+  .popup-caption span { display: none; }
+  .popup-caption h2 { font-size: 12px; }
+  .popup-top .gallery-logo { display: none; }
+  .popup-stats { gap: 6px 12px; padding: 8px; }
+}

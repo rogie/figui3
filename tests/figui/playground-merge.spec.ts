@@ -94,6 +94,327 @@ test.describe.serial("core playground package split", () => {
     await expect(page).toHaveURL(`${url}/propskit`);
   });
 
+  test("popup tests expose 100 unique live cases and all placements", async ({ page }) => {
+    await page.goto(`${url}/popups`);
+    const links = page.locator(".popup-list a");
+    await expect(links).toHaveCount(100);
+    const hashes = await links.evaluateAll(nodes => nodes.map(node => node.getAttribute("href")));
+    expect(new Set(hashes).size).toBe(100);
+    expect(hashes).not.toContain("#tooltips-center");
+    expect(hashes).not.toContain("#tooltips-center-center");
+    for (const group of ["placement", "popovers", "tooltips"]) {
+      expect(hashes.filter(hash => hash?.startsWith(`#${group}-`))).toHaveLength(14);
+    }
+    const popup = page.locator("#test-popup");
+    await expect(popup).toBeVisible();
+    await expect(popup.locator("fig-property")).toHaveCount(4);
+    await page.getByRole("button", { name: "Next case" }).click();
+    await expect(page).toHaveURL(/#examples-draggable-anchor$/);
+    await expect(popup).toHaveAttribute("closedby", "none");
+    await page.locator(".popup-cases input").fill("960");
+    await expect(links).toHaveCount(1);
+    await links.first().click();
+    await expect(popup).toHaveCSS("width", "960px");
+    await page.keyboard.press("Escape");
+    await expect(popup).toBeHidden();
+    await page.getByRole("button", { name: "Reset case" }).click();
+    await expect(popup).toBeVisible();
+  });
+
+  test("popup corner examples demonstrate default alignment even for narrow tooltips", async ({ page }) => {
+    await page.goto(`${url}/popups`);
+    for (const group of ["placement", "popovers", "tooltips"]) {
+      for (const vertical of ["top", "bottom"]) {
+        for (const horizontal of ["left", "right"]) {
+          await page.locator(`.popup-list a[href="#${group}-${vertical}-${horizontal}"]`).click();
+          const popup = page.locator("#test-popup[open]");
+          await expect(popup).toHaveAttribute("position", `${vertical} ${horizontal}`);
+          expect(await popup.getAttribute("offset")).toBeNull();
+          await expect(page.locator(".popup-stats")).toContainText("Offset 0 8");
+          await expect.poll(() => popup.evaluate((el, [v, h]) => {
+            const a = document.querySelector("#test-anchor")!.getBoundingClientRect();
+            const r = el.getBoundingClientRect();
+            return [
+              Math.abs(Math.round(h === "left" ? r.left - a.left : a.right - r.right)),
+              Math.round(v === "top" ? a.top - r.bottom : r.top - a.bottom),
+            ];
+          }, [vertical, horizontal])).toEqual([0, 8]);
+        }
+      }
+    }
+  });
+
+  test("popup canvas zoom scales the anchor while preserving popup size, pan and drag", async ({ page }) => {
+    await page.goto(`${url}/popups#anchors-separate-opener`);
+    const popup = page.locator("#test-popup[open]");
+    const anchor = page.locator("#test-anchor");
+    const controls = page.getByRole("group", { name: "Canvas zoom" });
+    await expect(popup).toBeVisible();
+    const original = (await anchor.boundingBox())!;
+    const width = (await popup.boundingBox())!.width;
+    const alignment = () => popup.evaluate(el => {
+      const a = document.querySelector("#test-anchor")!.getBoundingClientRect();
+      const r = el.getBoundingClientRect();
+      return [Math.abs(r.left - a.left), Math.round(r.top - a.bottom), r.width];
+    });
+    for (let i = 0; i < 3; i++) await controls.getByLabel("Zoom in").click();
+    await expect(controls).toContainText("200%");
+    const scaled = (await anchor.boundingBox())!;
+    expect(scaled.width).toBe(original.width * 2);
+    expect(scaled.x + scaled.width / 2).toBeCloseTo(original.x + original.width / 2, 0);
+    await expect.poll(alignment).toEqual([0, 8, width]);
+    await page.mouse.move(440, 250);
+    await page.mouse.wheel(45, 80);
+    await expect.poll(async () => (await anchor.boundingBox())!.y).toBe(scaled.y - 80);
+    const panned = (await anchor.boundingBox())!;
+    await page.mouse.move(panned.x + 20, panned.y + 15);
+    await page.mouse.down();
+    await page.mouse.move(panned.x + 80, panned.y + 45, { steps: 5 });
+    await page.mouse.up();
+    await expect.poll(async () => (await anchor.boundingBox())!.x).toBe(panned.x + 60);
+    await expect.poll(alignment).toEqual([0, 8, width]);
+    await expect(page.locator(".popup-stats strong")).toHaveText("CSS anchor");
+    await controls.getByLabel("Reset zoom to 100%").click();
+    await expect(controls).toContainText("100%");
+    await expect.poll(alignment).toEqual([0, 8, width]);
+  });
+
+  test("popup size and alignment recover after 400% zoom on a narrow canvas", async ({ page }) => {
+    await page.setViewportSize({ width: 960, height: 680 });
+    await page.goto(`${url}/popups#anchors-element-reference`);
+    const popup = page.locator("#test-popup[open]");
+    await expect(popup).toBeVisible();
+    const geometry = () => popup.evaluate(el => {
+      const r = el.getBoundingClientRect();
+      const a = document.querySelector("#test-anchor")!.getBoundingClientRect();
+      return [r.width, r.height, r.left - a.right, r.top + r.height / 2 - a.top - a.height / 2].map(Math.round);
+    });
+    await expect.poll(async () => (await geometry()).slice(2)).toEqual([12, 0]);
+    const original = await geometry();
+    const canvas = page.locator(".popup-scroll");
+    for (let i = 0; i < 5; i++) await canvas.press("=");
+    await expect(page.locator(".popup-zoom")).toContainText("400%");
+    await expect.poll(async () => (await geometry()).slice(0, 2)).toEqual(original.slice(0, 2));
+    await canvas.press("0");
+    await expect.poll(geometry).toEqual(original);
+  });
+
+  test("modified wheel zooms around the pointer and keeps dismissed popups closed", async ({ page }) => {
+    await page.goto(`${url}/popups#anchors-flush-alignment`);
+    const anchor = page.locator("#test-anchor");
+    const popup = page.locator("#test-popup");
+    await expect(popup).toBeVisible();
+    const before = (await anchor.boundingBox())!;
+    const x = before.x + 100;
+    await page.mouse.move(x, before.y + 10);
+    await page.keyboard.down("Control");
+    await page.mouse.wheel(0, -100);
+    await page.keyboard.up("Control");
+    await expect.poll(async () => (await anchor.boundingBox())!.width).toBeGreaterThan(before.width);
+    const after = (await anchor.boundingBox())!;
+    expect(Math.abs(after.x - (x + (before.x - x) * after.width / before.width))).toBeLessThan(1);
+    await expect.poll(() => popup.evaluate(el => Math.abs(el.getBoundingClientRect().top -
+      document.querySelector("#test-anchor")!.getBoundingClientRect().bottom))).toBeLessThan(1);
+    await page.keyboard.press("Escape");
+    await expect(popup).toBeHidden();
+    await page.getByLabel("Zoom out").click();
+    await page.locator(".popup-scroll").press("0");
+    await expect(page.locator(".popup-zoom")).toContainText("100%");
+    await expect(popup).toBeHidden();
+  });
+
+  test("bottom-left popover paints against the right edge and points at the moving anchor", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(`${url}/popups#popovers-bottom-left`);
+    const popup = page.locator("#test-popup[open]");
+    await expect(popup).toHaveAttribute("data-beak-side", "top");
+    await page.addStyleTag({ content: `
+      #test-popup { background: red !important; }
+      #test-popup::after { background: lime !important; }
+    ` });
+    const anchor = page.locator("#test-anchor");
+    const start = (await anchor.boundingBox())!;
+    const width = (await popup.boundingBox())!.width;
+    await page.mouse.move(440, 300);
+    let pan = 0;
+    for (const dx of [-286, -110, 60, 336]) {
+      await page.mouse.wheel(dx, 0);
+      pan -= dx;
+      await expect.poll(async () => (await anchor.boundingBox())!.x).toBe(start.x + pan);
+      const left = Math.min(start.x + pan, 1280 - 8 - width);
+      await expect.poll(async () => (await popup.boundingBox())!.x).toBe(left);
+      // Chromium can report correct layout rectangles while painting the
+      // popup with a stale scroll translation. Check the rendered pixels.
+      const shot = await page.screenshot({ clip: {
+        x: left, y: Math.round(start.y + start.height), width, height: 32,
+      } });
+      const pixels = await page.evaluate(async base64 => {
+        const image = new Image();
+        image.src = "data:image/png;base64," + base64;
+        await image.decode();
+        const canvas = document.createElement("canvas");
+        canvas.width = image.width;
+        canvas.height = image.height;
+        const ctx = canvas.getContext("2d")!;
+        ctx.drawImage(image, 0, 0);
+        const data = ctx.getImageData(0, 0, image.width, image.height).data;
+        const tip: number[] = [];
+        for (let i = 0; i < data.length; i += 4) {
+          if (data[i] === 0 && data[i + 1] === 255 && data[i + 2] === 0) {
+            tip.push((i / 4) % image.width);
+          }
+        }
+        return {
+          edge: Array.from(ctx.getImageData(3, 24, 1, 1).data),
+          center: (Math.min(...tip) + Math.max(...tip) + 1) / 2,
+        };
+      }, shot.toString("base64"));
+      expect(pixels.edge).toEqual([255, 0, 0, 255]);
+      expect(Math.abs(left + pixels.center - (start.x + pan + start.width / 2))).toBeLessThan(1);
+    }
+  });
+
+  test("bottom tooltip stays painted when the trigger leaves the canvas after a flip", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(`${url}/popups#tooltips-bottom`);
+    const popup = page.locator("#test-popup[open]");
+    await expect(popup).toHaveAttribute("data-beak-side", "top");
+    const original = await popup.evaluateHandle(el => [el, el.firstElementChild]);
+    await page.addStyleTag({ content: "#test-popup { background: red !important; }" });
+    await page.mouse.move(530, 310);
+    await page.mouse.wheel(0, -309);
+    await expect(popup).toHaveAttribute("data-beak-side", "bottom");
+    await page.mouse.wheel(0, -32);
+    await expect(popup).toHaveAttribute("data-anchor-clipped", "");
+    // Native anchor visibility can suppress paint without changing computed
+    // visibility, opacity, or the bounding rectangle.
+    const clip = (await popup.boundingBox())!;
+    const shot = await page.screenshot({ clip });
+    const painted = await page.evaluate(async base64 => {
+      const image = new Image();
+      image.src = "data:image/png;base64," + base64;
+      await image.decode();
+      const ctx = document.createElement("canvas").getContext("2d")!;
+      ctx.drawImage(image, 0, 0);
+      return Array.from(ctx.getImageData(5, 20, 1, 1).data);
+    }, shot.toString("base64"));
+    expect(painted).toEqual([255, 0, 0, 255]);
+    await page.mouse.wheel(0, 341);
+    await expect(popup).toHaveAttribute("data-beak-side", "top");
+    await expect(popup).not.toHaveAttribute("data-anchor-clipped");
+    expect(await popup.evaluate((el, nodes) =>
+      el === nodes[0] && el.firstElementChild === nodes[1], original)).toBe(true);
+    await original.dispose();
+  });
+
+  for (const example of [
+    "tooltips-top-left", "tooltips-top-center", "tooltips-without-pointer",
+    "tooltips-right", "appearance-brand-tooltip", "interaction-escape-only",
+  ]) {
+    test(`popup stays onscreen through a fast pan past the canvas edge (${example})`, async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await page.goto(`${url}/popups#${example}`);
+      const popup = page.locator("#test-popup[open]");
+      const anchored = () => popup.evaluate(el => el.style.top.includes("anchor("));
+      await expect.poll(anchored).toBe(true);
+      const original = await popup.evaluateHandle(el => [el, el.firstChild]);
+      const samples = await popup.evaluate(async el => {
+        const canvas = document.querySelector(".popup-scroll")!;
+        const anchor = document.querySelector("#test-anchor")!;
+        const start = canvas.scrollTop;
+        const distance = anchor.getBoundingClientRect().top + 32;
+        const frames = [];
+        // The trigger leaves the canvas one frame before crossing the viewport.
+        // Waiting for settled geometry here would miss the disappearing frame.
+        for (let i = 1; i <= 5; i++) {
+          canvas.scrollTop = start + distance * i / 5;
+          await new Promise(resolve => requestAnimationFrame(resolve));
+          frames.push(el.getBoundingClientRect().bottom);
+        }
+        return { frames, start, triggerBottom: anchor.getBoundingClientRect().bottom };
+      });
+      expect(samples.triggerBottom).toBeLessThan(0);
+      expect(Math.min(...samples.frames)).toBeGreaterThan(0);
+      await expect(popup).toHaveAttribute("data-anchor-clipped", "");
+      await expect.poll(anchored).toBe(false);
+      await page.locator(".popup-scroll").evaluate((el, top) => el.scrollTop = top, samples.start);
+      await expect.poll(anchored).toBe(true);
+      await expect(popup).not.toHaveAttribute("data-anchor-clipped");
+      expect(await popup.evaluate((el, nodes) =>
+        el === nodes[0] && el.firstChild === nodes[1], original)).toBe(true);
+      await original.dispose();
+    });
+  }
+
+  test("bottom-center popover loses only its beak when panning beyond reach", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(`${url}/popups#popovers-bottom-center`);
+    const popup = page.locator("#test-popup[open]");
+    const anchor = page.locator("#test-anchor");
+    const content = () => popup.evaluate(el => getComputedStyle(el, "::after").content);
+    await expect.poll(content).toBe('""');
+    const start = (await anchor.boundingBox())!;
+    await page.mouse.move(440, 300);
+    const pan = 1280 - 12 - start.x;
+    await page.mouse.wheel(-pan, 0);
+    await expect.poll(content).toBe("none");
+    await expect(popup).toBeVisible();
+    await page.mouse.wheel(pan, 0);
+    await expect.poll(content).toBe('""');
+    await expect.poll(() => popup.evaluate(el => {
+      const a = document.querySelector("#test-anchor")!.getBoundingClientRect();
+      const tip = parseFloat(getComputedStyle(el).getPropertyValue("--fig-popup-beak-offset"));
+      return Math.abs(el.getBoundingClientRect().left + tip - a.left - a.width / 2);
+    })).toBeLessThan(1);
+  });
+
+  test("flush popup resumes CSS tracking after panning past the viewport edge", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(`${url}/popups#anchors-flush-alignment`);
+    const popup = page.locator("#test-popup[open]");
+    const engine = page.locator(".popup-stats strong");
+    await expect(engine).toHaveText("CSS anchor");
+    const alignment = () => popup.evaluate(el => {
+      const a = document.querySelector("#test-anchor")!.getBoundingClientRect();
+      const r = el.getBoundingClientRect();
+      return [Math.abs(r.left - a.left), Math.abs(r.top - a.bottom)];
+    });
+    await page.mouse.move(910, 480);
+    for (let pass = 0; pass < 2; pass++) {
+      await page.mouse.wheel(196, 168);
+      await expect(engine).toHaveText("JavaScript");
+      await expect(popup).toHaveCSS("top", "0px");
+      // Re-enter at a different scroll offset from the one at initial open.
+      await page.mouse.wheel(-140, -132);
+      await expect(engine).toHaveText("CSS anchor");
+      await page.mouse.wheel(-56, -36);
+      await expect.poll(alignment).toEqual([0, 0]);
+      await expect(engine).toHaveText("CSS anchor");
+    }
+  });
+
+  test("popup test links work directly and anchors can move around the canvas", async ({ page }) => {
+    await page.goto(`${url}/popups#popovers-top-center`);
+    const popup = page.locator("#test-popup");
+    await expect(popup).toHaveAttribute("data-beak-side", "bottom");
+    await expect(popup).toHaveCSS("overflow", "visible");
+    const trigger = page.locator("#test-anchor");
+    const start = (await trigger.boundingBox())!;
+    await page.mouse.move(start.x + 15, start.y + 12);
+    await page.mouse.down();
+    await page.mouse.move(start.x + 95, start.y + 42, { steps: 5 });
+    await page.mouse.up();
+    await expect.poll(async () => (await trigger.boundingBox())!.x).toBeCloseTo(start.x + 80, 0);
+    await expect(popup).toBeVisible();
+    await page.getByRole("button", { name: "Center", exact: true }).click();
+    await expect.poll(async () => (await trigger.boundingBox())!.x).toBeCloseTo(start.x, 0);
+    await page.getByRole("button", { name: "Markup" }).click();
+    await expect(page.locator(".popup-source")).toContainText('position="top center"');
+    await page.setViewportSize({ width: 390, height: 780 });
+    await expect.poll(() => trigger.evaluate(el => el.getBoundingClientRect().left)).toBeLessThan(390);
+    await expect(page.locator(".popup-top")).toBeInViewport({ ratio: 1 });
+  });
+
   test("the gallery and reference cover every bundled component", async ({ page }) => {
     const inventory = readFileSync("BUNDLES.md", "utf8");
     const tags = [...inventory.matchAll(/<(fig-[\w-]+)>/g)].map((match) => match[1]).sort();

@@ -10,6 +10,10 @@ import {
   figDefineCustomizedBuiltIn,
   figGetHighestZIndex,
 } from "../runtime/index.js";
+import {
+  attachPopupAnchor,
+  supportsPopupAnchoring,
+} from "../../shared/popup-anchor.js";
 import { figCreateStateMachine } from "../../shared/state-machine.js";
 import { figCreatePointerSession } from "../../shared/pointer-session.js";
 import {
@@ -50,7 +54,7 @@ function figPopupTransition(state, event) {
  * A floating popup foundation component based on <dialog>.
  * @attr {string} anchor - CSS selector used to resolve the anchor element.
  * @attr {string} position - Preferred placement as "vertical horizontal" (default: "top center").
- * @attr {string} offset - Horizontal and vertical offset as "x y" (default: "0 0").
+ * @attr {string} offset - Horizontal and vertical offset as "x y". Corners default to "0 8", other tooltips to "8 8", otherwise "0 0".
  * @attr {string} variant - Visual variant. Use variant="popover" to show an anchor beak.
  * @attr {string} theme - Visual theme: "light", "dark", or "menu".
  * @attr {string} title - Title text for the auto-generated header (same as fig-dialog).
@@ -59,9 +63,14 @@ function figPopupTransition(state, event) {
  */
 class FigPopup extends HTMLDialogElement {
   _anchorObserver = null;
+  _anchorVisibilityObserver = null;
   _contentObserver = null;
   _mutationObserver = null;
   _anchorTrackRAF = null;
+  _cssAnchor = null;
+  _cssAnchorSupported = null;
+  _popoverSource = null;
+  _observedAnchor = null;
   _lastAnchorRect = null;
   _boundReposition;
   _boundContentReposition;
@@ -284,9 +293,6 @@ class FigPopup extends HTMLDialogElement {
       if (!this.hasAttribute("position")) {
         this.setAttribute("position", "top center");
       }
-      if (!this.hasAttribute("offset")) {
-        this.setAttribute("offset", "8 8");
-      }
       if (!this.hasAttribute("viewport-margin")) {
         this.setAttribute("viewport-margin", "8");
       }
@@ -398,8 +404,14 @@ class FigPopup extends HTMLDialogElement {
       this.beginOpening(from);
       opener = this._previousFocus;
     } else if (to === "open") {
-      this.startAnchorTracking();
-      this.queueReposition();
+      // Let synchronous open/close cycles finish before installing tracking.
+      // A microtask still binds the anchor before the next paint or scroll.
+      const token = this._lifecycle.capture();
+      queueMicrotask(() => {
+        if (this._lifecycle.isCurrent(token, "open") && this.shouldAutoReposition()) {
+          this.positionPopup();
+        }
+      });
     } else if (to === "closing") {
       this.beginClosing();
     } else if (to === "closed") {
@@ -451,7 +463,19 @@ class FigPopup extends HTMLDialogElement {
     }
     if (usePopover && !this.nativePopoverOpen()) {
       try {
-        this.showPopover();
+        // A named anchor cannot always cross a shadow boundary (e.g. a
+        // slotted menu trigger). Use the native invoker in that case.
+        const anchor = this.resolveAnchor();
+        if (
+          anchor instanceof HTMLElement &&
+          anchor.getRootNode() !== this.getRootNode() &&
+          supportsPopupAnchoring(this.ownerDocument)
+        ) {
+          this.showPopover({ source: anchor });
+          this._popoverSource = anchor;
+        } else {
+          this.showPopover();
+        }
       } catch (e) {
         usePopover = false;
       }
@@ -470,12 +494,12 @@ class FigPopup extends HTMLDialogElement {
       this._lifecycle.dispatch({ type: "OPEN_FAILED" });
       return;
     }
+    this.setupObservers();
     if (positionBeforeReveal) {
       this.positionPopup();
       this.style.visibility = "";
     }
 
-    this.setupObservers();
     document.addEventListener(
       "pointerdown",
       this._boundOutsidePointerDown,
@@ -493,10 +517,6 @@ class FigPopup extends HTMLDialogElement {
       true,
     );
     this._wasDragged = false;
-    this.queueReposition();
-
-    const anchor = this.resolveAnchor();
-    if (anchor?.classList) anchor.classList.add("has-popup-open");
 
     // Tooltips lose to interactive overlays (menus, selects, popovers).
     if (this.getAttribute("variant") !== "tooltip") {
@@ -542,8 +562,16 @@ class FigPopup extends HTMLDialogElement {
   }
 
   teardownActivePopup() {
-    const anchor = this.resolveAnchor();
-    if (anchor?.classList) anchor.classList.remove("has-popup-open");
+    if (this._rafId !== null) {
+      cancelAnimationFrame(this._rafId);
+      this._rafId = null;
+    }
+    this._pendingFullReposition = false;
+    this.releaseCssAnchor();
+    this._observedAnchor?.classList?.remove("has-popup-open");
+    this._observedAnchor = null;
+    this._popoverSource = null;
+    this._cssAnchorSupported = null;
 
     this.style.visibility = "";
     this._wasDragged = false;
@@ -690,24 +718,56 @@ class FigPopup extends HTMLDialogElement {
     return this.nativeDialogOpen() || this.nativePopoverOpen();
   }
 
-  setupObservers() {
-    this.teardownObservers();
-
-    const anchor = this.resolveAnchor();
+  observeAnchor(anchor) {
+    if (anchor !== this._observedAnchor) {
+      this.releaseCssAnchor();
+      this._observedAnchor?.classList?.remove("has-popup-open");
+      this._cssAnchorSupported = null;
+      this._observedAnchor = anchor;
+      anchor?.classList?.add("has-popup-open");
+    }
+    this._anchorObserver?.disconnect();
+    this.stopObservingAnchorVisibility();
     if (anchor instanceof Element && "ResizeObserver" in window) {
-      this._anchorObserver = new ResizeObserver(this._boundReposition);
+      this._anchorObserver ??= new ResizeObserver(this._boundReposition);
       this._anchorObserver.observe(anchor);
     }
+    // A nested scroller can clip the trigger while the popup still fits
+    // the viewport, even on panels without a beak.
+    if (anchor instanceof Element && "IntersectionObserver" in window) {
+      this._anchorVisibilityObserver ??= new IntersectionObserver(entries => {
+        const entry = entries.at(-1);
+        if (entry.target !== this._observedAnchor) return;
+        const clipped = !entry.isIntersecting;
+        if (clipped === this.hasAttribute("data-anchor-clipped")) return;
+        this.toggleAttribute("data-anchor-clipped", clipped);
+        // Hand off to viewport clamping before a fast pan carries the
+        // panel offscreen. Resume native tracking when the trigger returns.
+        this.queueReposition();
+      });
+      this._anchorVisibilityObserver.observe(anchor);
+    }
+  }
+
+  stopObservingAnchorVisibility() {
+    this._anchorVisibilityObserver?.disconnect();
+    this._anchorVisibilityObserver?.takeRecords();
+    this.removeAttribute("data-anchor-clipped");
+  }
+
+  setupObservers() {
+    this.teardownObservers();
+    this.observeAnchor(this.resolveAnchor());
 
     if (this.autoresize) {
       if ("ResizeObserver" in window) {
-        this._contentObserver = new ResizeObserver(
+        this._contentObserver ??= new ResizeObserver(
           this._boundContentReposition,
         );
         this._contentObserver.observe(this);
       }
 
-      this._mutationObserver = new MutationObserver(
+      this._mutationObserver ??= new MutationObserver(
         this._boundContentReposition,
       );
       this._mutationObserver.observe(this, {
@@ -718,31 +778,15 @@ class FigPopup extends HTMLDialogElement {
     }
 
     window.addEventListener("resize", this._boundReposition);
-    window.addEventListener("scroll", this._boundScroll, {
-      capture: true,
-      passive: true,
-    });
-    this.startAnchorTracking();
+    if (this.lifecycleState === "open") this.startAnchorTracking();
   }
 
   teardownObservers() {
-    if (this._anchorObserver) {
-      this._anchorObserver.disconnect();
-      this._anchorObserver = null;
-    }
-    if (this._contentObserver) {
-      this._contentObserver.disconnect();
-      this._contentObserver = null;
-    }
-    if (this._mutationObserver) {
-      this._mutationObserver.disconnect();
-      this._mutationObserver = null;
-    }
+    this.stopObservingAnchorVisibility();
+    this._anchorObserver?.disconnect();
+    this._contentObserver?.disconnect();
+    this._mutationObserver?.disconnect();
     window.removeEventListener("resize", this._boundReposition);
-    window.removeEventListener("scroll", this._boundScroll, {
-      capture: true,
-      passive: true,
-    });
     this.stopAnchorTracking();
   }
 
@@ -770,8 +814,13 @@ class FigPopup extends HTMLDialogElement {
 
   startAnchorTracking() {
     this.stopAnchorTracking();
+    if (this._cssAnchor?.active) return;
     if (this.lifecycleState !== "open" && this.lifecycleState !== "opening")
       return;
+    window.addEventListener("scroll", this._boundScroll, {
+      capture: true,
+      passive: true,
+    });
     const token = this._lifecycle.capture();
 
     const tick = () => {
@@ -805,6 +854,7 @@ class FigPopup extends HTMLDialogElement {
   }
 
   stopAnchorTracking() {
+    window.removeEventListener("scroll", this._boundScroll, true);
     if (this._anchorTrackRAF !== null) {
       cancelAnimationFrame(this._anchorTrackRAF);
       this._anchorTrackRAF = null;
@@ -1073,6 +1123,8 @@ class FigPopup extends HTMLDialogElement {
     this._wasDragged = true;
     this.style.cursor = "grabbing";
     const rect = this.getBoundingClientRect();
+    this.releaseCssAnchor();
+    if (this.tracksAnchorBeak()) this.clearPopoverBeak();
     this.style.top = `${rect.top}px`;
     this.style.left = `${rect.left}px`;
     this.style.bottom = "auto";
@@ -1143,6 +1195,11 @@ class FigPopup extends HTMLDialogElement {
       .trim()
       .toLowerCase();
     const tokens = raw.split(/\s+/).filter(Boolean);
+    // Tooltips always sit beside the trigger, never directly over it.
+    if (this.getAttribute("variant") === "tooltip" &&
+        tokens[0] === "center" && (!tokens[1] || tokens[1] === "center")) {
+      return { vertical: "top", horizontal: "center", shorthand: null };
+    }
     const verticalValues = new Set(["top", "center", "bottom"]);
     const horizontalValues = new Set(["left", "center", "right"]);
 
@@ -1219,8 +1276,17 @@ class FigPopup extends HTMLDialogElement {
     return axis === "x" ? rect.width : rect.height;
   }
 
+  usesDefaultCornerOffset() {
+    // Both fig-menu and fig-select expose their flush popup as the listbox part.
+    if (this.hasAttribute("offset") || this.part.contains("listbox")) return false;
+    const { vertical, horizontal, shorthand } = this.parsePosition();
+    return !shorthand && vertical !== "center" && horizontal !== "center";
+  }
+
   parseOffset() {
-    const raw = (this.getAttribute("offset") || "0 0").trim();
+    const fallback = this.usesDefaultCornerOffset() ? "0 8" :
+      this.getAttribute("variant") === "tooltip" ? "8 8" : "0 0";
+    const raw = (this.getAttribute("offset") || fallback).trim();
     const tokens = raw.split(/\s+/).filter(Boolean);
 
     const xToken = this.normalizeOffsetToken(tokens[0], "0px");
@@ -1402,7 +1468,6 @@ class FigPopup extends HTMLDialogElement {
   }
 
   lengthToPx(value, fallback = 0) {
-    const styles = getComputedStyle(this);
     const raw = String(value || "").trim();
     const n = parseFloat(raw);
     if (!Number.isFinite(n)) return fallback;
@@ -1410,7 +1475,7 @@ class FigPopup extends HTMLDialogElement {
       return n * parseFloat(getComputedStyle(document.documentElement).fontSize);
     }
     if (raw.endsWith("em")) {
-      return n * parseFloat(styles.fontSize);
+      return n * parseFloat(getComputedStyle(this).fontSize);
     }
     return n;
   }
@@ -1445,12 +1510,17 @@ class FigPopup extends HTMLDialogElement {
     return 0;
   }
 
-  getBeakEdgeInset(beakSide) {
+  getBeakEdgeInset(beakSide, popupRect = this.getBoundingClientRect()) {
     const beakWidth = this.lengthToPx(
       getComputedStyle(this).getPropertyValue("--fig-popup-beak-width"),
       16,
     );
-    return Math.max(10, this.radiusForSide(beakSide) + beakWidth / 2);
+    // On a short side the two corner insets can overlap. Center the tip
+    // there instead of rejecting an otherwise valid placement.
+    const length = beakSide === "top" || beakSide === "bottom"
+      ? popupRect.width
+      : popupRect.height;
+    return Math.min(length / 2, Math.max(10, this.radiusForSide(beakSide) + beakWidth / 2));
   }
 
   tracksAnchorBeak() {
@@ -1486,6 +1556,15 @@ class FigPopup extends HTMLDialogElement {
     };
   }
 
+  horizontalBeakOffset(anchorRect, popupRect, left, inset) {
+    const center = anchorRect.left + anchorRect.width / 2 - left;
+    // On a short tooltip, aim within the anchor before shifting a flush edge.
+    if (!this.usesDefaultCornerOffset()) return center;
+    const min = Math.max(inset, anchorRect.left - left);
+    const max = Math.min(popupRect.width - inset, anchorRect.right - left);
+    return min <= max ? Math.min(max, Math.max(min, center)) : center;
+  }
+
   resolveCoordsAtViewport(anchorRect, popupRect, coords, placementSide, m) {
     let { left, top } = this.clampToViewport(coords, popupRect, m);
     if (!anchorRect || !this.tracksAnchorBeak()) {
@@ -1500,9 +1579,9 @@ class FigPopup extends HTMLDialogElement {
     const minTop = bounds.minTop;
 
     if (beakSide === "top" || beakSide === "bottom") {
-      const inset = this.getBeakEdgeInset(beakSide);
+      const inset = this.getBeakEdgeInset(beakSide, popupRect);
       const anchorCenterX = anchorRect.left + anchorRect.width / 2;
-      const beakOffset = anchorCenterX - left;
+      const beakOffset = this.horizontalBeakOffset(anchorRect, popupRect, left, inset);
       if (beakOffset < inset) {
         left = anchorCenterX - inset;
       } else if (beakOffset > popupRect.width - inset) {
@@ -1510,7 +1589,7 @@ class FigPopup extends HTMLDialogElement {
       }
       left = Math.min(maxLeft, Math.max(minLeft, left));
     } else if (beakSide === "left" || beakSide === "right") {
-      const inset = this.getBeakEdgeInset(beakSide);
+      const inset = this.getBeakEdgeInset(beakSide, popupRect);
       const anchorCenterY = anchorRect.top + anchorRect.height / 2;
       const beakOffset = anchorCenterY - top;
       if (beakOffset < inset) {
@@ -1528,10 +1607,10 @@ class FigPopup extends HTMLDialogElement {
     if (!anchorRect || !this.tracksAnchorBeak()) return true;
 
     const beakSide = this.oppositeSide(placementSide);
-    const inset = this.getBeakEdgeInset(beakSide);
+    const inset = this.getBeakEdgeInset(beakSide, popupRect);
 
     if (beakSide === "top" || beakSide === "bottom") {
-      const beakOffset = anchorRect.left + anchorRect.width / 2 - left;
+      const beakOffset = this.horizontalBeakOffset(anchorRect, popupRect, left, inset);
       return (
         beakOffset >= inset - 0.5 &&
         beakOffset <= popupRect.width - inset + 0.5
@@ -1545,40 +1624,39 @@ class FigPopup extends HTMLDialogElement {
     );
   }
 
-  updatePopoverBeak(anchorRect, popupRect, left, top, placementSide) {
-    if (!this.tracksAnchorBeak() || !anchorRect) {
-      this.style.removeProperty("--fig-popup-beak-offset");
-      this.removeAttribute("data-beak-side");
-      return;
-    }
+  clearPopoverBeak() {
+    this.style.removeProperty("--fig-popup-beak-offset");
+    this.removeAttribute("data-beak-side");
+  }
 
+  updatePopoverBeak(anchorRect, popupRect, left, top, placementSide) {
+    if (!this.tracksAnchorBeak() || !anchorRect) return this.clearPopoverBeak();
     const beakSide = this.oppositeSide(placementSide);
-    this.setAttribute("data-beak-side", beakSide);
 
     const anchorCenterX = anchorRect.left + anchorRect.width / 2;
     const anchorCenterY = anchorRect.top + anchorRect.height / 2;
-    const measuredRect = this.getBoundingClientRect();
-    const rect =
-      measuredRect.width > 0 && measuredRect.height > 0
-        ? measuredRect
-        : popupRect;
-    const resolvedLeft = rect.left;
-    const resolvedTop = rect.top;
-    const edgeInset = this.getBeakEdgeInset(beakSide);
+    // On return from viewport clamping, CSS anchors can report the old
+    // scroll position until paint. Use the same coordinates as placePopup.
+    const edgeInset = this.getBeakEdgeInset(beakSide, popupRect);
+    const horizontal = beakSide === "top" || beakSide === "bottom";
+    const target = horizontal ? anchorCenterX - left : anchorCenterY - top;
+    const length = horizontal ? popupRect.width : popupRect.height;
+    const beakOffset = Math.max(edgeInset, Math.min(length - edgeInset, target));
 
-    let beakOffset;
-    if (beakSide === "top" || beakSide === "bottom") {
-      beakOffset = anchorCenterX - resolvedLeft;
-      const min = edgeInset;
-      const max = Math.max(min, rect.width - edgeInset);
-      beakOffset = Math.min(max, Math.max(min, beakOffset));
-    } else {
-      beakOffset = anchorCenterY - resolvedTop;
-      const min = edgeInset;
-      const max = Math.max(min, rect.height - edgeInset);
-      beakOffset = Math.min(max, Math.max(min, beakOffset));
+    // The corner can stop the tip short of center. Keep it as long as
+    // its projection still intersects the anchor on the facing side.
+    const span = horizontal ? anchorRect.width : anchorRect.height;
+    const facesAnchor = {
+      top: anchorRect.top <= top,
+      bottom: anchorRect.bottom >= top + popupRect.height,
+      left: anchorRect.left <= left,
+      right: anchorRect.right >= left + popupRect.width,
+    }[beakSide];
+    if (!facesAnchor || Math.abs(beakOffset - target) > span / 2 + 0.5) {
+      return this.clearPopoverBeak();
     }
 
+    this.setAttribute("data-beak-side", beakSide);
     this.style.setProperty("--fig-popup-beak-offset", `${beakOffset}px`);
   }
 
@@ -1659,12 +1737,52 @@ class FigPopup extends HTMLDialogElement {
     return { score, resolved };
   }
 
+  releaseCssAnchor() {
+    this._cssAnchor?.detach();
+    this._cssAnchor = null;
+  }
+
+  placePopup(anchorRect, coords, margins, preferred) {
+    const anchor = this._observedAnchor;
+    // The initial synchronous placement only needs coordinates. Install
+    // continuous tracking once the opening transition has completed.
+    const opening = this.lifecycleState === "opening";
+    if (
+      !opening &&
+      preferred &&
+      this._cssAnchorSupported !== false &&
+      anchor instanceof Element &&
+      anchor.isConnected &&
+      anchor.style &&
+      anchor.ownerDocument === this.ownerDocument &&
+      supportsPopupAnchoring(this.ownerDocument)
+    ) {
+      this._cssAnchor ??= attachPopupAnchor(
+        this, anchor, this._popoverSource === anchor,
+      );
+      if (this._cssAnchor.update(anchorRect, coords, margins, preferred, this._cssAnchorSupported)) {
+        this._cssAnchorSupported = true;
+        this.stopAnchorTracking();
+        return;
+      }
+      this._cssAnchorSupported = false;
+    }
+
+    // Keep the trigger's anchor name while clamped so tracking can resume.
+    if (!preferred) this._cssAnchor?.suspend();
+    else this.releaseCssAnchor();
+    this.style.left = `${coords.left}px`;
+    this.style.top = `${coords.top}px`;
+    if (!opening && this._anchorTrackRAF === null) this.startAnchorTracking();
+  }
+
   applyPopupPosition(
     anchorRect,
     popupRect,
     coords,
     placementSide,
     m,
+    preferred,
   ) {
     const resolved = this.resolveCoordsAtViewport(
       anchorRect,
@@ -1673,8 +1791,11 @@ class FigPopup extends HTMLDialogElement {
       placementSide,
       m,
     );
-    this.style.left = `${resolved.left}px`;
-    this.style.top = `${resolved.top}px`;
+    // Only let CSS follow the trigger while it's visible and the panel fits.
+    const canFollow = !this.hasAttribute("data-anchor-clipped") && this.fits(coords, popupRect, m);
+    const target = preferred === coords ? resolved : preferred;
+    // Read the corner radii before writing position styles to avoid a
+    // second synchronous layout on open.
     this.updatePopoverBeak(
       anchorRect,
       popupRect,
@@ -1682,6 +1803,7 @@ class FigPopup extends HTMLDialogElement {
       resolved.top,
       placementSide,
     );
+    this.placePopup(anchorRect, resolved, m, canFollow ? target : null);
   }
 
   currentPlacementSide() {
@@ -1716,8 +1838,8 @@ class FigPopup extends HTMLDialogElement {
       return false;
     }
 
-    this.style.left = `${next.left}px`;
-    this.style.top = `${next.top}px`;
+    if (next !== current) this.placePopup(anchorRect, next, m, null);
+    else this._cssAnchor?.resized(popupRect);
     this.updatePopoverBeak(
       anchorRect,
       popupRect,
@@ -1732,8 +1854,12 @@ class FigPopup extends HTMLDialogElement {
     if (this.lifecycleState !== "open" && this.lifecycleState !== "opening")
       return;
 
-    const popupRect = this.getBoundingClientRect();
     const anchor = this.resolveAnchor();
+    if (anchor !== this._observedAnchor) {
+      this.observeAnchor(anchor);
+      preserveCurrentPosition = false;
+    }
+    const popupRect = this.getBoundingClientRect();
     const m = this.parseViewportMargins();
     if (
       preserveCurrentPosition &&
@@ -1756,8 +1882,7 @@ class FigPopup extends HTMLDialogElement {
           (bounds.maxBottom - bounds.minTop - popupRect.height) / 2,
       };
       const clamped = this.clampToViewport(centered, popupRect, m);
-      this.style.left = `${clamped.left}px`;
-      this.style.top = `${clamped.top}px`;
+      this.placePopup(null, clamped, m, null);
       return;
     }
 
@@ -1771,8 +1896,10 @@ class FigPopup extends HTMLDialogElement {
     let bestSide = "top";
     let bestScore = Number.POSITIVE_INFINITY;
 
+    let preferred;
     for (const { v, h, s } of candidates) {
       const coords = this.computeCoords(anchorRect, popupRect, v, h, offset, s);
+      preferred ??= coords;
       const placementSide = this.getPlacementSide(v, h, s);
       const { score, resolved } = this.placementScore(
         anchorRect,
@@ -1797,6 +1924,7 @@ class FigPopup extends HTMLDialogElement {
             coords,
             placementSide,
             m,
+            preferred,
           );
           return;
         }
@@ -1807,6 +1935,7 @@ class FigPopup extends HTMLDialogElement {
           coords,
           placementSide,
           m,
+          preferred,
         );
         return;
       }

@@ -3,7 +3,7 @@ import App from "./App";
 import SandboxApp from "./SandboxApp";
 import "./App.css";
 
-type PlaygroundMode = "figui3" | "components" | "sandbox";
+type PlaygroundMode = "figui3" | "components" | "popups" | "sandbox";
 
 function normalizePathname(pathname: string): string {
   if (pathname.length > 1 && pathname.endsWith("/")) {
@@ -14,6 +14,7 @@ function normalizePathname(pathname: string): string {
 
 function resolveModeFromPath(pathname: string): PlaygroundMode {
   const normalized = normalizePathname(pathname);
+  if (normalized === "/popups") return "popups";
   if (normalized === "/components") return "components";
   if (normalized === "/sandbox" || normalized.startsWith("/sandbox/")) {
     return "sandbox";
@@ -22,6 +23,10 @@ function resolveModeFromPath(pathname: string): PlaygroundMode {
 }
 
 function applyTitleForMode(mode: PlaygroundMode) {
+  if (mode === "popups") {
+    document.title = "Popup tests · FigUI3";
+    return;
+  }
   if (mode === "components") {
     document.title = "Components · FigUI3";
     return;
@@ -69,6 +74,7 @@ function ensureSupportedRoute() {
 
   const supported =
     normalized === "/components" ||
+    normalized === "/popups" ||
     normalized === "/propskit" ||
     normalized.startsWith("/propskit/") ||
     normalized === "/sandbox" ||
@@ -90,6 +96,11 @@ const bootstrap = async () => {
   }
 
   applyTitleForMode(mode);
+  if (mode === "popups") {
+    const { default: PopupsApp } = await import("./PopupsApp");
+    createRoot(appRoot).render(<PopupsApp />);
+    return;
+  }
   if (mode === "components") {
     const { default: ComponentsApp } = await import("./ComponentsApp");
     createRoot(appRoot).render(<ComponentsApp />);
